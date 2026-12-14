@@ -1,0 +1,25 @@
+{
+	auto_https disable_redirects
+	local_certs
+	skip_install_trust
+}
+
+:5065 {
+	tls internal {
+		on_demand
+	}
+
+	@backend path /api/* /socket.io/* /media/*
+	handle @backend {
+		reverse_proxy 127.0.0.1:5066
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:5063
+	}
+
+	encode gzip
+	log {
+		output discard
+	}
+}

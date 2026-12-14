@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.output/
+.nuxt/
+.env
+storage/
+*.log
+.venv/
+__pycache__/
+prototypes/voice-lab/results/
+infrastructure/caddy-data/
+logs/
+data/
+models/
+services/voice/chatterbox/.venv/
+services/voice/chatterbox/voices/
+# The full-size map scan; the game uses the webp renders and tiles next to it.
+content/worlds/*/assets/map/*-source.*

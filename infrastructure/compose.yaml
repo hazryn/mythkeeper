@@ -1,0 +1,32 @@
+# Local stack for development and for playing at home. Apps (api, web, voice) run on the host; this file adds the database and the HTTPS edge.
+name: mythkeeper
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mythkeeper
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mythkeeper}
+      POSTGRES_DB: mythkeeper
+    ports:
+      - "5480:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mythkeeper -d mythkeeper"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # HTTPS is required for the microphone and Wake Lock on phones. `tls internal` issues a local certificate; accept it once on each phone.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./caddy-data:/data
+
+volumes:
+  pgdata:

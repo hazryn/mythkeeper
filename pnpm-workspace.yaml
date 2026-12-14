@@ -1,0 +1,11 @@
+packages:
+  - 'apps/*'
+  - 'packages/*'
+
+allowBuilds:
+  '@parcel/watcher': true
+  '@nestjs/core': true
+  esbuild: true
+  vue-demi: true
+  sharp: true
+  better-sqlite3: false

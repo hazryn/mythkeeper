@@ -1,0 +1,13 @@
+{
+  "name": "mythkeeper",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@11.5.1",
+  "scripts": {
+    "start": "./scripts/dev.sh",
+    "dev": "pnpm --parallel --filter @mythkeeper/engine --filter @mythkeeper/api --filter @mythkeeper/web dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
