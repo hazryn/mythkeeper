@@ -1,0 +1,6 @@
+# A separate venv for server.py (chatterbox-tts pins its own torch), e.g. python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt
+chatterbox-tts==0.1.7
+torch==2.6.0
+torchaudio==2.6.0
+fastapi>=0.115
+uvicorn>=0.32
