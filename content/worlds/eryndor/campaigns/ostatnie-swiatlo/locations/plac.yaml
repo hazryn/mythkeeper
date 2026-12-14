@@ -1,0 +1,14 @@
+id: plac
+name: Plac w Bryndale
+description: Błotnisty plac otoczony drewnianymi chałupami, studnia, wygasłe ognisko, latarnie na słupach. Większość okien ciemna.
+mood: cisza, która nasłuchuje
+timeOfDay: noc
+weather: mżawka
+image: assets/loc-plac.jpg
+imagePrompt: muddy square of a small medieval fantasy wooden village at night in drizzle, thatched log houses with mostly dark windows, an old stone well, a cold extinguished bonfire pit, lanterns on wooden poles with one lantern dead and dark, mist creeping from a dark forest beyond the roofs
+ambience: night-village
+music: dread
+exits: [gospoda, stary-most, cmentarz, skraj-boru, pod-studnia]
+features: [studnia, wygasłe ognisko, latarnie, dom sołtysa]
+threats: [zapomniany, szeptacz]
+pin: { x: 46, y: 57 }

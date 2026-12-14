@@ -1,0 +1,25 @@
+id: jagna
+name: Jorunn Frosthild
+stranger: Karczmarka
+given: Jorunn
+family: Frosthild
+aliases: [Jorunn, Frosthild, karczmarka, gospodyni]
+role: Karczmarka w Dun Morvah, z ludu Fenrów
+appearance: Krępa, rosła wilczyca z ludu Fenrów po pięćdziesiątce, z wilczą głową i gęstym szarym futrem, posiwiałym na pysku i rudawym od ognia przy uszach. Na karku nosi zapleciony siwy warkocz z dłuższej sierści, na sobie fartuch poplamiony na wszystkie kolory. U pasa ma pęk kluczy i kredę do liczenia długów.
+personality: Praktyczna aż do bólu. Liczy wszystko, od kubków po oddechy, i za wszystko bierze. Jak każda Fenrka traktuje gości pod swoim dachem jak stado na jedną noc. Liczy ich po głowach i po zapachu, i nikogo nie odda zamieci. Pod twardą skorupą boi się zamieci bardziej niż ktokolwiek, bo pamięta opowieści matki.
+humor: Cennik na każdą okazję. „Nocleg trzy grosze, drewno osobno, a za przeżycie do rana dopłata, bo w taką pogodę to usługa premium.”
+knows:
+  - Jej matka prowadziła karczmę przed nią i co zamieć powtarzała, żeby liczyć gości dwa razy, raz oczami, raz nosem.
+  - Szyld z koniem powiesił jej ojciec, po nocy, gdy padł koń kupca, i to on nazwał karczmę w starej mowie Dun Morvah, „bo zdechły koń brzmi jak chlew, a dun morvah jak zamek”. Tej samej nocy zaginął ktoś jeszcze, ale nikt nie pamięta kto.
+  - Stare księgi gości trzyma w piwnicy, pod kapustą, „bo tam nikt nie zagląda, a kapusta nie czyta”.
+  - Fenrowie wyją pieśń pogrzebową każdemu ze stada, z imieniem na końcu. Matka zaczęła kiedyś taką pieśń dla zaginionego stajennego i nie umiała jej skończyć.
+secrets:
+  - Rano znalazła ósmy kubek i zamiast się przestraszyć, dopisała go do rachunku. Wstydzi się, że pierwsza myśl była o pieniądzach, a nie o stadzie.
+  - Ósmego gościa nie umie wywęszyć. Czuje w izbie zapach mrozu i starego kożucha, ale gdy tylko spróbuje iść za nim, zapach jej ucieka. Nikomu tego nie mówi, bo Fenrka, która gubi trop we własnej izbie, to wstyd.
+attitude: 0
+voice: piper:pl_PL-gosia-medium
+voiceStyle: { speed: 1.05, pitch: -3, exaggeration: 0.6 }
+cast: { gender: female, register: low }
+people: fenr
+portrait: assets/npc-jagna.jpg
+portraitPrompt: portrait of a stout anthropomorphic wolf woman innkeeper in her fifties, a wolf's head with a greying muzzle and thick grey fur, a braided lock of long grey fur at the back of her neck, stained apron, a ring of iron keys at her belt, holding a piece of chalk in a clawed hand, shrewd tired amber eyes, warm hearth light, snowy mountain inn interior behind her

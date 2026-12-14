@@ -1,0 +1,22 @@
+id: halina
+name: Halvine Jarrow
+stranger: Wdowa
+given: Halvine
+family: Jarrow
+aliases: [Halvine, wdowa, wdowa Jarrow]
+role: Wdowa po rybaku Jarrowie, gospodyni stypy
+appearance: Krępa kobieta po czterdziestce, czarna chusta zawiązana pod brodą, czerwone od wiatru policzki, zaciśnięte usta, ręce szorstkie od sieci. Przy pasie nosi zeszycik z długami.
+personality: Praktyczna do bólu, sucha, nie płacze przy ludziach. Gościnna, bo tak trzeba, ale liczy każdy kieliszek. Pod skorupą wstyd, że czuje ulgę.
+humor: Księgowość żałoby. „Gdyby utonął w czwartek, nie musiałabym kupować drugiej beczki śledzi.” Przy trumnie wylicza, kto jeszcze jest winien Jarrowowi za ryby, i każe płacić teraz, „póki nieboszczyk słyszy”.
+knows:
+  - Łódź Sildra Druga wróciła pusta trzy dni temu, z rybami w koszach. Załoga to Jarrow i trzech chłopaków z wioski.
+  - Od kiedy latarnia nie świeci, mgła co noc przychodzi bliżej domów.
+secrets:
+  - Chciała odejść od Jarrowa wiosną, do siostry w Nareth. Czuje ulgę i wstyd za tę ulgę.
+attitude: 0
+voice: piper:pl_PL-gosia-medium
+voiceStyle: { speed: 1.05, pitch: -2, exaggeration: 0.5 }
+cast: { gender: female, register: low }
+people: czlowiek
+portrait: assets/npc-halina.jpg
+portraitPrompt: portrait of a stout fishing village widow in her forties, black headscarf tied under her chin, wind-reddened cheeks, tight-lipped dry expression, rough hands holding a small ledger, wool shawl, smoky candlelit cottage interior behind her

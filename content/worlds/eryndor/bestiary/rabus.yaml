@@ -1,0 +1,12 @@
+id: rabus
+name: Rabuś z traktu
+description: Obdarty zbój z pałką i tanim nożem. Pachnie dymem, tanim piwem i desperacją. Ma długi u ludzi gorszych od siebie.
+tactics: Zaczepia, gdy ma przewagę liczebną. Poddaje się albo ucieka, gdy jest ranny lub gdy połowa kompanów leży. Da się go przekupić, przestraszyć albo przekonać, że to zły pomysł.
+threat: 1
+hp: 8
+defense: 12
+attack: 3
+damage: k6
+attackName: pałka
+portrait: assets/enemy-rabus.jpg
+portraitPrompt: a ragged medieval highway bandit with a wooden club and a crude knife, patched hood, unshaven tired face, standing on a muddy forest road at dusk in the rain, desperate grin

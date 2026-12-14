@@ -1,0 +1,12 @@
+id: wilk
+name: Wilk z hal
+description: "Duży, szary wilk z hal Hrimdalu, z gęstym zimowym futrem i oddechem parującym na mrozie. Zwykły wilk, choć ludzie z dolin mówią, że wilki na halach nie zawsze są tylko wilkami."
+tactics: "Poluje stadem, okrąża i atakuje najsłabszego. Ucieka przed ogniem i gdy stado straci przewodnika albo połowę wilków. Nigdy nie atakuje Fenra; Fenr w drużynie może stado odprawić."
+threat: 1
+hp: 10
+defense: 12
+attack: 4
+damage: k6
+attackName: kły
+portrait: assets/enemy-wilk.jpg
+portraitPrompt: a large grey mountain wolf with thick winter fur and steaming breath standing on a snowy alpine meadow among rocks at dusk, pack silhouettes behind it, cold blue light, wild and watchful

@@ -1,0 +1,19 @@
+id: jarosz
+name: Jarrow
+aliases: [Jarrow, Echo Jarrowa, topielec Jarrow]
+role: Echo utopionego rybaka, gospodarza tej stypy
+appearance: Rybak po pięćdziesiątce w przemoczonej kurcie, boso (buty ma przecież w trumnie). Woda cieknie mu z brody, oczy ma mlecznobiałe. We mgle widać go wyraźniej niż żywych.
+personality: "Zrzęda nawet po śmierci, ale nie zły. Chce dwóch rzeczy: żeby latarnia znowu świeciła i żeby pożegnać Halvine jak należy, bo za życia nie umiał."
+humor: Narzeka na własną stypę. „Trumna z sosny? Na moje buty? Mówiłem, że dąb. I kto pozwolił Zophrze zawodzić za trzy grosze, skoro ja zawsze płaciłem dwa?”
+knows:
+  - Cisza przyszła na morze, gdy zgasła latarnia. Załoga straciła głosy, a morze wzięło ludzi bez głosu.
+  - Jego głos mógłby zapalić latarnię na długo, ale wtedy odejdzie naprawdę.
+secrets:
+  - Wiedział, że Halvine chce odejść. Nie ma do niej żalu i chce jej to powiedzieć.
+attitude: 0
+voice: piper:pl_PL-mc_speech-medium
+voiceStyle: { speed: 0.85, pitch: -5, exaggeration: 0.6 }
+cast: { gender: male, register: low }
+people: czlowiek
+portrait: assets/npc-jarosz.jpg
+portraitPrompt: portrait of the ghostly echo of a drowned fisherman in his fifties, soaked oilskin jacket, barefoot, water dripping from his grey beard, milky white eyes, grumpy but gentle expression, standing in thick pale sea fog at night, faint cold light

@@ -1,0 +1,14 @@
+id: trakt
+name: Trakt na przełęczy
+description: Zasypany trakt przez przełęcz Fenrhaug, ledwo widoczny między tyczkami wbitymi w śnieg. Wiatr kołysze szyldem z namalowanym zdechłym koniem i wyblakłym napisem w starej mowie „Dun Morvah”, a dalej jest już tylko biel, w której łatwo stracić drogę i siebie.
+mood: biało, głucho, wiatr wyje
+timeOfDay: noc
+weather: zamieć
+image: assets/loc-trakt.jpg
+imagePrompt: a snowbound mountain pass road at night in a raging blizzard, a row of wooden poles marking the buried road, a creaking inn sign on a chain painted with a dead horse lying on its back, the warm windows of a small log inn half buried in snow behind it, endless swirling white darkness beyond, howling wind, dark fairy tale
+ambience: blizzard
+music: dread
+exits: [izba, stajnia]
+features: [szyld ze zdechłym koniem, tyczki wzdłuż traktu, zaspy po pas]
+threats: [wilk-z-boru, zapomniany, zamieciarz]
+pin: { x: 33, y: 78 }

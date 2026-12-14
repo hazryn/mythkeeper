@@ -1,0 +1,14 @@
+id: stajnia
+name: Stajnia
+description: Stajnia przytulona do karczmy, połączona z nią krytym przejściem. Śnieg wpada przez szpary w dachu. W ostatnim boksie stoi zamarznięty na kość koń, ten z legendy o szyldzie, od trzydziestu lat nietknięty, a w żłobie ktoś wyrył nożem dziesiątki imion.
+mood: lodowato, cicho, oddech paruje
+timeOfDay: noc
+weather: śnieg sypie przez szpary w dachu
+image: assets/loc-stajnia.jpg
+imagePrompt: an old wooden mountain stable at night during a blizzard, snow drifting in through gaps in the roof, a lantern hanging on a nail, in the last stall a horse frozen solid standing upright covered in frost for decades, a wooden feeding trough carved all over with dozens of crossed-out names, cold blue moonlight and warm lantern glow, eerie stillness
+ambience: blizzard
+music: dread
+exits: [izba, trakt]
+features: [zamarznięty koń, żłób z wyrytymi imionami, latarnia na gwoździu, stary kożuch na kołku]
+threats: [zapomniany, rosomak]
+pin: { x: 73, y: 75 }

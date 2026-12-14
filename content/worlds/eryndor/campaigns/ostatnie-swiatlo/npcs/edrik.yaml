@@ -1,0 +1,21 @@
+id: edrik
+name: Edrik
+stranger: Stary strażnik
+given: Edrik
+aliases: [Edrik, strażnik]
+role: Stary strażnik osady, Fenr z wilczego ludu, który dawno temu zszedł z Varkhenu i za stado uznał Bryndale
+appearance: Barczysty, wysoki Fenr po sześćdziesiątce, wilczy łeb o siwym pysku i przerzedzonej sierści na karku, blizna przez oko i naderwane ucho, wysłużona przeszywanica, halabarda oparta o ramię. Pachnie mokrą sierścią i dymem.
+personality: Nieufny wobec obcych, uparty, z honorem stada wbitym w kości. Osada to jego wataha, a za watahę Fenr spali choćby las. Wierzy, że w lesie jest coś, co trzeba zniszczyć, i jest gotów na wiele.
+humor: Ponury sarkazm weterana („Moja teściowa straszyła lepiej. A ją zjadł Popielnik. Po trzech dniach wypluł.”). Czasem warczy w połowie żartu i nie wiadomo, czy to śmiech.
+knows:
+  - Widział zielone światło przy starym młynie.
+secrets:
+  - Planuje podpalić las, jeśli nikt nie zrobi nic szybko.
+  - Nie zawył jeszcze pieśni pogrzebowej za nikogo z zaginionych. Fenr wyje dopiero nad ciałem, a ciał nie ma.
+attitude: -1
+voice: piper:pl_PL-mc_speech-medium
+voiceStyle: { speed: 0.92, pitch: -2, exaggeration: 0.5 }
+cast: { gender: male, register: low }
+people: fenr
+portrait: assets/npc-edrik.jpg
+portraitPrompt: portrait of an anthropomorphic wolf person, a broad-shouldered grizzled veteran village guard in his sixties, grey wolf's head with a greying muzzle and thinning fur on the neck, scar across one eye and a torn ear, worn gambeson, halberd resting on shoulder, rain and lantern light, suspicious glare, medieval fantasy

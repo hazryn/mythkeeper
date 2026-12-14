@@ -1,0 +1,21 @@
+id: salen
+name: Salen
+stranger: Młody kronikarz
+given: Salen
+aliases: [Salen, kronikarz]
+role: Młody kronikarz z Archiwum Ostatniego Słowa, z drobnego ludu Kavi z Valdary
+appearance: Drobny nawet jak na Kavi, sięga dorosłemu człowiekowi do pasa. Okrągły pyszczek morskiej świnki, rudo-biała sierść z kosmykiem na czubku głowy związanym w kitkę, kwadratowe druciane okulary na czubku nosa. Przedramiona wygolone do gołej skóry, żeby było na czym pisać, gęsto zapisane atramentem, tak jak palce. Torba pełna zwojów i sucharów na czarną godzinę.
+personality: Ciekawski, gadatliwy, nieostrożny, zachwycony wszystkim, co niebezpieczne. Piszczy, gdy się boi, czyli często, i mimo to pcha nos tam, gdzie nie powinien. Pierwszy możliwy sojusznik bohaterów.
+humor: "Ironia losu: zapisuje wszystko na wygolonym przedramieniu, żeby nie zapomnieć, i nie umie przeczytać własnego „tatuażu”. Gdy coś go przerazi, najpierw piśnie, potem z godnością udaje, że to było kaszlnięcie."
+knows:
+  - W kronikach osady brakuje stu lat. Ktoś wyrwał strony.
+  - Symbol siedmiu pustych kręgów pochodzi z Epoki Ciszy.
+secrets:
+  - Jest następny w kolejce do zapomnienia, a na jego ręce już pojawiają się słowa, których nie napisał.
+attitude: 2
+voice: piper:pl_PL-mc_speech-medium
+voiceStyle: { speed: 1.15, pitch: 2, exaggeration: 0.7 }
+cast: { gender: male, register: high }
+people: kavi
+portrait: assets/npc-salen.jpg
+portraitPrompt: portrait of an anthropomorphic guinea pig person, a small young chronicler in his twenties with a round guinea pig face, ginger and white fur with a tuft on top tied in a tiny ponytail, small square wire-rimmed spectacles low on his nose, shaved bare forearms and fingers densely covered in handwritten ink notes, quill behind his ear, satchel of scrolls, inside a cluttered archive with candles, eager nervous grin, medieval fantasy

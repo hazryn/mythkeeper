@@ -1,0 +1,12 @@
+id: upior
+name: Upiór
+description: "Zmarły, który wrócił w swoim ciele, bo złamał przysięgę albo nie dokończył obowiązku. Ma własną twarz, szarą i zimną skórę, zbyt jasne oczy i rany, które nie krwawią. Z rękawów sypie mu się ziemia z grobu, pachnie zimnym kamieniem i żelazem."
+tactics: "Walka to ostateczność: upiora można powalić, ale nie zabić, a rozsiekany wraca następnej nocy, poskładany i obrażony. Nie czuje bólu, nie ustępuje przed ogniem ani żelazem i atakuje tylko to, co stoi mu na drodze do dokończenia przysięgi. Rozwiązanie bez walki: wysłuchać, jaką przysięgę złamał (sam powie), a potem ją dopełnić za niego albo zdjąć, jeśli zgodzi się ten, komu przysięgał. O świcie wraca do grobu; sól na progu i lampa w oknie go spowalniają."
+threat: 2
+hp: 18
+defense: 12
+attack: 4
+damage: k8
+attackName: zimne pięści
+portrait: assets/enemy-upior.jpg
+portraitPrompt: a revenant dead man risen from his grave in his own burial clothes, grey cold skin, bluish fingernails, eyes too bright with a cold inner light, an old unbleeding wound in his chest, grave soil falling from his sleeves, standing at a village gate at night in drizzle, grim and sorrowful rather than monstrous

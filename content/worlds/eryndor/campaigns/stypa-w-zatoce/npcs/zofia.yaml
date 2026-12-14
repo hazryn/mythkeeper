@@ -1,0 +1,22 @@
+id: zofia
+name: Zophra Płaczka
+stranger: Płaczka
+given: Zophra
+aliases: [Zophra, płaczka]
+role: Zawodowa płaczka z Kaelstrandu
+appearance: Chuda, stara kobieta w czarnym, wiele razy cerowanym płaszczu, siwe włosy rozpuszczone na znak żałoby, wielki głos w małym ciele. Ma przy sobie tabliczkę z cennikiem.
+personality: Profesjonalistka. Płacze pięknie i na zawołanie, w przerwach je i liczy pieniądze. Szczerze współczuje, ale od współczucia jest osobna stawka.
+humor: Cennik łez. „Łza zwykła grosz. Z zawodzeniem trzy. Rzucenie się na trumnę srebrnik, ale trumna musi być pełna, bo na same buty się nie rzucam, mam swoją godność.”
+knows:
+  - W tym roku płakała na dwunastu pogrzebach topielców. Ani razu nie było ciała.
+  - Stare płaczki mówiły, że umarli słyszą lament w każdej mgle.
+  - Selkarowie mają własne pieśni na każdą śmierć i nie płacą płaczkom, co uważa za nieuczciwą konkurencję.
+secrets:
+  - Jej lament słychać nawet w Ciszy. Odkryła to w zeszłym tygodniu i boi się, co to znaczy.
+attitude: 1
+voice: piper:pl_PL-gosia-medium
+voiceStyle: { speed: 0.92, pitch: 3, exaggeration: 0.9 }
+cast: { gender: female, register: high }
+people: czlowiek
+portrait: assets/npc-zofia.jpg
+portraitPrompt: portrait of a thin living elderly professional mourner woman with healthy weathered skin and long loose grey hair, black much-mended cloak, theatrical sorrowful expression with sharp shrewd lively eyes, holding a small wooden price board, warm candlelight on her face, crowded fishing cottage interior behind her

@@ -1,0 +1,12 @@
+id: kultysta
+name: Żar Kręgu Popiołu
+description: "Zaprzysiężony członek Kręgu Popiołu, z szarym śladem popiołu na wewnętrznej stronie nadgarstka. Wygląda jak każdy: kupiec, pisarz, sąsiad. Pamięta imię twojego zmarłego, choć nikt mu go nie powiedział."
+tactics: "Woli werbować niż walczyć i zwykle ma zadanie: zabrać przedmiot pamiętający Echo albo czyjś głos. Walczy sztyletem, gdy zostanie przyłapany, i ucieka, gdy tylko może; schwytany milczy albo obiecuje, że Krąg odda ci kogoś, kogo straciłeś. Za nim stoi ktoś groźniejszy."
+threat: 1
+hp: 8
+defense: 11
+attack: 3
+damage: k6
+attackName: sztylet
+portrait: assets/enemy-kultysta.jpg
+portraitPrompt: an ordinary-looking medieval townsman in a plain grey hooded cloak with a smear of grey ash on the inside of his wrist, holding a thin dagger, a dim hearth with seven empty circles drawn in the ashes behind him, secretive calm face, candlelit cellar, sinister

@@ -1,0 +1,19 @@
+id: iria
+name: Iria
+stranger: Dziewczynka z latarnią
+given: Iria
+aliases: [Iria, dziewczynka, dziewczynka z latarnią]
+role: Dziewczynka z latarnią na skraju lasu
+appearance: Mała dziewczynka w za dużej, staromodnej sukience, boso, z latarnią, w której płonie zielonkawe światło. Blada, mokre włosy, oczy zbyt spokojne.
+personality: Rozbrajająco szczera, mówi rzeczy, których dorośli nie chcą słyszeć. Szuka matki i nie pamięta, gdzie mieszka.
+humor: Dziecięca bezpośredniość, która jest jednocześnie zabawna i straszna („Ty pachniesz jak ktoś, kogo zaraz zapomną.”).
+knows:
+  - Zna imiona wszystkich zaginionych i mówi o nich w czasie teraźniejszym.
+secrets:
+  - Jest Echem dziewczynki wymazanej sto lat temu. Prowadzi światła do Serca Splotu.
+attitude: 0
+voice: piper:pl_PL-gosia-medium
+voiceStyle: { speed: 0.95, pitch: 5, exaggeration: 0.5 }
+portrait: assets/npc-iria.jpg
+portraitPrompt: portrait of a small pale barefoot girl in an oversized old-fashioned dress, wet hair, too calm eyes, holding a lantern glowing with eerie green light at the edge of a dark misty forest at night, unsettling but not grotesque
+people: czlowiek

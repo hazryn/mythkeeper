@@ -1,0 +1,15 @@
+id: piwnica
+name: Piwnica pod karczmą
+description: Ziemna piwnica wykopana pod izbą, do której schodzi się po stromych schodach z klapy za ladą. Beczki kapusty, połcie słoniny, lód na ścianach. Pod beczkami leżą stare księgi gości, zawinięte w nawoskowane płótno.
+mood: duszno, zimno, czuć kapustę i coś starszego
+timeOfDay: noc
+weather: mróz trzyma ściany
+image: assets/loc-piwnica.jpg
+imagePrompt: a cramped earthen cellar under a mountain inn lit by a single tallow candle, barrels of sauerkraut and hanging slabs of salted pork, frost and ice crystals on the earthen walls, a stack of old leather-bound guest ledgers wrapped in waxed cloth hidden beneath the barrels, steep wooden stairs leading up to a trapdoor, claustrophobic, dark fairy tale
+ambience: blizzard-inn
+music: dread
+exits: [izba]
+features: [beczki kapusty, stare księgi gości, lód na ścianach, klapa do izby]
+threats: [zapomniany]
+pin: { x: 65, y: 55 }
+hidden: true

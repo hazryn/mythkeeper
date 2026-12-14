@@ -1,0 +1,12 @@
+id: zapomniany
+name: Zapomniany
+description: "Mieszkaniec wymazany z pamięci świata. Wygląda jak człowiek, któremu ktoś starł twarz gumką: rysy rozmyte, ubranie z innej epoki, głos jak ze studni."
+tactics: Chwyta i ciągnie, powtarzając „jak mam na imię?”. Przestaje walczyć, gdy ktoś wypowie jego imię albo pokaże mu coś, co do niego należało. Nie ucieka, ale można go zatrzymać rozmową.
+threat: 1
+hp: 9
+defense: 10
+attack: 3
+damage: k6
+attackName: kurczowy uchwyt
+portrait: assets/enemy-zapomniany.jpg
+portraitPrompt: a medieval villager in old-fashioned linen clothes whose face is completely smooth and featureless like a blank wax mask, no eyes no mouth, only a faint smudge where the face used to be, reaching out with grasping pale hands, standing in a dark foggy village street at night, uncanny, sad, horror

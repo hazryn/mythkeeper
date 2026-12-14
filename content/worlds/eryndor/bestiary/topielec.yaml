@@ -1,0 +1,12 @@
+id: topielec
+name: Topielec
+description: Rybak, który utonął niedawno. Woda wciąż cieknie mu z rękawów, oczy ma mlecznobiałe, a usta otwiera bezgłośnie, jakby wołał kogoś po imieniu.
+tactics: "Nie atakuje pierwszy. Idzie przed siebie, w stronę latarni albo wody, i ciągnie na dno każdego, kto zagrodzi mu drogę. Odpędzają go ogień i światło. Zatrzymuje się, gdy ktoś zawoła go po imieniu, ale we mgle nic nie słychać."
+threat: 1
+hp: 10
+defense: 11
+attack: 3
+damage: k6
+attackName: mokry uścisk
+portrait: assets/enemy-topielec.jpg
+portraitPrompt: a recently drowned fisherman standing in thick sea fog on a wooden pier at night, water dripping from his sleeves and beard, milky white eyes, mouth open in a silent call, seaweed tangled in his wool sweater, pale bluish skin, eerie and sad rather than monstrous

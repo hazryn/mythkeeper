@@ -1,0 +1,22 @@
+id: ambrozy
+name: Ambrel Thistlewick
+stranger: Poborca
+given: Ambrel
+family: Thistlewick
+aliases: [Ambrel, Thistlewick, poborca, pan poborca]
+role: Królewski poborca podatku od dusz
+appearance: Chudy, wysoki mężczyzna w futrze o dwa rozmiary za dużym, z gęsim piórem za uchem i kałamarzem na szyi. Pod pachą nosi gruby spis, owinięty w ceratę.
+personality: Pedant i służbista, przekonany, że porządek w papierach to porządek w świecie. Pod spodem tchórz, który chowa strach za przepisami.
+humor: Wszystko jest kwestią formularza. „Śmierć nie zwalnia z podatku od duszy, proszę pana. Najwyżej zmienia płatnika.”
+knows:
+  - Spisuje wszystkie dusze na trakcie do Kar Durn dla królewskiego skarbca w Aldervan, ludzi i nieludzi po równo, bo dusza to dusza, a podatek to podatek.
+  - W jego spisie z tej nocy jest siedem osób. W księdze gości Jorunn osiem. Jedno z tych dwóch jest nielegalne.
+secrets:
+  - Ma w spisie dopisane własnym pismem imię „Kestrin”, którego nie pamięta, że pisał. Ukrywa to, bo poborca, który myli się w spisie, traci posadę.
+attitude: -1
+voice: piper:pl_PL-mc_speech-medium
+voiceStyle: { speed: 1.08, pitch: 2, exaggeration: 0.7 }
+cast: { gender: male, register: high }
+people: czlowiek
+portrait: assets/npc-ambrozy.jpg
+portraitPrompt: portrait of a thin tall fussy medieval tax collector man in an oversized fur coat, a goose quill tucked behind his ear and a small inkwell hanging on a cord around his neck, clutching a thick oilcloth-wrapped ledger, pinched suspicious face, candlelit snowy mountain inn interior behind him

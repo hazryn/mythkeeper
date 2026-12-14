@@ -1,0 +1,12 @@
+id: bledne-swiatlo
+name: Błędne światło
+description: "Zielonkawe, zimne światło wielkości pięści, które unosi się nisko nad równinami Morvhastu, czasem w łańcuchach po kilka. Niczego nie oświetla, trawa pod nim zostaje czarna, a z bliska widać w nim drobne kształty, które mogą być twarzami albo literami."
+tactics: "Nie atakuje i nie da się go zranić: ostrze przechodzi przez nie jak przez dym, ogień go nie dotyczy. Jego „atak” to zimny blask, który zabiera wspomnienia temu, kto za nim idzie albo zaśnie w jego świetle (obrażenia oznaczają zmęczenie i dziurę w pamięci). Walka nie wchodzi w grę; lepiej nie iść za nim, nie spać pod gołym niebem, czuwać na zmianę i trzymać przy głowie ciepłą lampę Aurena. Blednie o świcie."
+threat: 1
+hp: 5
+defense: 18
+attack: 3
+damage: k4
+attackName: zimny blask
+portrait: assets/enemy-bledne-swiatlo.jpg
+portraitPrompt: a dozen small cold green glowing spheres of light like ball lightning drifting in a loose line low over a dark grey ash plain at night, the glowing spheres float freely in the air, the dark grass beneath them stays unlit, faint swirling shapes inside each sphere, ruins of a sunken village and dead trees in the distance, empty landscape with nobody in it, eerie and melancholic

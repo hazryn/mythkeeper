@@ -1,0 +1,23 @@
+id: wawrzyn
+name: Ssavrin od Relikwii
+stranger: Handlarz relikwii
+given: Ssavrin
+aliases: [Ssavrin, handlarz, dziadek, Skaar]
+role: Wędrowny handlarz relikwii wątpliwego pochodzenia, z ludu Skaari
+appearance: Mały, przygarbiony stary Skaar z jaszczurczą głową, o łuskach wyblakłych z wiekiem do szarozielonej barwy starego mosiądzu, z rzadkimi kolczastymi frędzlami pod żuchwą. Owinięty w trzy kożuchy obwieszone woreczkami, kostkami i amuletami, które grzechoczą przy każdym ruchu, nie odchodzi od kominka dalej niż na dwa kroki. Na plecach dźwiga skrzynkę z napisem „ŚWIĘTOŚCI, CENY DO UZGODNIENIA”.
+personality: Gadatliwy, wesoły szelma, który sprzedałby śnieg w zamieć i zrobił to już dwa razy tego wieczoru. Zimna krew Skaari nie lubi mrozu, więc im dalej od ognia, tym wolniej mówi i myśli, a przy kominku odżywa. Tchórzliwy, ale pamiętliwy jak cały jego lud, więc lojalny do grobu wobec każdego, kto coś od niego kupił, i nie zapomina nikomu, kto go oszukał.
+humor: Każda kość ma swoją historię. „To kość palca świętego Orvalda. To też. I to. Święty Orvald był bardzo hojnym człowiekiem, panie.”
+knows:
+  - Ma w skrzynce mosiężny dzwonek z Calvaren, który podobno dzwoni sam przy duchach. Nie wie, że to akurat prawda.
+  - Słyszał na trakcie, że w wielką zamieć w Dun Morvah trzeba trzymać się swojego imienia „jak portek przy wietrze”.
+  - Skaari od wieków grzebią i balsamują zmarłych. Ssavrin zna się na kościach lepiej, niż przyzna, i od razu wie, które z jego relikwii są z kurczaka.
+secrets:
+  - Wszystkie jego relikwie są fałszywe poza dzwonkiem. Dzwonek ukradł z klasztoru w Calvaren, w którym mieszka siostra Nyela, i boi się, że ona go rozpozna.
+  - Pochowanie kogoś bez imienia to dla Skaara grzech gorszy niż kradzież. Gdy się dowie, że stajennego pogrzebano bez imienia, przestanie handlować i zacznie pomagać, choćby miał zmarznąć w stajni.
+attitude: 1
+voice: piper:pl_PL-darkman-medium
+voiceStyle: { speed: 1.12, pitch: 2, exaggeration: 0.85 }
+cast: { gender: male, register: mid }
+people: skaari
+portrait: assets/npc-wawrzyn.jpg
+portraitPrompt: portrait of a small hunched cheerful old anthropomorphic lizard man peddler, a lizard's head with faded grey-green scales dulled by age and a few thin spiny frills under his jaw, wrapped in layered sheepskin coats hung with many little pouches, bones and amulets, a wooden box of fake relics on his back, holding up a small brass bell in a scaly clawed hand with a sly grin, warm firelight, snowy mountain inn interior behind him

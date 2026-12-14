@@ -1,0 +1,12 @@
+id: grzezawiec
+name: Grzęzawiec
+description: "Płaski drapieżnik ciepłych popielnych mokradeł Vaskarru, szeroki na dwa, trzy kroki, z szarą, gruzłowatą skórą w kolorze błota. Ma bezzębne usta na całą szerokość ciała, krótkie łapy z błoną i mętne oczy jak bąble. Leży pod powierzchnią i czeka na ciepło."
+tactics: "Chwyta za kostki i powoli wciąga w ciepłe błoto; nie gryzie, tylko trzyma i ciągnie. Nie wychodzi na suchy grunt i nikogo nie ściga. Ciosy w grzbiet niewiele dają, bo skórę ma grubą jak podeszwa. Walka to ostateczność, to scena pułapki i ratunku: nie szarpać się, rzucić linę i ciągnąć z twardego gruntu, a zimna woda wylana na grzęzawca sprawia, że puszcza. Krew w wodzie budzi następne."
+threat: 2
+hp: 20
+defense: 10
+attack: 4
+damage: k6
+attackName: wciągający uścisk
+portrait: assets/enemy-grzezawiec.jpg
+portraitPrompt: a huge flat predator shaped like a giant manta ray or a flattened toad lying half submerged in steaming grey ash mud, lumpy grey skin the exact colour of the mud with reeds growing on its back, a very wide toothless lipless mouth stretching across the whole front of its flat body, short thick webbed legs, small murky bubble-like eyes on top, hot springs and sulphur steam, camouflaged and dangerous

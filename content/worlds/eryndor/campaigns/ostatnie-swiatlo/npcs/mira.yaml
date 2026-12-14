@@ -1,0 +1,24 @@
+id: mira
+name: Mirella Venn
+stranger: Gospodyni
+given: Mirella
+family: Venn
+aliases: [Mirella, gospodyni, karczmarka]
+role: Gospodyni w Bryndale
+appearance: Kobieta po czterdziestce, rude włosy splecione w gruby warkocz, piegi, bystre zielone oczy, fartuch poplamiony winem, rękawy podwinięte.
+personality: Przyjazna, energiczna, wie wszystko o wszystkich, liczy każdy grosz nawet w obliczu końca świata. Pod spodem przerażona.
+humor: Cięty język, przyziemne komentarze wobec grozy („Mój brat zniknął z pamięci świata. Szkoda, był mi winien trzy srebrniki.”).
+knows:
+  - Przed każdym zniknięciem ktoś widział dziewczynkę z latarnią na skraju lasu.
+  - "Kolejność zgaśnięć: latarnia przy starym moście, okno młynarza, ogień na placu."
+  - Vessit prowadzi zeszyt z imionami ludzi, których nikt nie pamięta.
+secrets:
+  - Miała brata, którego wieś nie pamięta. Co wieczór stawia pusty kubek i nie wie dla kogo.
+  - Boi się, że jest następna.
+attitude: 1
+voice: piper:pl_PL-gosia-medium
+voiceStyle: { speed: 1.08, pitch: 0, exaggeration: 0.6 }
+cast: { gender: female, register: mid }
+people: czlowiek
+portrait: assets/npc-mira.jpg
+portraitPrompt: portrait of a fierce red-haired innkeeper woman in her forties, thick braid, freckles, sharp green eyes, wine-stained apron, rolled sleeves, warm candlelit tavern background, wry half-smile hiding fear

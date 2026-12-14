@@ -1,0 +1,12 @@
+id: dzik
+name: Dzik z Llynmoru
+description: "Odyniec z mokradeł Sylvennaru, ważący tyle co wół, z ryjem w czarnym błocie i szablami jak sierpy. Te z Llynmoru nie boją się ognia."
+tactics: "Szarżuje na wprost i nie skręca. Ranny staje się groźniejszy, nie słabszy. Ucieka dopiero, gdy jest bliski śmierci albo gdy intruzi odejdą od lochy i warchlaków. Ogień go nie odstrasza; lepiej wejść na drzewo i poczekać."
+threat: 2
+hp: 14
+defense: 11
+attack: 4
+damage: k8
+attackName: szable
+portrait: assets/enemy-dzik.jpg
+portraitPrompt: a massive wild boar as big as an ox with sickle-like tusks and bristling black muddy fur charging through a misty forest marsh with alder trees and peat pools, small furious eyes, dark fairy tale

@@ -1,0 +1,12 @@
+id: rosomak
+name: Rosomak
+description: "Czarne zwierzę wielkości dużego psa, z jasnym pasem na boku i najgorszym charakterem w Eryndorze. Kradnie mięso z wnyków, rozkopuje schroniska i nie oddaje zdobyczy nawet niedźwiedziowi. Fenrowie nazywają rosomaki „małymi Pierwszymi”."
+tactics: "Przychodzi po jedzenie, nie po ludzi, ale zagoniony w róg walczy do końca i nie ucieka przed ogniem. Rzucony połeć słoniny kończy sprawę szybciej niż miecz; uparty jak przewodnik watahy bez watahy."
+threat: 1
+hp: 9
+defense: 13
+attack: 4
+damage: k6
+attackName: pazury i zęby
+portrait: assets/enemy-rosomak.jpg
+portraitPrompt: a snarling wolverine (gulo gulo), a stocky low-slung muscular animal like a small bear crossed with a giant weasel, short thick legs, broad flat head with small round ears, bushy tail, dark brown-black fur with a pale tan stripe along its flanks, dragging a slab of salted meat across the straw floor of a snowy mountain stable at night, bared teeth, defiant, lantern light

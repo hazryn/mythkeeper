@@ -1,0 +1,237 @@
+# d20 Mythkeeper v0, see Outline "Zasady gry: d20 Mythkeeper v0".
+id: d20-mythkeeper
+name: d20 Mythkeeper
+version: "0.1"
+
+attributes:
+  - { key: str, name: Siła, short: SIŁ, description: "Walka wręcz, dźwiganie, wyważanie drzwi, zastraszanie." }
+  - { key: agi, name: Zręczność, short: ZRĘ, description: "Strzelanie, uniki, skradanie, zręczne dłonie, obrona." }
+  - { key: end, name: Wytrzymałość, short: WYT, description: "Zdrowie, odporność na trucizny, zimno i zmęczenie." }
+  - { key: wit, name: Rozum, short: ROZ, description: "Wiedza, magia Echa, medycyna, zagadki." }
+  - { key: per, name: Czujność, short: CZU, description: "Spostrzegawczość, przenikliwość, przetrwanie, intuicja." }
+  - { key: cha, name: Charyzma, short: CHA, description: "Perswazja, oszustwo, występy, przywództwo." }
+
+skills:
+  - { key: athletics, name: Atletyka, attribute: str, description: "Wspinaczka, pływanie, skoki, siłowanie się." }
+  - { key: intimidation, name: Zastraszanie, attribute: str, description: "Groźba, która działa." }
+  - { key: acrobatics, name: Akrobatyka, attribute: agi, description: "Równowaga, przewroty, wyswobadzanie się." }
+  - { key: stealth, name: Skradanie, attribute: agi, description: "Przejść niezauważonym." }
+  - { key: sleight, name: Zręczne dłonie, attribute: agi, description: "Zamki, kieszenie, sztuczki." }
+  - { key: lore, name: Wiedza, attribute: wit, description: "Historia, legendy, ludy i miejsca." }
+  - { key: arcana, name: Wiedza tajemna, attribute: wit, description: "Echa, magia, artefakty, rzucanie zaklęć." }
+  - { key: medicine, name: Medycyna, attribute: wit, description: "Rany, trucizny, choroby, podnoszenie rannych." }
+  - { key: perception, name: Spostrzegawczość, attribute: per, description: "Zauważyć to, co ukryte." }
+  - { key: insight, name: Przenikliwość, attribute: per, description: "Wyczuć kłamstwo i intencje." }
+  - { key: survival, name: Przetrwanie, attribute: per, description: "Tropienie, orientacja, polowanie, obozowanie." }
+  - { key: persuasion, name: Perswazja, attribute: cha, description: "Przekonać, przekupić, oczarować." }
+  - { key: deception, name: Oszustwo, attribute: cha, description: "Kłamstwo, przebranie, blef." }
+  - { key: performance, name: Występy, attribute: cha, description: "Śpiew, opowieść, odwrócenie uwagi." }
+
+difficulties:
+  - { dc: 5, name: Łatwy }
+  - { dc: 10, name: Średni }
+  - { dc: 15, name: Trudny }
+  - { dc: 20, name: Bardzo trudny }
+
+armor: { none: 0, light: 1, medium: 2, heavy: 3, shield: 1, mediumAgiCap: 2 }
+baseHp: 8
+hpPerEndurance: 2
+baseEcho: 5
+maxStartingAttribute: 3
+trainedBonus: 2
+
+schools:
+  - { id: zar, name: Żar, domain: "Ogień, światło, energia, pociski." }
+  - { id: szept, name: Szept, domain: "Umysł, iluzje, sny, emocje, odczytywanie Ech." }
+  - { id: korzen, name: Korzeń, domain: "Życie, leczenie, rośliny, zwierzęta." }
+  - { id: prog, name: Próg, domain: "Przestrzeń, bariery, ukryte przejścia, zamki." }
+  - { id: nic, name: Nić, domain: "Więzi, przysięgi, ochrona sojusznika." }
+  - { id: popiol, name: Popiół, domain: "Przemijanie, śmierć, rozkład, ślady zmarłych." }
+
+archetypes:
+  - id: straznik
+    minorSchools: [zar]
+    spells: [ognik]
+    art: assets/archetype-straznik.jpg
+    artPrompt: a stalwart guardian warrior in worn chainmail with a round wooden shield and longsword, standing protectively in a rainy village street at night, determined face
+    name: Strażnik
+    description: "Obrońca i wojownik. Staje między przyjaciółmi a tym, co chce ich zjeść."
+    attributes: { str: 2, end: 1 }
+    trained: [athletics, intimidation, perception]
+    hpBonus: 4
+    weapons: [{ id: miecz, name: Miecz, damage: k8 }]
+    armor: medium
+    shield: true
+    equipment: [Miecz, Tarcza, Kolczuga, Pochodnie, Racje na trzy dni]
+    abilities:
+      - { id: oslona, name: Osłona, text: "Raz na scenę przyjmujesz atak wymierzony w towarzysza." }
+  - id: wedrowiec
+    minorSchools: [prog]
+    spells: [wyczucie-przejscia]
+    art: assets/archetype-wedrowiec.jpg
+    artPrompt: a hooded ranger scout with a longbow and leather jerkin crouching on a mossy rock at the edge of a misty forest, keen eyes, cloak in the wind
+    name: Wędrowiec
+    description: "Zwiadowca i tropiciel. Zna drogi, których nie ma na mapach."
+    attributes: { agi: 2, per: 1 }
+    trained: [survival, stealth, perception]
+    hpBonus: 2
+    weapons: [{ id: luk, name: Łuk, damage: k6, ranged: true }, { id: sztylet, name: Sztylet, damage: k4, finesse: true }]
+    armor: light
+    equipment: [Łuk i kołczan, Sztylet, Skórzana kurta, Lina, Krzesiwo]
+    abilities:
+      - { id: tropiciel, name: Tropiciel, text: "Masz przewagę na tropienie i orientację w terenie." }
+  - id: uczony
+    minorSchools: [szept]
+    spells: [dotyk-wspomnien]
+    art: assets/archetype-uczony.jpg
+    artPrompt: a scholar in a long coat with a lantern and an open old book covered in runes, standing in a ruined library full of dust and candlelight, curious face
+    name: Uczony
+    description: "Badacz historii, run i tajemnic. Wie, gdzie szukać, i często wie za dużo."
+    attributes: { wit: 2, per: 1 }
+    trained: [lore, medicine, arcana]
+    weapons: [{ id: kostur, name: Kostur, damage: k6 }]
+    equipment: [Kostur, Notatnik, Lupa, Atrament, Świece]
+    abilities:
+      - { id: przypis, name: Przypis, text: "Raz na sesję Mistrz Gry musi zdradzić Ci prawdziwą informację o świecie związaną ze sceną." }
+  - id: tkacz-echa
+    art: assets/archetype-tkacz-echa.jpg
+    artPrompt: an echo weaver mage with a staff, faint glowing translucent memories and ghostly silhouettes swirling around their hands, old ring glowing, dark ruins
+    name: Tkacz Echa
+    description: "Mag, który słyszy ślady dawnych wydarzeń i potrafi z nich czerpać. Zawsze za jakąś cenę."
+    attributes: { wit: 2, cha: 1 }
+    trained: [arcana, insight, lore]
+    weapons: [{ id: kostur, name: Kostur, damage: k6 }]
+    equipment: [Kostur, Fokus Echa (stary pierścień), Księga szeptów, Świece]
+    schools: [zar, szept]
+    spells: [iskra, dotyk-wspomnien, plomienny-pocisk]
+    abilities:
+      - { id: odczyt-echa, name: Odczyt Echa, text: "Raz na scenę dowiadujesz się, co silnego wydarzyło się w tym miejscu." }
+  - id: uzdrowiciel
+    art: assets/archetype-uzdrowiciel.jpg
+    artPrompt: a wandering herbalist healer with a satchel of herbs and a small sickle, kneeling by a wounded traveler, soft green glow of life magic, forest path
+    name: Wędrowny Uzdrowiciel
+    description: "Wsparcie, zioła i magia życia. Ktoś musi łatać bohaterów."
+    attributes: { per: 2, end: 1 }
+    trained: [medicine, insight, persuasion]
+    hpBonus: 2
+    weapons: [{ id: sierp, name: Sierp, damage: k6 }]
+    equipment: [Sierp, Torba ziół, 2 mikstury lecznicze, Bandaże]
+    schools: [korzen]
+    spells: [szept-ziola, uspokojenie-zwierzecia, mowa-zwierzat]
+    abilities:
+      - { id: rece-uzdrowiciela, name: Ręce uzdrowiciela, text: "3 razy na dzień leczysz k6 + Czujność." }
+  - id: lowca
+    minorSchools: [korzen]
+    spells: [uspokojenie-zwierzecia]
+    art: assets/archetype-lowca.jpg
+    artPrompt: a weathered human monster hunter woman in a wide-brimmed leather hat and long coat, aiming a heavy wooden crossbow, belt with silver stakes and claw trophies, standing in a misty swamp at dusk next to a slain huge antlered beast, determined scarred face
+    name: Łowca
+    description: "Specjalista od potworów, pułapek i przetrwania."
+    attributes: { agi: 2, str: 1 }
+    trained: [survival, athletics, perception]
+    hpBonus: 2
+    weapons: [{ id: kusza, name: Kusza, damage: k8, ranged: true }, { id: noz, name: Nóż, damage: k4, finesse: true }]
+    armor: light
+    equipment: [Kusza i bełty, Nóż, Pułapka, Skórzana kurta]
+    abilities:
+      - { id: znam-ten-gatunek, name: Znam ten gatunek, text: "Po udanym teście Wiedzy o potworze masz przewagę w walce z nim." }
+  - id: dyplomata
+    minorSchools: [nic]
+    spells: [uscisk-dloni]
+    art: assets/archetype-dyplomata.jpg
+    artPrompt: an elegant silver-tongued human diplomat in a dark burgundy embroidered doublet and a short cape, slim rapier at the hip, raising a clay wine cup in a smoky candlelit slavic manor hall, sly charming smile, rings on fingers
+    name: Dyplomata
+    description: "Rozmówca i negocjator. Język ostrzejszy niż miecz."
+    attributes: { cha: 2, wit: 1 }
+    trained: [persuasion, deception, insight]
+    weapons: [{ id: rapier, name: Rapier, damage: k6, finesse: true }]
+    equipment: [Rapier, Dobre ubranie, List polecający, Sakiewka z 20 srebrnikami]
+    abilities:
+      - { id: jezyk, name: Język lepszy niż miecz, text: "Raz na scenę zamieniasz porażkę w teście społecznym w sukces za cenę." }
+  - id: cien
+    minorSchools: [prog]
+    spells: [pukanie]
+    art: assets/archetype-cien.jpg
+    artPrompt: a shadowy rogue with two daggers in a dark cloak perched on a rooftop under the moon above a sleeping village, half of the face hidden, playful eyes
+    name: Cień
+    description: "Złodziej, szpieg, infiltrator. Najlepiej czuje się tam, gdzie go nie ma."
+    attributes: { agi: 2, cha: 1 }
+    trained: [stealth, sleight, deception]
+    weapons: [{ id: sztylety, name: Sztylety, damage: k4, finesse: true }]
+    armor: light
+    equipment: [Dwa sztylety, Wytrychy, Ciemny płaszcz, Skórzana kurta]
+    abilities:
+      - { id: cios-z-cienia, name: Cios z cienia, text: "+k6 obrażeń, gdy atakujesz z ukrycia albo z przewagą." }
+
+ancestries:
+  - id: czlowiek
+    name: Człowiek
+    description: "Najliczniejszy lud Eryndoru, różnorodny i uparty."
+    attributes: {}
+    anyAttribute: 1
+    extraTrained: 1
+    traits:
+      - { id: wszechstronnosc, name: Wszechstronność, text: "Jedna dodatkowa wyszkolona umiejętność." }
+  - id: aeliri
+    name: Aeliri
+    description: "Ludzie Długiej Pamięci. Żyją 180–250 lat i pamiętają to, co inni woleliby zapomnieć."
+    attributes: { wit: 1 }
+    traits:
+      - { id: dluga-pamiec, name: Długa pamięć, text: "Przewaga na testy pamięci i historii. Pierwsza luka w pamięci z ceny magii jest ignorowana." }
+    look: "slender elf-like person with subtle elven features, fine-boned ageless face, slightly pointed ears half hidden by long hair, old knowing eyes"
+  - id: durn
+    name: Durn
+    description: "Dzieci Kamienia z Varkhenu. Rzecz zrobiona rękami przechowuje kawałek twórcy."
+    attributes: { end: 1 }
+    hpBonus: 2
+    traits:
+      - { id: oko-rzemieslnika, name: Oko rzemieślnika, text: "+2 HP. Przewaga w ocenie przedmiotów, kamienia i metalu." }
+    look: "stocky dwarf-like mountain folk, short and broad-shouldered, heavy calloused hands, weathered skin tanned by wind and forge fire, often bearded"
+  - id: veyr
+    name: Veyr
+    description: "Zrodzeni z Pogranicza Morvhastu. Czasem czują wspomnienia, które nie należą do nich."
+    attributes: { per: 1 }
+    traits:
+      - { id: czucie-echa, name: Czucie Echa, text: "Wyczuwasz Echa w pobliżu. Raz na sesję słyszysz cudze wspomnienie. NPC bywają nieufni." }
+    look: "human with uncanny eyes (silver, mismatched or with irises like cracked glass) and faint pale luminous patterns on the skin"
+  - id: sylvar
+    name: Sylvar
+    description: "Ludzie Zielonego Kręgu z głębi Sylvennaru."
+    attributes: { agi: 1 }
+    traits:
+      - { id: dziecko-lasu, name: Dziecko lasu, text: "Przewaga na Przetrwanie w lesie. Proste porozumienie ze zwierzętami." }
+  - id: skaari
+    name: Skaar
+    description: "Jaszczurzy lud zimnej krwi z Morvhastu, grabarze i balsamiści. Skaar się nie mści, Skaar czeka."
+    attributes: { per: 1 }
+    traits:
+      - { id: zimna-krew, name: Zimna krew, text: "Przewaga na Medycynę i Przenikliwość przy zmarłych (jak i kiedy ktoś umarł) oraz na testy przeciw truciznom i rozkładowi. W mrozie, dopóki się nie rozgrzejesz, utrudnienie na testy Zręczności." }
+    look: "anthropomorphic lizard person with a reptilian head, slit-pupil eyes, forked tongue and a long tail, covered in fine scales (green-bronze when young, ash grey in adulthood, bone white in old age), tall lean humanoid body"
+  - id: fenr
+    name: Fenr
+    description: "Wilczy lud z Varkhenu: przewodnicy górscy i strażnicy przełęczy, związani honorem stada."
+    attributes: { str: 1 }
+    traits:
+      - { id: wilczy-wech, name: Wilczy węch, text: "Przewaga na Przetrwanie przy tropieniu i na wyczucie strachu po zapachu. Raz na sesję wycie: sojusznicy w zasięgu głosu mają przewagę na najbliższy test przeciw strachowi." }
+    look: "anthropomorphic wolf person with a wolf's head, grey fur, amber eyes, pointed ears, humanoid body"
+  - id: selkar
+    name: Selkar
+    description: "Foczy lud z Kaelstrandu: rybacy i latarnicy, którzy słyszą morze i mają pieśń na każdą śmierć."
+    attributes: { end: 1 }
+    traits:
+      - { id: dziecko-fali, name: Dziecko fali, text: "Przewaga na pływanie, nurkowanie i nasłuchiwanie morza (sztorm, coś w wodzie). Wstrzymujesz oddech na kilka minut. Na lądzie, na śliskim i stromym, utrudnienie na Akrobatykę." }
+    look: "anthropomorphic seal person with a round seal head, long whiskers, large dark moist eyes, sleek grey spotted hide, stocky heavy humanoid body"
+  - id: kavi
+    name: Kavi
+    description: "Drobny lud morskich świnek z Valdary: kupcy, skrybowie i plotkarze z norowych miasteczek."
+    attributes: { cha: 1 }
+    traits:
+      - { id: maly-i-niepozorny, name: Mały i niepozorny, text: "Przewaga na Skradanie i chowanie się w ciasnych miejscach. Raz na sesję znasz plotkę o osobie albo miejscu: MG mówi coś prawdziwego, choć niekoniecznie przyjemnego. Gdy oblejesz test strachu, piszczysz." }
+    look: "small anthropomorphic guinea pig person, short and round, patchy multicolored fur, small rounded ears, bright beady eyes, tiny clawed hands, humanoid posture"
+  - id: nyrath
+    name: Nyrath
+    description: "Mroczne elfy spod Sylvennaru, gałąź Aelirów zostawiona w ciemności. Pamiętają za dużo, a ludzie się ich boją."
+    attributes: { agi: 1 }
+    traits:
+      - { id: dziecko-mroku, name: Dziecko mroku, text: "Widzisz w ciemności jak o zmierzchu i masz przewagę na Skradanie w mroku. W ostrym słońcu utrudnienie na Spostrzegawczość. Obcy boją się ciebie: łatwiej ich zastraszyć, trudniej przekonać." }
+    look: "dark elf with deep black skin, long pointed ears, silver-white hair, pale glowing eyes"

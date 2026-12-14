@@ -1,0 +1,14 @@
+id: gospoda
+name: Gospoda Mirelli
+description: Niska, ciepła izba z belkowanym sufitem, kominek, kilka ciężkich stołów, lada z beczkami. Pachnie chlebem, piwem i mokrym psem. Okna wychodzą na plac z latarnią.
+mood: przytulnie, pod spodem niepokój
+timeOfDay: wieczór
+weather: deszcz
+image: assets/loc-gospoda.jpg
+imagePrompt: interior of a cozy medieval fantasy village tavern at night, low wooden beamed ceiling, crackling fireplace, heavy wooden tables, barrels behind the counter, rain streaming down small windows, an empty clay cup standing alone on a table, warm golden candlelight with cold blue shadows by the windows
+ambience: tavern
+music: tavern
+exits: [plac]
+features: [kominek, lada z beczkami, stół z pustym kubkiem, okno na plac z latarnią]
+safe: true
+pin: { x: 25, y: 47 }

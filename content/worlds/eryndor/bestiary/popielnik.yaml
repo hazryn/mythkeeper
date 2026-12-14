@@ -1,0 +1,12 @@
+id: popielnik
+name: Popielnik
+description: Stwór z popiołu, kości i czegoś, co kiedyś było korą. Przy każdym ruchu sypie szarym pyłem, który smakuje jak stare wspomnienia.
+tactics: "Wolny, ale nieustępliwy. Atakuje to, co pachnie Echem: magów i ludzi niosących pamiątki. Woda spowalnia go, ogień tylko złości. Nie zawsze jest agresywny: omija tych, którzy stoją w miejscu."
+threat: 2
+hp: 16
+defense: 13
+attack: 4
+damage: k8
+attackName: pazury z kości
+portrait: assets/enemy-popielnik.jpg
+portraitPrompt: a hulking creature made of grey ash, charred bones and dead bark, dust falling from its body, hollow glowing ember eyes, in a ruined burned stone circle in a dark forest, menacing, horror

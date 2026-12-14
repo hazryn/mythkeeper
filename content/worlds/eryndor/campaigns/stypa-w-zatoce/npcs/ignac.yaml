@@ -1,0 +1,22 @@
+id: ignac
+name: Ignar
+stranger: Latarnik
+given: Ignar
+aliases: [Ignar, latarnik, Selkar]
+role: Latarnik z Kaldoru, stary Selkar z foczego ludu
+appearance: Barczysty stary Selkar o okrągłej foczej głowie, siwym, wytartym futrze i wielkich wąsiskach żółtych od tytoniu. Ciemne, wilgotne oczy, które unikają okna, gruby sweter z dziurami, płetwiaste dłonie zawsze przy kubku. Na lądzie chodzi ciężko i kołysząc się, jakby pokład wciąż mu uciekał spod stóp. Nosi na szyi klucz od latarni na rzemieniu.
+personality: Wesoły pijak na pokaz, w środku wypalony. Gada dużo, żeby nie powiedzieć jednej rzeczy. Jak każdy Selkar słyszy morze i ma pieśń na każdą śmierć, ale od trzech tygodni nie zaśpiewał żadnej, a szum fal zagłusza wódką. Kochał żonę i wciąż mówi o niej w czasie teraźniejszym.
+humor: Toasty za wszystko. „Za Jarrowa! Za jego buty! Za śledzie, które przeżyły!” Na pytanie o latarnię zawsze wychodzi „po wodę” i wraca bez wody. Ludzkie krzesła nazywa „pułapkami na Selkarów”.
+knows:
+  - Latarnia nie ma knota ani oleju. Żaden latarnik nie mówi, czym naprawdę ją zapala.
+  - Mgła, w której nie słychać dźwięków, nazywa się tu Ciszą. Dawniej przychodziła raz na pokolenie.
+secrets:
+  - Od trzech tygodni nie zapala latarni. Oddał jej już prawie wszystkie wspomnienia. Został mu tylko głos zmarłej żony i tego nie odda.
+  - Słyszy w morzu głosy utopionej załogi Jarrowa. Wie, że wołają o światło, i dlatego pije.
+attitude: 1
+voice: piper:pl_PL-darkman-medium
+voiceStyle: { speed: 1.0, pitch: -1, exaggeration: 0.7 }
+cast: { gender: male, register: low }
+people: selkar
+portrait: assets/npc-ignac.jpg
+portraitPrompt: portrait of an old broad-shouldered lighthouse keeper, anthropomorphic seal person, round seal head with whiskers, long tobacco-stained whiskers, dark wet eyes, sleek grey fur gone patchy and silver with age, holey thick wool fisherman sweater, flippered hand raising a glass, forced jolly grin with haunted eyes, an iron key on a leather cord around his neck, smoky cottage

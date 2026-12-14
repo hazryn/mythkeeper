@@ -1,0 +1,14 @@
+id: przystan
+name: Przystań
+description: Drewniany pomost na palach, kilka łodzi wyciągniętych na kamienistą plażę, w tym Sildra Druga, łódź Jarrowa, wciąż z rybami w koszach. Na końcu pomostu zaczyna się ścieżka na cypel Kaldor, do latarni.
+mood: zimno, pusto, morze patrzy
+timeOfDay: noc
+weather: mgła od morza
+image: assets/loc-przystan.jpg
+imagePrompt: an old wooden fishing pier on stilts at night in thick pale sea fog, small fishing boats pulled up on a pebble beach, one boat still full of fish baskets, in the far distance the pitch-black silhouette of an abandoned lighthouse tower on a cape with its lamp dead and dark, no light in the lighthouse at all, cold blue moonlight, eerie silence
+ambience: sea-night
+music: dread
+exits: [chata-wdowy, latarnia]
+features: [łódź Sildra Druga, pomost, kamienista plaża, ścieżka na cypel]
+threats: [topielec, korsarz]
+pin: { x: 47, y: 60 }

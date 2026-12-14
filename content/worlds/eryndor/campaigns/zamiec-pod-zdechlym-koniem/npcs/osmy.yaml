@@ -1,0 +1,24 @@
+id: osmy
+name: Kestrin Varrow
+stranger: Chłopak w kożuchu
+given: Kestrin
+family: Varrow
+aliases: [ósmy gość, chłopak, Kestrin, Kestrin Varrow]
+nameIsMystery: true
+role: Ósmy gość, którego nikt nie pamięta
+appearance: Chudy chłopak, może siedemnastoletni, w starym, za dużym kożuchu ze stajni, z rękami czerwonymi od mrozu. Jego twarz trudno zapamiętać, rysy jakby rozmywały się w cieniu. Na rzęsach ma szron, choć siedzi przy ogniu.
+personality: Cichy, uprzejmy, nieśmiały. Odpowiada krótko i zawsze grzecznie, jak ktoś, kto całe życie bał się komuś przeszkadzać. Bardzo chce, żeby ktoś go zapamiętał, i bardzo się tego wstydzi.
+humor: Mimowolny. „Przepraszam, czy mógłbym prosić o kubek? Chyba już jeden miałem. Ale nikt tego nie pamięta, więc może się nie liczy.”
+knows:
+  - Pracował kiedyś w stajni tej karczmy. Pamięta każdego konia, ale nie pamięta własnego imienia.
+  - Pamięta zamieć, konia kupca, który się zerwał, i drogę w śnieg, z której nie wrócił.
+  - Pamięta małą dziewczynkę o czarnej skórze, której dał kiedyś cukier dla konia, bo wszyscy inni się jej bali.
+secrets:
+  - To Kestrin Varrow, stajenny, który zamarzł na Fenrhaug trzydzieści lat temu. Jego Echo bierze komuś imię w każdą wielką zamieć, bo tylko wtedy ktoś go pamięta. Gdy ktoś wypowie przy wszystkich jego prawdziwe imię, odzyska spokój i odda zabrane imiona.
+attitude: 1
+voice: piper:pl_PL-mc_speech-medium
+voiceStyle: { speed: 0.88, pitch: 4, exaggeration: 0.4 }
+cast: { gender: male, register: high }
+people: czlowiek
+portrait: assets/npc-osmy.jpg
+portraitPrompt: portrait of a thin shy stable boy about seventeen years old in an old oversized sheepskin coat, hands red from frost, frost on his eyelashes although he sits by the fire, his face slightly soft and hard to focus on as if fading into shadow, gentle sad eyes, firelit mountain inn corner behind him, uncanny but kind

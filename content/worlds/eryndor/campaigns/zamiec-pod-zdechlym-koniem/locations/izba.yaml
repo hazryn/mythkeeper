@@ -1,0 +1,15 @@
+id: izba
+name: Izba w Dun Morvah
+description: Niska izba z bali, z wielkim kominkiem z polnego kamienia, nad którym wisi wypchana głowa konia z szyldu. Długie ławy, lada z kubkami, schody na stryszek z posłaniami. Okiennice trzeszczą od wiatru, a pod drzwiami rośnie zaspa.
+mood: ciepło, ciasno, wszyscy patrzą na wszystkich
+timeOfDay: noc
+weather: zamieć za oknami
+image: assets/loc-izba.jpg
+imagePrompt: interior of a low log-built mountain inn common room at night during a blizzard, a huge fieldstone fireplace with a stuffed horse head mounted above it, long wooden benches, a counter lined with clay mugs, a ladder to a sleeping loft, shutters rattling and snow piling under the door, a few travellers by the fire, warm golden firelight against cold blue windows
+ambience: blizzard-inn
+music: tavern
+exits: [stajnia, piwnica, trakt]
+features: [głowa konia nad kominkiem, lada z kubkami, księga gości, posłania na stryszku, zaspa pod drzwiami]
+threats: [zapomniany]
+safe: true
+pin: { x: 52, y: 60 }

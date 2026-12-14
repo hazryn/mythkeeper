@@ -1,0 +1,12 @@
+id: straznik-korzeni
+name: Strażnik Korzeni
+description: Starożytna istota lasu, połowa jeleń, połowa splątane korzenie. Mech zamiast futra, poroże jak martwe gałęzie, oddech pachnie ziemią po deszczu.
+tactics: Broni swojego kawałka boru przed siekierą i ogniem. Daje jedno ostrzeżenie. Uspokaja się, gdy intruzi się wycofają, złożą dar albo przekonają go, że przyszli w dobrej wierze. Dla dwóch początkujących bohaterów walka z nim to zły pomysł.
+threat: 3
+hp: 26
+defense: 14
+attack: 5
+damage: k10
+attackName: poroże z korzeni
+portrait: assets/enemy-straznik-korzeni.jpg
+portraitPrompt: an ancient forest guardian spirit, part giant stag part tangled roots, moss instead of fur, antlers like dead branches, glowing green eyes, towering in a misty primeval forest clearing, awe-inspiring and dangerous

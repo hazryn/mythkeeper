@@ -1,0 +1,20 @@
+id: nieznajomy
+name: Nieznajomy w kapturze
+stranger: Nieznajomy w kapturze
+aliases: [Nieznajomy, nieznajomy w kapturze, zakapturzony, Bezimienny]
+role: Obcy przy drzwiach gospody
+appearance: Postać w przemoczonym, szarym płaszczu z głębokim kapturem. Twarzy nie widać, tylko blada dłoń z dziwnym znakiem, która nie trzyma kubka, choć kubek przed nim stoi.
+personality: Milczący, obserwuje bohaterów. Gdy mówi, mówi cudzymi słowami, jakby powtarzał zasłyszane zdania. Nie jest wrogi, ale jego obecność gasi rozmowy.
+humor: Brak. Świat nie żartuje.
+knows:
+  - Wie, gdzie stał młyn, zanim spłonął sto lat temu.
+secrets:
+  - Jest Bezimiennym. Kiedyś był bratem Mirelli. Był człowiekiem, tak jak ona. Szuka jej, ale nie pamięta po co.
+  - Ma na dłoni ten sam znak, który Mirella ma na nadgarstku.
+attitude: 0
+voice: piper:pl_PL-darkman-medium
+voiceStyle: { speed: 0.82, pitch: -4, exaggeration: 0.3 }
+cast: { gender: male, register: low }
+people: czlowiek
+portrait: assets/npc-nieznajomy.jpg
+portraitPrompt: portrait of a hooded stranger in a soaked grey cloak, face completely hidden in deep shadow under the hood, one pale hand with a strange glowing sigil resting on a tavern table, eerie stillness, cold blue rim light

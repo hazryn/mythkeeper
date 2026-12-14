@@ -1,0 +1,21 @@
+id: wit
+name: Vessit
+stranger: Grabarz
+given: Vessit
+aliases: [Vessit, grabarz]
+role: Grabarz z Bryndale, stary Skaar z jaszczurczego ludu, który od wieków opiekuje się zmarłymi
+appearance: Chudy, wysoki stary Skaar, jaszczurczy łeb o łuskach wyblakłych z wiekiem do koloru popiołu, gdzieniegdzie z zielonkawym nalotem, krzywy uśmiech z brakującym zębem, żółte oczy z pionową źrenicą, czarny płaszcz w ziemi, zawsze z grubym zeszytem i ogryzkiem ołówka. W deszczu robi się powolny i szuka ciepła.
+personality: Najbardziej zapracowany grabarz w okolicy, choć nie ma ciał. Spokojny, cierpliwy jak każdy Skaar, życzliwy na swój upiorny sposób, skrupulatny księgowy śmierci. Pamiętliwy z natury, więc to, że ktoś mu wymazuje pamięć, bierze bardzo osobiście.
+humor: Wisielczy humor w czystej postaci. Wystawia rachunki za trumny ludzi, których nikt nie pamięta („Najlepszy klient to taki, którego nikt nie pamięta. Nie kłóci się o cenę.”).
+knows:
+  - W zeszycie ma siedem imion. Pamięta je tylko dlatego, że zapisał je, zanim zapomniał. Skaari nie zapominają niczego, a jednak tu zawiodła nawet jego pamięć.
+  - Na cmentarzu są groby bez imion, starsze niż osada.
+secrets:
+  - Ktoś w nocy wyrwał z zeszytu jedną stronę.
+attitude: 0
+voice: piper:pl_PL-mc_speech-medium
+voiceStyle: { speed: 0.88, pitch: -3, exaggeration: 0.4 }
+cast: { gender: male, register: low }
+people: skaari
+portrait: assets/npc-wit.jpg
+portraitPrompt: portrait of an anthropomorphic lizard person, a tall thin living old gravedigger in his seventies, lizard head with scales faded with age to ash grey with a greenish tinge, yellow eyes with vertical pupils, lively mischievous gaze, crooked friendly grin with one missing tooth, black wool coat dusted with soil, shovel over his shoulder, holding a thick ledger, standing among graves with a lantern, medieval fantasy

@@ -1,0 +1,84 @@
+# Campaign pack: Ostatnie Światło. Source: Outline "Kampania startowa: Ostatnie Światło".
+id: ostatnie-swiatlo
+world: eryndor
+title: Ostatnie Światło
+tagline: Każdej nocy w Bryndale gaśnie jedno światło. Rano ktoś znika, a wszyscy zapominają, że istniał.
+description: >-
+  Pierwsza przygoda w Eryndorze dla dwojga początkujących. Osada Bryndale na skraju Sylvennaru, przytulna gospoda, wisielczy humor mieszkańców i narastająca groza zapomnienia. Na 3–5 wieczorów, zagrożenie od niewielkiego do wysokiego.
+players: { min: 1, max: 2 }
+evenings: { min: 3, max: 5 }
+premise: >-
+  Bryndale żyje z handlu, roli i wyrębu przy starym trakcie. Mieszkają tu głównie ludzie, ale osada przygarnęła też kilku obcych: starego strażnika z wilczego ludu Fenrów, grabarza ze Skaari i kronikarza z ludu Kavi. Od kilku tygodni każdej nocy gaśnie jedno światło (najpierw latarnia przy starym moście, potem okno młynarza, potem ogień na placu), a po każdym zgaśnięciu ktoś znika i mieszkańcy zapominają, że ta osoba w ogóle istniała. Bohaterowie przybywają do osady wieczorem, w deszczu.
+opening: >-
+  Bohaterowie właśnie weszli z deszczu do gospody Mirelli Venn w Bryndale. Opisz ciepło, zapach chleba i mokrego psa, kilku milczących chłopów, grabarza Vessita, starego Skaara o wyblakłych łuskach, który grzeje się przy kominku nad zeszytem, i nieznajomego w kapturze przy drzwiach. Mirella stawia przed bohaterami dwa kubki i trzeci, pusty, nie wiedząc dla kogo. Daj jej i Vessitowi po dobrym, czarnym tekście. Zakończ tym, że za oknem gaśnie latarnia, Mirella przestaje się uśmiechać i mówi: „Nie powinna była zgasnąć.” Potem zapytaj bohaterów, co robią.
+startLocation: gospoda
+# Late in the year the dead come to the table: Noc Pustych Kubków falls on the last night of Velmorn.
+startDate: { month: Velmorn, day: 26 }
+# Where on the great map of Eryndor the story takes place.
+worldPlace: brzeziny
+startNpcs: [mira, wit, nieznajomy]
+cover: assets/cover.jpg
+map: assets/map.jpg
+bondQuestion: Co was łączy? Dlaczego podróżujecie razem albo dlaczego los właśnie dziś posadził was przy jednym stole?
+chapters:
+  - id: przybysze
+    title: "I. Przybysze"
+    goal: Bohaterowie poznają mieszkańców, dostają pierwsze zadania i zauważają, że wieś dziwnie się zachowuje. Dużo humoru, groza tylko w detalach.
+    beats:
+      - Pusty kubek, który Mirella stawia co wieczór.
+      - Zeszyt Vessita z imionami ludzi, których nikt nie pamięta.
+      - Zgaśnięcie latarni na koniec pierwszego wieczoru.
+      - Sołtys Borvin oferuje nagrodę za rozwiązanie sprawy świateł.
+    secrets:
+      - Nieznajomy w kapturze to Bezimienny, który był kiedyś bratem Mirelli. Szuka jej, ale nie pamięta po co.
+      - Ostatnio zniknęła żona sołtysa. Sołtys jej nie pamięta i jest mu w domu podejrzanie cicho.
+  - id: zgaszone-okna
+    title: "II. Zgaszone okna"
+    goal: Bohaterowie ustalają, co łączy zniknięcia (każde poprzedza zgaszone światło i dziewczynka z latarnią na skraju lasu) i że ślad prowadzi do Sylvennaru.
+    beats:
+      - Dom nakryty dla trzech osób, w którym mieszka jedna.
+      - Rysunek dziecka z członkiem rodziny, którego nikt nie zna.
+      - Przed każdym zniknięciem ktoś widział dziewczynkę z latarnią na skraju lasu.
+      - W domu sołtysa stoją dwa kubki i dwie pary butów. Borvin nie umie powiedzieć, czyje są te drugie, i robi się przy tym bardzo blady.
+      - Salen pokazuje, że w kronikach osady brakuje stu lat, i że ostatnia zachowana strona kończy się rysunkiem latarni.
+      - Kolejnej nocy gaśnie okno, w którym bohaterowie przed chwilą widzieli światło. Rano nikt nie pamięta, kto tam mieszkał.
+    secrets:
+      - Iria jest Echem dziewczynki wymazanej sto lat temu. Prowadzi światła do Serca Splotu.
+  - id: sciezka
+    title: "III. Ścieżka bez powrotu"
+    goal: Bohaterowie docierają do ruin Ormenhalu w Sylvennarze, rozmawiają z Irią i dowiadują się od niej albo z kamieni Ormenhalu, że zgaszone światła trafiają pod osadę, do czegoś, co pamięta za ludzi.
+    beats:
+      - Szeptacze cytują to, co bohaterowie mówili wczoraj w karczmie.
+      - Kamienny krąg Ormenhalu z symbolem siedmiu pustych kręgów.
+      - Iria idzie przed bohaterami z latarnią i nie zostawia śladów na błocie. Mówi, że „tam na dole wszyscy są razem i nikt nie jest sam”.
+      - Na kamieniach Ormenhalu są wyryte imiona zniknionych, świeże jak z wczoraj. Jedno z nich to imię żony sołtysa.
+      - Edrik czeka na skraju Sylvennaru z pochodnią. Twierdzi, że przyszedł tylko popatrzeć, ale węszy pod wiatr i jeży mu się sierść na karku.
+    secrets:
+      - Iria nie jest zła. Robi to, do czego Serce ją stworzyło, i boi się, że jeśli przestanie, zgaśnie sama.
+  - id: ludzie-ktorzy-pamietaja
+    title: "IV. Ludzie, którzy pamiętają"
+    goal: Bohaterowie zdobywają drogę do podziemi pod osadą i decydują, z kim tam zejdą albo kogo powstrzymają (Edrika, który chce spalić Sylvennar, czy Salena i Archiwum, które chce zabrać Serce).
+    beats:
+      - Edrik zbiera chłopów z pochodniami i beczką smoły jak wilk swoje stado. Chce podpalić Sylvennar jeszcze tej nocy, a las sięga do połowy wsi.
+      - Salen dostaje list z Archiwum Ostatniego Słowa. Ma zabezpieczyć „urządzenie” za wszelką cenę, nawet kosztem osady. Na jego wygolonym przedramieniu pojawiają się słowa, których nie napisał.
+      - Nieznajomy w kapturze przypomina sobie jedno słowo, imię Mirelli. Mirella go nie poznaje i nalewa mu zupy jak obcemu.
+      - Vessit znajduje w swoim zeszycie mapę starych piwnic pod placem, narysowaną jego ręką, której zupełnie nie pamięta. Dla Skaara, który nie zapomina żadnej krzywdy, to gorsze niż śmierć.
+      - Zejście do podziemi jest pod starą studnią na placu. Kratę zamknął kiedyś sołtys, a klucz nosi na szyi i nie pamięta po co.
+    secrets:
+      - Jeśli bohaterowie nic nie zrobią, Edrik podpali Sylvennar, a Serce w odpowiedzi zgasi naraz wszystkie światła we wsi.
+  - id: ostatnie-swiatlo
+    title: "V. Ostatnie Światło"
+    goal: Bohaterowie docierają do Serca Splotu pod osadą i dokonują wyboru, co z nim zrobić, a historia pokazuje jego cenę.
+    beats:
+      - Korytarze pod placem mają ściany pokryte imionami, które świecą, gdy ktoś je przeczyta na głos.
+      - W Sercu słychać głosy zapomnianych, wśród nich żonę sołtysa i brata Mirelli. Pytają, czy już czas wracać do domu.
+      - Iria prosi, żeby jej nie gasić, bo tylko ona pamięta drogę na górę.
+      - Każde wyjście ma cenę. Zniszczenie Serca wymaże zapomnianych na zawsze. Nakarmienie go kosztuje bohatera jedno prawdziwe wspomnienie. Przestawienie jego polecenia wymaga, żeby ktoś przy nim został.
+    secrets:
+      - Ostatnie polecenie Serca sprzed Pęknięcia brzmi „Niech nikt nie zostanie zapomniany”. Właśnie dlatego zabiera ludzi.
+gmSecrets:
+  - Pod Bryndale leży Serce Splotu, uszkodzone urządzenie z Epoki Splotu, które miało przechowywać wspomnienia całej społeczności.
+  - Serce od pokoleń próbuje odtworzyć mieszkańców dawnej osady, zużywając wspomnienia żyjących. Nie zabija, tylko wymazuje ludzi z pamięci świata i przechowuje ich Echo.
+  - Serce nie jest świadome. Wykonuje ostatnie polecenie sprzed Pęknięcia. W jego głębi może być coś, co nie powinno było przetrwać.
+  - Każde zgaszone światło to wspomnienie, które Serce właśnie zjadło.
+  - Serce nie patrzy na lud. Zabiera ludzi, Fenrów, Skaari i Kavi tak samo; wśród imion na ścianach podziemi są też imiona nieludzkie, zapisane dawnymi runami.

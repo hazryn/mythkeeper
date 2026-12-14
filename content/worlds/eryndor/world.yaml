@@ -1,0 +1,114 @@
+# World pack: Eryndor. Source: Outline "Świat: Kroniki Eryndoru" and "Ton i styl narracji: groza i czarny humor".
+id: eryndor
+name: Eryndor
+title: Kroniki Eryndoru
+ruleset: d20-mythkeeper
+summary: >-
+  Eryndor to kontynent starych królestw, rozległych lasów, górskich twierdz i zapomnianych świątyń: od ziem koron Valdary w sercu, przez góry Varkhenu na północy i pradawny bór Sylvennar na wschodzie, po sztormowe wybrzeże Kaelstrandu na zachodzie i spopielone ziemie Morvhastu na południowym wschodzie. Przeważają ludzie, ale żyją tu też inne ludy: długowieczni Aeliri, Durnowie z gór, Veyrowie z pogranicza, Sylvarowie z lasów, a rzadziej wilczy Fenrowie, foczy Selkarowie, jaszczurzy Skaari, drobni Kavi i mroczni Nyrathowie. Tysiąc lat temu dawne cywilizacje przeprowadziły eksperyment zwany Wielkim Splotem i rozdarły rzeczywistość (Pęknięcie): miasta zniknęły, lasy zaczęły zmieniać ścieżki, a całe społeczności zapominały o bliskich. Teraz trwa Epoka Popiołu. Silne wydarzenia zostawiają w świecie ślady zwane Echami, które odtwarzają przeszłość, wpływają na żywych i przyciągają istoty spoza zwykłego świata. Magia (Sztuka Echa) korzysta z tych śladów i zawsze ma cenę. Ludzie żyją normalnie, orzą, handlują i żartują, bo inaczej by oszaleli. Świat nie jest zły. Świat jest ranny.
+artStyle: >-
+  dark fairy tale painterly illustration, oil painting with visible brush strokes, dark medieval folklore, muted palette of deep forest green, warm golden candlelight, ash grey and charcoal, cold blue accents, cinematic chiaroscuro lighting, atmospheric, highly detailed, no text, no watermark
+narratorVoice: piper:pl_PL-darkman-medium
+# An audiobook narrator from LibriVox (low, calm, clean): picked by reading a Zamieć passage with five candidates, the only one Whisper got word for word, and the slowest.
+narratorClone: clone:lib-m06-mls
+previously: Poprzednio w Kronikach Eryndoru.
+# The reckoning of days (see the wiki page kalendarz): twelve months of thirty days in five seasons, one for each Light, then the five Days Between after the longest night.
+calendar:
+  year: 1013
+  era: r. po P.
+  monthDays: 30
+  months:
+    - { name: Aurenis, season: "pora Aurena, mroźna zima" }
+    - { name: Hrimmar, season: "pora Aurena, najzimniejszy czas roku" }
+    - { name: Tavren, season: "pora Aurena, roztopy i przednówek" }
+    - { name: Vaelet, season: "pora Vaeli, wiosna i siew" }
+    - { name: Ellawen, season: "pora Vaeli, kwitnące sady" }
+    - { name: Solvar, season: "pora Dhora, lato i najdłuższy dzień" }
+    - { name: Hevmar, season: "pora Dhora, sianokosy i burze" }
+    - { name: Dhorvan, season: "pora Dhora, żniwa" }
+    - { name: Orrin, season: "pora Neris, owoce i winobranie" }
+    - { name: Nerisel, season: "pora Neris, jesień, odloty i powroty" }
+    - { name: Velmorn, season: "pora Neris, sztormy i mgły, przełęcze się zamykają" }
+    - { name: Myrrhen, season: "pora Myr, początek zimy, długie wieczory" }
+  between:
+    name: Dni Pomiędzy
+    days:
+      - { name: Dzień Aurena, note: "Myje się szyby lamp, dzieci obchodzą domy z kagankami i dostają orzechy." }
+      - { name: Dzień Myr, note: "Sprząta się groby, poprawia napisy i dopisuje do ksiąg rodzinnych zmarłych z całego roku." }
+      - { name: Dzień Vaeli, note: "Otwiera się spichrze i liczy, czy ziarna wystarczy do wiosny." }
+      - { name: Dzień Dhora, note: "Odnawia się przysięgi, spłaca długi i godzi zwaśnionych przy kamieniu Dhora." }
+      - { name: Dzień Neris, note: "Nikt nie wyrusza w drogę; podróżny nocuje w pierwszym domu, do którego zapuka, i nie wolno mu odmówić." }
+  feasts:
+    - { name: Topienie Kaldry, month: Tavren, day: 15, note: "Dzieci niosą przez wieś słomianą kukłę zimy i topią ją w rzece; kto się obejrzy za kukłą, zachoruje przed latem." }
+    - { name: Pierwszy Siew, month: Vaelet, day: 1, note: "Pierwsze ziarno roku oddaje się Vaeli, do ognia albo do wody." }
+    - { name: Noc Krótkiego Cienia, month: Solvar, day: 15, note: "Ognie na wzgórzach, wianki na rzece, pary szukają w lesie kwiatu, który kwitnie tylko tej nocy." }
+    - { name: Ostatni Snop, month: Dhorvan, day: 0, note: "Ostatni snop wiąże się w kształt kobiety, pierwszy kufel nowego piwa wylewa się na kamień Dhora, resztę pije się do rana." }
+    - { name: Dzień Spiżarni, month: Orrin, day: 14, note: "Kavi obchodzą rocznicę Przywileju Spiżarni i liczą ratę odsetek od Korony publicznie, na głos i bardzo powoli." }
+    - { name: Dzień Rozstajów, month: Nerisel, day: 1, note: "Wolne Trakty zamykają rok handlowy, młodzież wróży, rzucając buty na rozstajach." }
+    - { name: Noc Powrotów, month: Nerisel, day: 15, note: "W oknach stawia się lampy dla tych, którzy są w drodze, i dla tych, którzy z niej nie wrócili." }
+    - { name: Noc Pustych Kubków, month: Velmorn, day: 0, note: "Na stołach stawia się jedzenie dla zmarłych, drzwi zostawia się uchylone; kto usłyszy w nocy skrzypnięcie ławy, nie odwraca się." }
+    - { name: Wieczór Imion, month: Myrrhen, day: 0, note: "Najdłuższa noc: rodziny czytają na głos imiona przodków, o północy gasną wszystkie ognie (Chwila Ciemności), o świcie zapala się je od jednego płomienia." }
+# The great map of Eryndor: painted once (Nano Banana 3, 8K, top-down, no lettering: names are laid over by the app). Coordinates are fractions of the width and height. The table sees only the places its heroes have been to (fog of war).
+map:
+  width: 9984
+  height: 6656
+  levels:
+    - { file: assets/map/eryndor-2048.webp, width: 2048 }
+    - { file: assets/map/eryndor-4096.webp, width: 4096 }
+  tiles: { pattern: "assets/map/eryndor-tile-{row}-{col}.webp", cols: 4, rows: 4 }
+  regions:
+    - { id: wybrzeze, name: Kaelstrand, x: 0.14, y: 0.33 }
+    - { id: varkhen, name: Varkhen, x: 0.42, y: 0.07 }
+    - { id: valdara, name: Valdara, x: 0.43, y: 0.60 }
+    - { id: bor, name: Sylvennar, x: 0.88, y: 0.30 }
+    - { id: marchie, name: Morvhast, x: 0.80, y: 0.80 }
+  places:
+    - { id: aldervan, name: Aldervan, region: valdara, x: 0.514, y: 0.469, about: "Stolica Królestwa Valdary, miasto murów, kupców, skrybów Kavi i politycznych intryg." }
+    - { id: ravenholt, name: Ravenholt, region: valdara, x: 0.736, y: 0.532, about: "Miasto przy granicy Sylvennaru, znane z handlu drewnem i futrami oraz z tajemniczych zaginięć." }
+    - { id: biale-wzgorza, name: Calvaren, region: valdara, x: 0.58, y: 0.69, about: "Białe wzgórza starych klasztorów i opuszczonych warowni na południe od Aldervanu." }
+    - { id: brzeziny, name: Bryndale, region: bor, x: 0.788, y: 0.364, about: "Osada przy starym trakcie na skraju Sylvennaru: handel, rola i wyrąb." }
+    - { id: stary-krag, name: Ormenhal, region: bor, x: 0.869, y: 0.195, about: "Kamienny krąg w głębi Sylvennaru, pokryty symbolami, których nikt nie umie odczytać." }
+    - { id: jezioro-bez-odbicia, name: Nimere, region: bor, x: 0.872, y: 0.459, about: "Leśne jezioro, którego woda nie odbija twarzy." }
+    - { id: zielone-sanktuarium, name: Elwynne, region: bor, x: 0.70, y: 0.22, about: "Uświęcone miejsce Sylvarów, związane z dawnymi strażnikami lasu." }
+    - { id: kar-durn, name: Kar Durn, region: varkhen, x: 0.573, y: 0.107, about: "Wielka twierdza Durnów, wykuta w sercu Varkhenu." }
+    - { id: zdechly-kon, name: Dun Morvah, region: varkhen, x: 0.601, y: 0.271, about: "Samotna karczma wysoko na trakcie do Kar Durn, pod przełęczą Fenrhaug, z dala od wsi i miast; w starej mowie jej nazwa znaczy „zdechły koń”." }
+    - { id: brama-milczacych, name: Tharnhal, region: varkhen, x: 0.578, y: 0.217, about: "Ogromne kamienne wrota w zboczu Varkhenu, bez widocznego mechanizmu." }
+    - { id: czarna-zyla, name: Kel Morra, region: varkhen, x: 0.339, y: 0.193, about: "Kopalnia w zachodnim Varkhenie, w której odnaleziono dziwny czarny minerał." }
+    - { id: nareth, name: Nareth, region: wybrzeze, x: 0.28, y: 0.41, about: "Wolne miasto kupców i żeglarzy, największy port Kaelstrandu." }
+    - { id: zatoka-cichych, name: Selvareth, region: wybrzeze, x: 0.306, y: 0.506, about: "Rybacka wioska nad zatoką, w której podczas mgły nie słychać żadnych dźwięków." }
+    - { id: wyspa-siedmiu-dzwonow, name: Septara, region: wybrzeze, x: 0.13, y: 0.65, about: "Opuszczona wyspa z ruinami świątyni siedmiu dzwonów." }
+    - { id: szary-trakt, name: Grevhan, region: marchie, x: 0.716, y: 0.70, about: "Stara, szara droga przez Morvhast, prowadząca do ruin." }
+    - { id: wieza-ostatniego-zapisujacego, name: Ostrelion, region: marchie, x: 0.8125, y: 0.713, about: "Samotna wieża dawnych badaczy, w której ostatni z nich pisał do końca." }
+    - { id: miasto-bez-nazwy, name: Nahl, region: marchie, x: 0.902, y: 0.859, about: "Osada, której mieszkańcy nie pamiętają własnej historii; w starej mowie jej nazwa znaczy „nic”." }
+    - { id: pekniecie, name: Pęknięcie, region: marchie, x: 0.78, y: 0.86, about: "Rana w ziemi, która świeci zimnym światłem, choć ziemia wokół jest ciepła." }
+
+# How each people speaks (manner for the GM, colouring for the voice), by ancestry id.
+speech:
+  czlowiek:
+    manner: 'Mówią zwyczajnie, każdy po swojemu: górale małomównie i o pogodzie, ludzie z wybrzeża o morzu i mgle, mieszczanie z Valdary szybko i o pieniądzach.'
+  aeliri:
+    manner: 'Mówią starannie i ozdobnie, pełnymi zdaniami, z dawnymi zwrotami („zaiste”, „pozwól, że”), o rzeczach sprzed Pęknięcia jak o wczorajszych; nigdy nie przeklinają i nie podnoszą głosu.'
+    color: airy
+  durn:
+    manner: 'Mówią krótko i rzeczowo, rachunkiem: ceny, wagi, terminy, długi. Cudzą robotę oceniają okiem kamieniarza, chwalą rzadko i jednym słowem („Porządne.”), przysięgają na kamień i na przodków w murze.'
+    color: stone
+  veyr:
+    manner: 'Mówią ciszej, z przerwami, jakby nasłuchiwali; czasem powtarzają końcówkę zdania albo poprawiają się w pół słowa, bo drugi głos w nich powiedział coś innego.'
+    color: twin
+  sylvar:
+    manner: 'Mówią wolno, obrazami lasu i pór roku („to było trzy mrozy temu”), ważą każde słowo i rzadko mówią „ja”, częściej „my” albo „las”.'
+    color: wood
+  skaari:
+    manner: 'Cedzą słowa i przeciągają syczące głoski („sss”), mówią spokojnie, bez pośpiechu i bez złości; o zmarłych i grobach mówią jak o rzeczach codziennych, a o długach uprzejmie i dokładnie.'
+    color: hiss
+  fenr:
+    manner: 'Mówią krótkimi zdaniami, tonem przewodnika stada: „nasi”, „wataha”, „stado”. Mówią o zapachach („pachniesz strachem”), a gdy coś ich wzrusza, warczą zamiast płakać.'
+    color: growl
+  selkar:
+    manner: 'Mówią melodyjnie i powoli, jakby kołysała ich fala, w porównaniach do morza, prądów i pogody; na lądzie narzekają na suchość, schody i pośpiech.'
+    color: wet
+  kavi:
+    manner: 'Mówią szybko i dużo, uprzejmie, ale z kalkulacją; liczą na głos kubki, monety i dni, sypią przysłowiami o spiżarni i zapasach i zawsze pytają, kto za to zapłaci.'
+    color: small
+  nyrath:
+    manner: 'Mówią mało, cicho i chłodno, starą, dworską mową bez zdrobnień; pamiętają wszystko i potrafią przytoczyć komuś jego słowa sprzed lat co do joty.'
+    color: cold

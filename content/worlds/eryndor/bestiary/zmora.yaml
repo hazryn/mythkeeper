@@ -1,0 +1,12 @@
+id: zmora
+name: Zmora
+description: "Nocna istota wielkości dużego kota, która przykuca na piersi śpiącego i pije jego ciepłe wspomnienia. Szara skóra, długie splątane włosy, chude palce oparte na ramionach ofiary, oddech zimny i pachnący popiołem z wygasłego pieca. Czasem ma twarz kogoś znajomego."
+tactics: "Walka to ostateczność: zmora ucieka szparą, dziurką od klucza albo kominem, gdy tylko śpiący się obudzi, i wraca następnej nocy. Złapana broni się pazurami i krzykiem, a rano bywa sąsiadką. Rozwiązanie bez walki: coś ostrego nad łóżkiem, sól na progu, sen przy kimś, kto trzyma za rękę, ciepłe wspomnienie opowiedziane na głos przed snem. Zatkane szpary więżą ją do rana; zmuszona do mówienia może oddać wypite wspomnienia."
+threat: 1
+hp: 6
+defense: 12
+attack: 3
+damage: k4
+attackName: pazury i ciężar
+portrait: assets/enemy-zmora.jpg
+portraitPrompt: a small grey-skinned crouching night hag creature the size of a large cat with long tangled hair and long thin fingers, perched on the chest of a sleeping villager in a dark cottage bedroom, face bowed close over the sleeper, cold moonlight through shutters, a knife hanging above the bed, nightmare, unsettling

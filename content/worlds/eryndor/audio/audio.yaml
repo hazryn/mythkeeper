@@ -1,0 +1,117 @@
+# Audio pack for Eryndor: background music, ambience loops and dice/stinger SFX for the TV screen. Narration is ducked over music and ambience.
+# All files are OGG Vorbis, 48 kHz stereo, q5. Music is normalised to -20 LUFS integrated, ambience to -24 LUFS, SFX to about -18 LUFS (dice -19, light-out -20, miss -20). Loops are seamless.
+# gain is a suggested relative playback volume (0..1) on top of that normalisation.
+# Sources: music-*.strudel.js and sfx-critical/sfx-fumble/sfx-combat/sfx-hit/sfx-victory.strudel.js (Strudel, rendered with strudel-render), sfx-miss.sh (ffmpeg filtered noise sweep), generate_ambience.py (procedural synthesis plus Stable Audio 3 takes from sa3_generate.py), amb-sea-night.py, amb-blizzard-inn.py, amb-blizzard.py and amb-undercroft.py (procedural synthesis only, reuse the generate_ambience.py helpers).
+tracks:
+  - id: music-tavern
+    kind: music
+    loop: true
+    title: Ciepła gospoda
+    gain: 0.8
+  - id: music-dread
+    kind: music
+    loop: true
+    title: Pełzająca groza
+    gain: 0.85
+  - id: music-forest
+    kind: music
+    loop: true
+    title: Nocny las
+    gain: 0.8
+  - id: music-title
+    kind: music
+    loop: true
+    title: Kroniki Eryndoru
+    gain: 0.9
+  - id: music-combat
+    kind: music
+    loop: true
+    title: Starcie w mroku
+    gain: 0.85
+
+  - id: amb-tavern
+    kind: ambience
+    loop: true
+    title: Gospoda w deszczowy wieczór
+    gain: 0.7
+  - id: amb-night-village
+    kind: ambience
+    loop: true
+    title: Nocna wieś w mżawce
+    gain: 0.7
+  - id: amb-forest-night
+    kind: ambience
+    loop: true
+    title: Las nocą
+    gain: 0.7
+  - id: amb-river-night
+    kind: ambience
+    loop: true
+    title: Rzeka we mgle
+    gain: 0.65
+  - id: amb-graveyard
+    kind: ambience
+    loop: true
+    title: Cmentarz w deszczu
+    gain: 0.7
+  - id: amb-sea-night
+    kind: ambience
+    loop: true
+    title: Morze nocą
+    gain: 0.65
+  - id: amb-blizzard-inn
+    kind: ambience
+    loop: true
+    title: Karczma w zamieci
+    gain: 0.7
+  - id: amb-blizzard
+    kind: ambience
+    loop: true
+    title: Zamieć na przełęczy
+    gain: 0.65
+  - id: amb-undercroft
+    kind: ambience
+    loop: true
+    title: Podziemia pod studnią
+    gain: 0.7
+
+  - id: sfx-dice
+    kind: sfx
+    loop: false
+    title: Rzut kośćmi
+    gain: 0.8
+  - id: sfx-light-out
+    kind: sfx
+    loop: false
+    title: Zgaszona latarnia
+    gain: 0.85
+  - id: sfx-critical
+    kind: sfx
+    loop: false
+    title: Krytyczny sukces
+    gain: 0.75
+  - id: sfx-fumble
+    kind: sfx
+    loop: false
+    title: Krytyczna porażka
+    gain: 0.75
+  - id: sfx-combat
+    kind: sfx
+    loop: false
+    title: Początek walki
+    gain: 0.8
+  - id: sfx-hit
+    kind: sfx
+    loop: false
+    title: Celny cios
+    gain: 0.75
+  - id: sfx-miss
+    kind: sfx
+    loop: false
+    title: Chybienie
+    gain: 0.7
+  - id: sfx-victory
+    kind: sfx
+    loop: false
+    title: Gorzkie zwycięstwo
+    gain: 0.75

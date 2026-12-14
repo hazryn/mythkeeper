@@ -1,0 +1,14 @@
+id: skraj-boru
+name: Skraj Sylvennaru
+description: Granica pradawnego lasu. Drzewa starsze niż królestwa, ścieżki, które rano są gdzie indziej niż wieczorem. Czasem między pniami widać zielonkawe światło latarni.
+mood: groza, las słucha
+timeOfDay: noc
+weather: mgła
+image: assets/loc-skraj-boru.jpg
+imagePrompt: edge of an ancient enormous dark forest at night, gnarled colossal trees older than kingdoms, a narrow path vanishing into mist, a tiny distant green lantern glow between the trunks, moss, silence, cold blue and sickly green light
+ambience: forest-night
+music: forest
+exits: [plac, stary-most]
+features: [ścieżka, zielone światło, stary kamień graniczny]
+threats: [wilk-z-boru, szeptacz, popielnik, straznik-korzeni, dzik]
+pin: { x: 15, y: 80 }

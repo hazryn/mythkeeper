@@ -1,0 +1,12 @@
+id: szeptacz
+name: Szeptacz
+description: Ludzka sylwetka z mgły i szarego światła, bez twarzy. Powtarza fragmenty cudzych rozmów, czasem głosem kogoś, kogo bohaterowie znają.
+tactics: Zwabia pojedynczych wędrowców, cytując ich własne słowa sprzed godzin. Unika ognia i jasnego światła; gdy dostanie mocno, rozwiewa się z westchnieniem i wraca później. Można go odpędzić, zapalając coś jasnego.
+threat: 1
+hp: 7
+defense: 11
+attack: 3
+damage: k6
+attackName: lodowaty dotyk
+portrait: assets/enemy-szeptacz.jpg
+portraitPrompt: a faceless humanoid silhouette made of fog and pale grey light standing between dark birch trees at night, wisps of mist trailing from its fingers, eerie, unsettling, ghostly whispering figure

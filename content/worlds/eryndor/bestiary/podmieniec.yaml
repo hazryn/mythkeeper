@@ -1,0 +1,12 @@
+id: podmieniec
+name: Podmieniec
+description: "Cyfnewyn z mgieł Llynmoru: istota wielkości dziecka, chuda, z długimi rękami, tak blada, że prześwitują przez nią trzciny. Twarz ma niedokończoną, jak lepioną z gliny i porzuconą: dwa wgłębienia na oczy, jedno na usta. Pachnie torfem i mlekiem."
+tactics: "Walka to ostateczność: podmieniec nie szuka bójki, tylko dziecka, a ranny rozpływa się w mgle i wraca następnej mglistej nocy. Drapie i ciągnie, gdy ktoś stanie między nim a kołyską. Żelaza nie lubi, ale się go nie boi. Rozwiązanie bez walki: kołysanka z imionami przodków dziecka (odchodzi, bo nie zabierze dziecka, które ktoś pamięta), lampa przy kołysce, imię szeptane dziecku co noc. Odzyskanie dziecka z mgły zawsze wymaga czegoś w zamian."
+threat: 1
+hp: 7
+defense: 13
+attack: 3
+damage: k4
+attackName: długie palce
+portrait: assets/enemy-podmieniec.jpg
+portraitPrompt: a small gaunt pale creature the size of a child with very long thin arms, its head is a smooth blank unfinished grey clay mask with no eyes, no nose and no mouth, only two shallow thumb dents where eyes should be and one small dent below, bald, translucent milky skin through which reeds are visible, crouching over a wooden cradle in a misty peat bog at night, uncanny and sad

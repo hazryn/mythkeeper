@@ -1,0 +1,66 @@
+# Campaign pack: Zamieć w Dun Morvah. A one-shot (one evening): a snowed-in mountain inn, seven guests and an eighth nobody remembers inviting. Locked-room horror with black humour.
+id: zamiec-pod-zdechlym-koniem
+world: eryndor
+title: Zamieć w Dun Morvah
+tagline: Zamieć zamknęła karczmę na przełęczy. Gości było siedmiu. Rano kubków jest osiem.
+description: >-
+  Jednostrzał na jeden wieczór. Karczma Dun Morvah na przełęczy Fenrhaug w Varkhenie, zasypana po dach, poborca, który spisuje dusze do podatku, milcząca nyrathska zakonnica z tabliczką, skaarski handlarz relikwii wątpliwego pochodzenia i gość, którego nikt nie pamięta, choć wszyscy z nim pili. Zagadka zamkniętego pokoju, groza niepamięci, dużo czarnego humoru.
+players: { min: 1, max: 2 }
+evenings: { min: 1, max: 1 }
+premise: >-
+  Karczma Dun Morvah stoi na przełęczy Fenrhaug, na trakcie do krasnoludzkiej twierdzy Kar Durn. Nazwa nie jest przenośnią: w starej mowie „dun morvah” znaczy po prostu „zdechły koń”. Trzydzieści lat temu w zamieci padł tu koń kupca i karczmarz uznał, że szkoda marnować dobry szyld, a stara mowa brzmi przynajmniej dostojnie, dopóki ktoś jej nie przetłumaczy. Bohaterowie docierają tu w ostatniej chwili przed zamiecią stulecia. Drzwi zasypało do połowy, trakt zniknął, a w izbie siedzi już sześcioro gości i karczmarka Jorunn Frosthild z ludu Fenrów, która liczy podwójnie za drewno, bo „drewno w zamieć jest droższe, jak wszystko, co ratuje życie”. Rano na ladzie stoi osiem brudnych kubków, w sieni osiem par butów, a każdy przysięga, że było ich siedmiu.
+opening: >-
+  Bohaterowie wpadają do izby karczmy razem z kłębem śniegu, ledwo dopychając drzwi. Opisz ciepło ognia, zapach kapusty, mokrej wełny, mokrego futra i mięsa niewiadomego pochodzenia, wypchaną głowę konia nad kominkiem i gości, którzy wszyscy naraz odwracają się do drzwi. Karczmarka Jorunn, rosła wilczyca z ludu Fenrów, od progu podaje cenę za nocleg, drewno osobno. Poborca Ambrel Thistlewick zapisuje bohaterów w swoim spisie i pyta o majątek. Siostra Nyela, Nyrathka o czarnej skórze, z kapturem nasuniętym na czoło, podnosi tabliczkę z napisem „ZAMKNIJCIE DRZWI”. Handlarz Ssavrin, stary Skaar owinięty w trzy kożuchy i przyklejony do kominka, od razu proponuje relikwię na zamieć. Przy samym ogniu drzemie bardzo stary człowiek z ciężkim kubkiem, a na ławie pod ścianą krępa krasnoludka z rudymi warkoczami pilnuje skrzynki przykutej do nadgarstka i patrzy na bohaterów jak na złodziei. W kącie przy kominku siedzi młody chłopak w starym kożuchu, z twarzą w cieniu, i nikt nie zwraca na niego uwagi. Nie podkreślaj go, wspomnij jednym zdaniem. Potem zapytaj bohaterów, co robią.
+startLocation: izba
+# The coldest month: Hrimmar, when ice closes the fjords and the passes.
+startDate: { month: Hrimmar, day: 9 }
+# Where on the great map of Eryndor the story takes place.
+worldPlace: zdechly-kon
+startNpcs: [jagna, ambrozy, milena, wawrzyn, vorn, kethra, osmy]
+cover: assets/cover.jpg
+map: assets/map.jpg
+bondQuestion: Co was łączy i po co, na litość wszystkich Ech, przechodzicie przez Fenrhaug w środku zimy?
+chapters:
+  - id: siedmiu
+    title: "I. Siedmiu"
+    goal: Bohaterowie poznają gości karczmy i odkrywają, że ktoś się nie zgadza w rachunku, a w księdze gości jest jedno imię za dużo. Dużo humoru, groza tylko w drobiazgach.
+    beats:
+      - Jorunn liczy kubki, buty i miski i za każdym razem wychodzi jej o jeden za dużo. Liczy więc jeszcze raz, węszy po kątach i dolicza to do rachunku.
+      - Ambrel spisuje wszystkich do podatku od dusz i wpada w szał, gdy jego spis nie zgadza się z księgą gości.
+      - Nyela pisze na tabliczce krótkie, bezczelnie trafne zdania i nie chce powiedzieć, czemu złożyła śluby milczenia. Część gości odsuwa się od niej na ławie, bo ludzie boją się Nyrathów.
+      - Ssavrin sprzedaje kość świętego, pióro ze skrzydła posłańca Aurena i dzwonek, który podobno dzwoni sam przy duchach. Dzwonek jest jedyną prawdziwą rzeczą w jego worku.
+      - W księdze gości jest siedem podpisów z tego wieczoru i jeden ósmy, starym atramentem, który nie chce wyschnąć. Nikt go nie pamięta.
+    secrets:
+      - Chłopak w kożuchu, ósmy gość, siedzi w karczmie od początku, ale nikt nie pamięta, że wszedł. Ludzie zapominają o nim, gdy tylko odwrócą wzrok. Nawet nos Jorunn gubi jego zapach, gdy tylko przestanie węszyć.
+      - Zakonnica milczy, bo jako dziecko przeżyła w tej karczmie inną zamieć i boi się, że jeśli przemówi, ktoś znowu zapomni jej imię.
+  - id: noc
+    title: "II. Ósmy"
+    goal: Przetrwać noc, w której ktoś z karczmy zostaje zapomniany przez wszystkich, i zrozumieć, że ósmy gość nie zabija, tylko zabiera imiona.
+    beats:
+      - W nocy w izbie ktoś krzyczy, ale rano nikt nie pamięta, kto. Na jednym posłaniu leży kożuch, buty i ciepły jeszcze kubek. Bohaterowie pamiętają, że ktoś tu spał, i nic więcej.
+      - Ambrel ma w spisie skreślone nazwisko, a obok jego własnym pismem dopisane „Kestrin”. Nie umie powiedzieć, kiedy to napisał.
+      - Dzwonek Ssavrina dzwoni sam, zawsze tam, gdzie przed chwilą stał chłopak w kożuchu.
+      - W stajni stoi zamarznięty na kość koń, ten z szyldu, a w żłobie ktoś wydrapał nożem dziesiątki imion, z czego wszystkie poza jednym są przekreślone.
+      - Zapomniany gość wraca jako postać bez twarzy i pyta każdego, jak ma na imię. Walka z nim niczego nie rozwiązuje.
+    secrets:
+      - Zapomnianych da się przywrócić, wypowiadając ich imię głośno, przy świadkach, zanim minie następna noc. Trzeba je jednak skądś wziąć, bo nikt go nie pamięta.
+  - id: imie
+    title: "III. Imię"
+    goal: Odnaleźć prawdziwe imię ósmego gościa i zdecydować, co z nim zrobić, zanim zamieć ucichnie i zabierze kolejne imię.
+    beats:
+      - W piwnicy, pod beczkami kapusty, leżą stare księgi gości. W tej sprzed trzydziestu lat, z nocy, gdy padł koń z szyldu, jest wpis zmazany wodą.
+      - 'Vorn był tu trzydzieści lat temu i pamięta chłopaka ze stajni, ale nie jego imię. Kethra umie odczytać palcami litery zatarte lodem w żłobie.'
+      - Jorunn przypomina sobie, że jej matka mówiła o stajennym, który wyszedł w zamieć szukać konia kupca i nie wrócił. Nikt nie pamiętał, jak miał na imię, nawet wtedy, i matka do końca życia nie zawyła mu pieśni pogrzebowej, bo pieśń Fenrów bez imienia nie ma końca.
+      - Chłopak w kożuchu, gdy zostaje sam z bohaterami, nie jest groźny. Jest zmarznięty, uprzejmy i bardzo chciałby, żeby ktoś go pamiętał.
+    secrets:
+      - Ósmy gość to stajenny Kestrin Varrow, który zginął w zamieci trzydzieści lat temu, szukając konia z szyldu. Pochowano go bez imienia, bo nikt go nie spamiętał. Teraz, w każdą wielką zamieć, bierze komuś imię, żeby choć przez jedną noc ktoś go pamiętał.
+gmSecrets:
+  - Ósmy gość (id osmy) to Bezimienny, stajenny Kestrin Varrow, człowiek. Za życia był tak cichy, że nikt nie zapamiętał jego imienia. Gdy zamarzł na Fenrhaug, jego Echo zostało w karczmie i każdej wielkiej zamieci przychodzi jako ósmy gość.
+  - Nie jest zły. Zabiera imię jednej osobie na noc, bo wtedy wszyscy przez chwilę pamiętają jego. Zapomniana osoba staje się Zapomnianym (bestiariusz), postacią bez twarzy, i zniknie na zawsze, jeśli do świtu nikt nie wypowie jej imienia przy świadkach.
+  - Pełne imię Kestrina jest wpisane w starej księdze gości w piwnicy i wyryte w żłobie w stajni (to jedyne nieprzekreślone imię, choć zatarte lodem). Siostra Nyela widziała go jako dziecko i pamięta jego twarz, ale nie imię. Dla Nyrathki, której lud pamięta za dużo, ta jedna dziura w pamięci jest jak rana, która nie chce się zagoić.
+  - Ludy przy stole mają tu swoje powody. Jorunn jest Fenrką, a dla Fenrów zgubić kogoś ze stada i nie zawyć mu pieśni to hańba, a jej rodzina zgubiła stajennego, choć był człowiekiem. Ssavrin jest Skaarem, a Skaari od wieków grzebią i balsamują zmarłych, a grób bez imienia to dla nich najgorsza robota, jaką można zostawić niedokończoną. Gdy wychodzi na jaw, że Kestrin leży bez imienia, Ssavrin pierwszy raz tego wieczoru przestaje kłamać.
+  - 'Rachunek: „siedmiu” to goście razem z bohaterami (przy dwóch bohaterach: Ambrel, Nyela, Ssavrin, Vorn, Kethra i bohaterowie), a ósmy jest chłopak w kożuchu. Przy innej liczbie bohaterów Jorunn podaje liczbę gości z bohaterami, a kubków i par butów jest zawsze o jedną więcej. Karczmarka nie jest gościem.'
+  - 'Dobry kandydat na zapomnianego w nocy rozdziału II to Vorn: stary, samotny, z kubkiem, którego wszyscy zdążyli polubić. Jego wina wobec stajennego (Vorn wysłał go po konia) wychodzi na jaw w rozdziale III i może zważyć na tym, kogo Kestrin oszczędzi.'
+  - 'Kethra (Durnka) czyta palcami imię wyryte w żłobie i może zaproponować wyrycie go w kamieniu nad kominkiem; Durnowie wierzą, że imię w kamieniu nie ginie. Ssavrin, Jorunn i Nyela mają własne powody, opisane wyżej.'
+  - Rozwiązania nie są proste. Wypowiedzenie imienia Kestrina przy wszystkich daje mu spokój i oddaje zabrane imiona, ale ktoś musi obiecać, że go zapamięta, a pamiętanie zmarłego kosztuje (Echo zostaje przy tej osobie). Można też wypędzić go ogniem i dzwonkiem do świtu, ale wtedy zabrane imiona przepadają, a wróci przy następnej zamieci. Można wreszcie oddać mu własne imię na zawsze, z dobrego serca albo z głupoty.
+  - Jeśli siostra Nyela przemówi pierwszy raz od lat i powie imię Kestrina, jej głos przełamie zamieć. To najlepszy moment, by dać jej scenę. Jeśli imię padnie, Jorunn może wreszcie zawyć dla niego pieśń pogrzebową, którą jej matka zaczęła trzydzieści lat temu.

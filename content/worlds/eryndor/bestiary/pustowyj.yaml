@@ -1,0 +1,12 @@
+id: pustowyj
+name: Pustowyj
+description: "Fenr pochowany bez pieśni, który po roku wrócił jako ogromny, wychudły wilk bez cienia. Chodzi za watahą w odległości wzroku i wyje głosami tych, którzy go nie opłakali."
+tactics: "Walka to ostateczność: rany go nie kończą, a jego wycie odbiera imię na chwilę, a usłyszane trzy razy na zawsze. Krąży, wyje i atakuje tych, którzy zostali sami. Rozwiązanie bez walki: odnaleźć jego prawdziwe imię i zawyć dla niego pieśń pogrzebową. Gdy imienia zapomniano, nic go nie uwolni."
+threat: 2
+hp: 18
+defense: 13
+attack: 5
+damage: k8
+attackName: kły i wycie bez imienia
+portrait: assets/enemy-pustowyj.jpg
+portraitPrompt: a gigantic starved ghost wolf twice the size of a normal wolf, skeletal and emaciated with ribs and spine showing through thin patchy grey fur, faintly translucent pale body, hollow glowing eye sockets, casting no shadow at all on the moonlit snow, howling on a desolate mountain pass among standing stones at night, mournful and terrifying

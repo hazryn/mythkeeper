@@ -1,0 +1,244 @@
+# Eliksiry Eryndoru: lista, z której silnik buduje stronę wiki „Eliksiry” (id eliksiry), a Mistrz Gry daje, sprzedaje i narruje działanie. Ceny w srebrnych koronach (sk): pospolite 5–30, rzadkie 40–200, legendarne nie są na sprzedaż (0). `heal` to kość leczenia w zapisie „2k4+2”; wszystko inne silnik podaje Mistrzowi Gry jako `effect`.
+
+# Pospolite: sprzedaje je zielarz w każdym większym miasteczku.
+
+- id: mikstura-lecznicza
+  name: Mikstura lecznicza
+  effect: "Gorzki, czerwonawy napar z krwawnika i żywicy, który w kilka oddechów zasklepia rany i przywraca siły. Działa od razu, a smak zostaje w ustach do wieczora."
+  heal: "2k4+2"
+  rarity: pospolity
+  price: 10
+
+- id: ocucajacy-ocet
+  name: Ocucający ocet
+  effect: "Ocet z chrzanem i solą, który stawia na nogi omdlałego, oszołomionego albo pijanego i trochę leczy. Trzeźwość trwa kwadrans, potem zmęczenie wraca ze zdwojoną siłą."
+  heal: "1k4"
+  rarity: pospolity
+  price: 5
+
+- id: selkarski-tran
+  name: Selkarski tran z ziołami
+  effect: "Tran z wodorostami i jałowcem, który Selkarowie piją szklankami, a ludzie łyżkami i ze łzami w oczach: trochę leczy i rozgrzewa. Przez godzinę zimna woda nie odbiera pijącemu sił."
+  heal: "1k4+1"
+  rarity: pospolity
+  price: 6
+
+- id: mleko-makowe
+  name: Mleko makowe
+  effect: "Gęsty, słodki napar, który uśmierza ból i pozwala rannemu złapać oddech. Przez godzinę pijący jest ospały i ma utrudnione testy Czujności."
+  heal: "1k6"
+  rarity: pospolity
+  price: 12
+
+- id: grzaniec-z-hrimdalu
+  name: Grzaniec z Hrimdalu
+  effect: "Pieprzny wywar z hal Varkhenu: przez dobę mróz i śnieżyca nie robią pijącemu krzywdy, a odmrożenia mu nie grożą. Pijący poci się jak w łaźni i pachnie pieprzem na trzy kroki."
+  rarity: pospolity
+  price: 8
+
+- id: nalewka-z-bitewnika
+  name: Nalewka z bitewnika
+  effect: "Do końca sceny bohater nie ulega strachowi, ani zwykłemu, ani temu, który budzą Echa i istoty. Gdy scena się kończy, przez godzinę trzęsą mu się ręce."
+  rarity: pospolity
+  price: 12
+
+- id: napar-ze-srebrnej-trzciny
+  name: Napar ze srebrnej trzciny
+  effect: "Napar z trzciny znad Nimere: pijący przesypia noc bez snów i koszmarów, a Szept, który chciałby wejść mu do głowy przez sen, do świtu trafia na zamknięte drzwi. Kto wypije dwie porcje naraz, budzi się bez wspomnień z poprzedniego dnia."
+  rarity: pospolity
+  price: 15
+
+- id: dziewieciornik
+  name: Dziewięciornik
+  effect: "Wywar z dziewięciu ziół zbieranych w dziewięć różnych poranków: łagodzi gorączkę i kaszel, a przez dobę chroni przed zarażeniem chorobą. Na Szarą Gorączkę nie pomógł, ale zielarze o tym nie wspominają."
+  rarity: pospolity
+  price: 18
+
+- id: odtrutka-piolunowa
+  name: Odtrutka piołunowa
+  effect: "Neutralizuje w ciele zwykłe trucizny zwierzęce i roślinne, a przez godzinę daje przewagę na testach Wytrzymałości przeciw nowym. Smakuje jak kara za wszystkie grzechy naraz."
+  rarity: pospolity
+  price: 20
+
+- id: krople-nocnego-oka
+  name: Krople nocnego oka
+  effect: "Przez godzinę bohater widzi w ciemności jak w szarym zmierzchu, bez barw. Ostre światło w tym czasie oślepia go na chwilę."
+  rarity: pospolity
+  price: 25
+
+- id: sowi-puch
+  name: Sowi puch
+  effect: "Przez godzinę kroki, szelest ubrania i skrzypienie skóry nie wydają dźwięku, co daje przewagę na Skradanie. Mówić można, ale głos brzmi jak przez wełnę."
+  rarity: pospolity
+  price: 25
+
+- id: byczy-wywar
+  name: Byczy wywar
+  effect: "Do końca sceny przewaga na testach Siły, a ciosy wręcz spadają ciężej. Po scenie pijący jest głodny jak wół i senny jak wół po obiedzie."
+  rarity: pospolity
+  price: 20
+
+- id: zwinna-rosa
+  name: Zwinna rosa
+  effect: "Do końca sceny przewaga na testach Zręczności: palce pewne, stopy lekkie. Potem przez godzinę drgają powieki i swędzi wszystko, czego nie da się podrapać przy ludziach."
+  rarity: pospolity
+  price: 20
+
+- id: nalewka-pamietliwa
+  name: Nalewka pamiętliwa
+  effect: "Kavijska nalewka z koniczyny i żołędzi: przez dobę pijący pamięta każde imię, liczbę i cenę, które usłyszał. Nazajutrz pamięta również, ile za nią zapłacił, i tego żałuje."
+  rarity: pospolity
+  price: 20
+
+- id: olej-z-wilczej-jagody
+  name: Olej z wilczej jagody
+  effect: "Nie do picia: smaruje się nim ostrze przed walką i do końca sceny pierwsze trafienie zadaje dodatkowo 1k6 obrażeń od trucizny. Kto go jednak wypije, przez godzinę zwija się z bólu i przeklina zielarza."
+  rarity: pospolity
+  price: 15
+
+# Rzadkie: trzeba je znaleźć, zamówić u mistrza alchemii albo kupić od ludu, który je warzy.
+
+- id: wielka-mikstura-lecznicza
+  name: Wielka mikstura lecznicza
+  effect: "Ciemnoczerwony, gęsty jak syrop wywar z korzenia smoczej krwi: zamyka głębokie rany i zrasta pęknięte żebra. Przez kwadrans pijący czuje bicie serca w zębach."
+  heal: "4k4+4"
+  rarity: rzadki
+  price: 60
+
+- id: lzy-boru
+  name: Łzy boru
+  effect: "Bursztynowa żywica z głębi Sylvennaru rozpuszczona w miodzie: zamyka rany, a do rana odpędza złe sny i cudze wspomnienia. Sylvarowie twierdzą, że las wie, kto ją pije, i pamięta to przy następnej wizycie."
+  heal: "3k6+3"
+  rarity: rzadki
+  price: 120
+
+- id: balsam-grabarzy
+  name: Balsam grabarzy
+  effect: "Skaarijski balsam z popiołu solnego i żywicy, pity i wcierany w rany: leczy, a przez dobę żadna rana pijącego nie zgnije ani się nie zaogni. Pachnie jak izba przedpogrzebowa, bo stamtąd pochodzi."
+  heal: "2k6+4"
+  rarity: rzadki
+  price: 90
+
+- id: luskowy-kesh
+  name: Łuskowy kesh
+  effect: "Gęsty wywar z korzeni, który Skaari piją na rozgrzanie: przez godzinę skóra pijącego twardnieje w drobną łuskę i chroni jak lekka zbroja, która nie krępuje ruchów. W tym czasie chłód spowalnia go jak jaszczurkę o świcie."
+  rarity: rzadki
+  price: 80
+
+- id: krew-watahy
+  name: Krew watahy
+  effect: "Fenrijski napar z jałowca, szpiku i kropli krwi przewodnika: przez godzinę pijący ma węch wilka i czuje tropy sprzed doby, strach, chorobę i kłamstwo w cudzym pocie. Fenrowie sprzedają go tylko tym, za których ktoś z watahy ręczy."
+  rarity: rzadki
+  price: 70
+
+- id: focza-krew
+  name: Focza krew
+  effect: "Słony, mętny wywar warzony przez Selkarów z wodorostów z głębiny: przez godzinę pijący oddycha pod wodą, słyszy w niej jak na lądzie, a zimna toń mu nie szkodzi. Na lądzie w tym czasie łapie powietrze, jakby było za suche."
+  rarity: rzadki
+  price: 90
+
+- id: ommel-z-glebi
+  name: Ommel z Głębi
+  effect: "Sfermentowany sok korzeni z podziemi Nyrathów: przez noc pijący widzi w zupełnej ciemności i dostrzega na kamieniu ślady tych, którzy przeszli tędy w ostatnim roku. Widzi też rzeczy, których tam nie ma, i nie zawsze wie, które są które."
+  rarity: rzadki
+  price: 150
+
+- id: kamienne-mleko
+  name: Kamienne mleko
+  effect: "Durnowski napar z mąki skalnej i grzybów z podziemnych hodowli: przez godzinę pijący nie czuje bólu i nie da się go przewrócić ani zepchnąć, za to porusza się wolno jak ktoś, kto niesie własny nagrobek. Durnowie piją go przed bitwą i przed rozmowami z rodziną żony."
+  rarity: rzadki
+  price: 100
+
+- id: wino-przysiegi
+  name: Wino przysięgi
+  effect: "Ciemne wino z kroplą Nici: przez kwadrans pijący nie może świadomie skłamać, a każda próba ściska mu pierś jak żelazna obręcz. Podanie go komuś bez jego wiedzy jest w Valdarze przestępstwem."
+  rarity: rzadki
+  price: 150
+
+- id: cudza-twarz
+  name: Cudza twarz
+  effect: "Do wywaru wrzuca się włos innej osoby, a pijący przez godzinę ma jej rysy, głos i chód, ale nie jej pamięć, a cień zostaje jego własny. Gdy działanie mija, twarz wraca po kawałku, zaczynając od oczu."
+  rarity: rzadki
+  price: 180
+
+- id: jezyk-kruka
+  name: Język kruka
+  effect: "Przez kwadrans pijący rozumie jeden gatunek zwierząt, ten, który usłyszy jako pierwszy po wypiciu, i może mu odpowiadać. Zwierzęta mówią głównie o jedzeniu, o strachu i o tym, kto tu ostatnio umarł."
+  rarity: rzadki
+  price: 60
+
+- id: srebrna-cisza
+  name: Srebrna cisza
+  effect: "Echa w głowie tkacza cichną jak po długim śnie: Mistrz Gry opisuje, jak opada z niego część Napięcia Echa, a pierwsze zaklęcie rzucone w tej scenie nie wywołuje ceny magii. Do wieczora pijący nie potrafi przypomnieć sobie żadnej melodii."
+  rarity: rzadki
+  price: 120
+
+- id: calun-z-czarnego-bzu
+  name: Całun z czarnego bzu
+  effect: "Przez noc zmarli, Echa i istoty, które polują na pamięć, nie zauważają pijącego, dopóki ten się nie odezwie albo kogoś nie dotknie. Żywi widzą go normalnie, tylko psy warczą, jakby stał za nim ktoś jeszcze."
+  rarity: rzadki
+  price: 110
+
+- id: jad-popielnej-zmii
+  name: Jad popielnej żmii
+  effect: "Nie do picia: do końca sceny trafienia ostrzem posmarowanym jadem zadają dodatkowo 2k6 obrażeń od trucizny, a rana szarzeje i nie goi się do następnego dnia. Żmije łapią w Morvhaście głównie ci, którzy jeszcze nie słyszeli, jak się to zwykle kończy."
+  rarity: rzadki
+  price: 60
+
+- id: czarny-sen
+  name: Czarny sen
+  effect: "Nie do picia: nyrathski olej na ostrze, którego trafienie do końca sceny usypia ofiarę na kwadrans, jeśli nie zda trudnego testu Wytrzymałości. Uśpiony śni cudze wspomnienia i po przebudzeniu nie zawsze wie, które były jego."
+  rarity: rzadki
+  price: 160
+
+# Legendarne: nie da się ich kupić; zostają po dawnych mistrzach, w ruinach, w skarbcach ludów albo w rękach, które nie powinny ich trzymać.
+
+- id: zywa-woda
+  name: Żywa woda
+  effect: "Woda ze źródła, którego nikt nie odnajduje dwa razy: zamyka każdą ranę, wypala truciznę i chorobę, przywraca czucie odmrożonym palcom. Przez rok pijący nie śni o własnej śmierci."
+  heal: "6k10+10"
+  rarity: legendarny
+  price: 0
+
+- id: martwa-woda
+  name: Martwa woda
+  effect: "Żywemu zrasta każdą ranę bez śladu, ale do świtu serce mu nie bije, a psy na jego widok wyją. Na martwym zamyka rany i nic więcej: w baśniach polewa się nią trupa przed żywą wodą, poza baśniami zostaje bardzo zdrowo wyglądający nieboszczyk."
+  heal: "4k8+4"
+  rarity: legendarny
+  price: 0
+
+- id: oddech-ossy
+  name: Ostatni oddech Ossy
+  effect: "Wlany w usta umierającemu zatrzymuje go na progu: przez dzień i noc nie umrze, choćby był w kawałkach, ale też nie wyzdrowieje. Skaari dają go tym, którzy muszą jeszcze coś powiedzieć."
+  rarity: legendarny
+  price: 0
+
+- id: ton-pierwszego-brzegu
+  name: Toń Pierwszego Brzegu
+  effect: "Przez dobę pijący jest w morzu jak Selkar: oddycha pod wodą, słyszy głosy utopionych i może zapytać morze o jedną rzecz, którą pamięta. Morze zapamiętuje go na zawsze i kiedyś upomni się o odpowiedź."
+  rarity: legendarny
+  price: 0
+
+- id: wycie-haugra
+  name: Wycie Haugra
+  effect: "Do końca nocy pijący nie czuje zimna, strachu ani bólu, a jego głos niesie się przez całą dolinę i żadna istota zrodzona z zamieci nie przejdzie tam, gdzie go słychać. Potem pijący milknie na tydzień."
+  rarity: legendarny
+  price: 0
+
+- id: lza-ilyssry
+  name: Łza Ilyssry
+  effect: "Przez noc żadne drzwi, zamek ani próg nie zatrzymają pijącego, a każda granica, także ta między snem a jawą, jest dla niego uchylona. Nyrathowie mówią, że ostatni, kto ją wypił, wciąż przechodzi przez kolejne drzwi."
+  rarity: legendarny
+  price: 0
+
+- id: rtec-splotu
+  name: Rtęć Splotu
+  effect: "Przez godzinę pijący widzi Echa miejsca tak, jakby działy się teraz, i może wejść w nie aż do wspomnień sprzed Pęknięcia. Wraca z jednym cudzym wspomnieniem na zawsze i nigdy nie jest pewien, czy to nie jego własne."
+  rarity: legendarny
+  price: 0
+
+- id: wino-dlugiej-pamieci
+  name: Wino Długiej Pamięci
+  effect: "Aelirskie wino z winnic, których już nie ma: zwraca jedno wspomnienie utracone przez cenę magii albo przez Echa, a Mistrz Gry opisuje, jak cichnie całe Napięcie Echa tkacza. Przez dobę pijący pamięta też coś, co zdarzyło się komuś innemu tysiąc lat temu."
+  rarity: legendarny
+  price: 0

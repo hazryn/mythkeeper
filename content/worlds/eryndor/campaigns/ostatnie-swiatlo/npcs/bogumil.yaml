@@ -1,0 +1,20 @@
+id: bogumil
+name: Sołtys Borvin
+stranger: Sołtys
+given: Borvin
+aliases: [Borvin, sołtys]
+role: Sołtys Bryndale
+appearance: Tęgi mężczyzna po pięćdziesiątce, rumiane policzki, sumiaste wąsy, odświętny żupan z plamą po kapuście, łańcuch sołtysa.
+personality: Gadatliwy, próżny, dobroduszny. Oferuje nagrodę za rozwiązanie sprawy świateł, bo boi się o stołek bardziej niż o życie.
+humor: Niezamierzony komizm. Zapomniał o żonie i przyznaje, że w domu jest wreszcie cicho. Potem zaczyna sobie przypominać i przestaje być śmiesznie.
+knows:
+  - Nagroda to 50 srebrników i darmowy nocleg u Mirelli (o czym Mirella jeszcze nie wie).
+secrets:
+  - Jego żona zniknęła tydzień temu. Na stole w jego domu wciąż stoją dwa talerze.
+attitude: 1
+voice: piper:pl_PL-darkman-medium
+voiceStyle: { speed: 1.1, pitch: 2, exaggeration: 0.7 }
+cast: { gender: male, register: mid }
+people: czlowiek
+portrait: assets/npc-bogumil.jpg
+portraitPrompt: portrait of a stout red-cheeked village mayor in his fifties with a big bushy moustache, festive embroidered medieval fantasy long coat with a cabbage stain, chain of office, self-important smile with nervous eyes

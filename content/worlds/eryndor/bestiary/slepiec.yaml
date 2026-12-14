@@ -1,0 +1,12 @@
+id: slepiec
+name: Ślepiec
+description: "Bladzi, bezocy łowca dźwięku z opuszczonych sztolni Varkhenu. Chodzi na czworakach, ma długie, chude kończyny, wilgotną, prawie przezroczystą skórę z sinymi żyłami, wielkie uszy jak błony i szeroką paszczę z drobnymi zębami. Na polowaniu klekocze językiem jak kamyk o kamyk."
+tactics: "Poluje na dźwięk i atakuje z kilku stron, celując w gardło; ciszę omija, a światło jest mu obojętne. Pojedynczo kruchy, ale walka jest głośna i ściąga resztę gromady. Walka to ostateczność; lepiej milczeć, rzucić kamyk, który stuknie daleko, zostawić dzwonek albo ogłuszyć gromadę rogiem czy uderzeniem w żelazo, po czym uciekają."
+threat: 1
+hp: 7
+defense: 12
+attack: 4
+damage: k6
+attackName: zęby węgorza
+portrait: assets/enemy-slepiec.jpg
+portraitPrompt: a gaunt pale humanoid cave hunter crawling on all fours like a starved man, long thin limbs and flat splayed fingers, wet translucent skin with bluish veins, a bald head whose upper face is a smooth unbroken sheet of skin with no eyes at all, as if the eyes were never there, enormous thin bat-like membrane ears, a wide grinning mouth of tiny needle teeth, in a dark abandoned mine tunnel lit by a single shrouded oil lamp, horror

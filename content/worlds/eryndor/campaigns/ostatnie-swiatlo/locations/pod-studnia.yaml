@@ -1,0 +1,15 @@
+id: pod-studnia
+name: Pod studnią
+description: Kamienne korytarze pod placem, starsze niż cała wieś. Ściany od podłogi po sklepienie pokrywają wyryte imiona, a niektóre świecą blado, gdy ktoś przeczyta je na głos. Z szybu studni zwisa lina z wiadrem. W głębi, w plątaninie czarnych korzeni i starego mosiądzu, pulsuje pęknięta kula, Serce Splotu.
+mood: duszna cisza, coś oddycha za ścianą
+timeOfDay: bez pory, zawsze ta sama noc
+weather: kapie ze sklepienia
+image: assets/loc-pod-studnia.jpg
+imagePrompt: ancient underground stone corridors beneath a village well, older than the village, a rope and bucket hanging down a shaft of faint moonlight, the damp stone walls covered floor to ceiling with thousands of carved names, a few of the names glowing a soft pale blue, at the far end of the vaulted passage a huge cracked crystalline sphere tangled in black organic roots and old bronze machinery pulses with a dim cold light like a slow heartbeat, puddles reflecting the glow, oppressive and silent
+ambience: undercroft
+music: dread
+exits: [plac]
+features: [ściany z imionami, lina z wiadrem, Serce Splotu, kałuże odbijające blask]
+threats: [zapomniany, szeptacz]
+pin: { x: 50, y: 64 }
+hidden: true

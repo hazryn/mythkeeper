@@ -1,0 +1,14 @@
+id: cmentarz
+name: Cmentarz za świątynią
+description: Mały cmentarz z drewnianymi krzyżami i kilkoma kamiennymi nagrobkami bez imion, starszymi niż osada. Chatka Vessita na skraju, z piecykiem, przy którym stary Skaar grzeje łuski.
+mood: spokój, który nie jest spokojem
+timeOfDay: noc
+weather: deszcz
+image: assets/loc-cmentarz.jpg
+imagePrompt: small village graveyard behind a small wooden medieval fantasy shrine at night in rain, leaning wooden crosses, ancient weathered stone gravestones with no names, a gravedigger's hut with one warm window, crows, mist
+ambience: graveyard
+music: dread
+exits: [plac]
+features: [bezimienne nagrobki, chatka grabarza, świeżo wykopany pusty dół]
+threats: [zapomniany, szeptacz, popielnik, upior]
+pin: { x: 31, y: 22 }

@@ -1,0 +1,14 @@
+id: chata-wdowy
+name: Chata wdowy Jarrow
+description: Ciasna rybacka izba z niskim sufitem pełna ludzi w mokrych kurtach. Na środku otwarta trumna z sosnowych desek, w której stoją tylko wysokie rybackie buty. Stół z beczką śledzi i wódką, sieci na ścianach, okno na zatokę.
+mood: ciepło, gwarno, czarny humor stypy
+timeOfDay: wieczór
+weather: wiatr od morza
+image: assets/loc-chata-wdowy.jpg
+imagePrompt: interior of a cramped fishing cottage during a wake at night, low ceiling, fishing nets on the walls, an open pine coffin in the middle containing only a pair of tall fisherman's boots, a table with a barrel of herrings, bottles and cups, candles, small window showing a dark bay, warm golden light and smoke
+ambience: tavern
+music: tavern
+exits: [przystan]
+features: [trumna z butami, beczka śledzi, okno na zatokę, sieci na ścianach]
+safe: true
+pin: { x: 35, y: 47 }

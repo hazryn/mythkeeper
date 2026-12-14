@@ -1,0 +1,12 @@
+id: niedzwiedz
+name: Niedźwiedź z Cerrigwen
+description: "Największy niedźwiedź Eryndoru, z północnych kamieni Sylvennaru: szary od porostów, stary, powolny i bardzo cierpliwy. Sylvarowie mówią, że najstarsze pamiętają Wojnę Siekier, i nie polują na nie bez wyraźnej potrzeby."
+tactics: "Nie szuka walki, ale broni młodych, legowiska i zdobyczy, a raz rozjuszony nie przestaje. Najpierw ostrzega, staje na tylnych łapach i ryczy. Ogień i hałas zwykle go odpędzają, a spokojny odwrót kończy sprawę. Dla dwóch początkujących bohaterów walka z nim to zły pomysł. Kto go zabije bez potrzeby, może odkryć, że to był Strażnik Korzeni."
+threat: 3
+hp: 26
+defense: 12
+attack: 5
+damage: k10
+attackName: łapa i kły
+portrait: assets/enemy-niedzwiedz.jpg
+portraitPrompt: an enormous old grey bear covered in lichen and moss standing among mossy white boulders in an ancient northern forest, huge and patient, scarred muzzle, misty dawn light, awe-inspiring and dangerous

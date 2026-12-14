@@ -1,0 +1,14 @@
+id: stary-most
+name: Stary most
+description: Kamienny most nad Duvrą, czarną, szybką rzeką, która płynie z głębi Sylvennaru. Na jego końcu stoi latarnia, która zgasła pierwsza. Za mostem ruiny spalonego młyna.
+mood: chłodno, coś patrzy
+timeOfDay: noc
+weather: mgła
+image: assets/loc-stary-most.jpg
+imagePrompt: old mossy stone bridge over a fast black river at night in thick fog, a dead iron lantern at the far end of the bridge, ruins of a burned watermill beyond, faint eerie green glow in the mist, cold blue moonlight
+ambience: river-night
+music: dread
+exits: [plac, skraj-boru]
+features: [martwa latarnia, ruiny młyna, czarna woda Duvry]
+threats: [rabus, szeptacz, zapomniany, gasiciel]
+pin: { x: 80, y: 79 }

@@ -1,0 +1,14 @@
+id: latarnia
+name: Latarnia na Kaldorze
+description: Wysoka kamienna wieża na skalistym cyplu Kaldor, drzwi okute żelazem, kręte schody. Na górze, zamiast lampy, wielkie szklane oko, w którym pływa coś jak przygaszone światło i szepcze setkami głosów.
+mood: groza, cisza, stare czary
+timeOfDay: noc
+weather: Cisza
+image: assets/loc-latarnia.jpg
+imagePrompt: interior top chamber of an ancient stone lighthouse at night, instead of a lamp a huge glass eye-like lens with faint swirling light inside like trapped whispers, cold fog pressing against the windows, iron stairs, strange old engravings, eerie pale glow
+ambience: silence
+music: dread
+exits: [przystan]
+features: [szklane oko, kręte schody, ryciny na ścianach, okno na zatokę]
+threats: [topielec, szeptacz]
+pin: { x: 78, y: 30 }

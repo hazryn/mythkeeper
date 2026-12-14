@@ -1,0 +1,12 @@
+id: korsarz
+name: Korsarz z Morrock
+description: "Żeglarz z Bractwa Morrock, w solą wyżartym kaftanie, z kordem i nożem za pasem. Pachnie smołą, rumem i cudzym ładunkiem. Na Morrock mówi się „Wiatr w plecy”, a przy abordażu krzyczy „Szybciej niż morze!”."
+tactics: "Walczy szybko i w kupie, najchętniej z zaskoczenia albo z łodzi. Gdy padnie połowa załogi albo kapitan, wraca do łodzi i odpływa. Woli się targować niż ginąć: da się go przekupić, zastraszyć strażą albo zainteresować udziałem w łupie."
+threat: 1
+hp: 10
+defense: 12
+attack: 4
+damage: k6
+attackName: kord
+portrait: assets/enemy-korsarz.jpg
+portraitPrompt: a weathered medieval corsair with a cutlass and a knife in his belt, salt-stained leather jerkin, earring, tarred braids, grinning, standing on a foggy wooden pier at night next to a small boat with a grey sail painted with a gull, lantern light

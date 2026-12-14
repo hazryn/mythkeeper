@@ -1,0 +1,12 @@
+id: gasiciel
+name: Gasiciel
+description: "Płatny łowca Ech z Bractwa Gasicieli z Ravenholt, w płaszczu z wypaloną zgaszoną świecą. U pasa szczypce do świec, srebrne gwoździe i sól z popiołem, w ręku ciężki młot do rozbijania przedmiotów, które pamiętają za dużo."
+tactics: "Walczy za pieniądze i z listem gaszenia w kieszeni, więc najpierw pyta, ile kto zapłaci. Atakuje tylko wtedy, gdy ktoś staje między nim a Echem, które ma zgasić, albo gdy bierze Veyra za Bezimiennego. Ranny wycofuje się i wraca z towarzyszami. Da się go przekupić, przegadać albo podważyć jego list."
+threat: 2
+hp: 14
+defense: 13
+attack: 4
+damage: k8
+attackName: młot do gaszenia
+portrait: assets/enemy-gasiciel.jpg
+portraitPrompt: a grim weathered medieval monster hunter in a long dark coat with a burned symbol of a snuffed candle with rising smoke, iron candle snuffer and pouches of salt and silver nails on his belt, a heavy war hammer in hand, torch in the other, standing in a rainy village street at night, hard tired eyes

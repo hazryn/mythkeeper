@@ -1,0 +1,12 @@
+id: zamieciarz
+name: Zamieciarz
+description: "Istota wielkich zamieci Varkhenu, którą Fenrowie nazywają hrimgengar. Widać ją tylko jako miejsce, gdzie śnieg pada inaczej: wysoki, chudy kształt dwa razy większy od człowieka, bez twarzy, z długimi palcami obrysowanymi szronem. Gdzie przejdzie, zapada cisza."
+tactics: "Walka to ostateczność i prawie nic nie daje: ostrze przechodzi przez zamieciarza jak przez śnieg, a jego dotyk nie rani, tylko zabiera głos (bohater bez głosu nie czaruje szkołami, które wymagają słowa). Zabija zamieć, nie on. Ciągnie do śpiewu, krzyku i nawoływania. Rozwiązanie bez walki: pieśń z imionami, głośna i nieprzerwana (zamieciarz nie przejdzie tam, gdzie brzmi), albo całkowite milczenie, bo w ciszy często przechodzi obok; schronienie pod dachem do końca zamieci."
+threat: 3
+hp: 14
+defense: 16
+attack: 5
+damage: k4
+attackName: dotyk, który kradnie głos
+portrait: assets/enemy-zamieciarz.jpg
+portraitPrompt: a towering ghostly silhouette made only of swirling snow and hoarfrost, three times taller than a man and extremely thin like a long shadow at sunset, no body, no cloak, no face, a blank empty space where the head should be, long frost-rimmed fingers, bowed over a buried mountain road in a raging blizzard at night, a tiny lone traveller with a lantern in the foreground for scale, wooden road poles in the snow, otherworldly silence

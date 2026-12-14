@@ -1,0 +1,12 @@
+id: wilk-z-boru
+name: Wilk z Sylvennaru
+description: Chudy, szary wilk z oczami, które odbijają światło o ułamek sekundy za późno. Wycie brzmi jak czyjś śmiech z daleka.
+tactics: "Poluje w parach, okrąża i gryzie od tyłu. Ucieka przed ogniem i gdy zostanie ciężko ranny. Głodny, nie złośliwy: rzucone mięso kupuje chwilę."
+threat: 1
+hp: 9
+defense: 12
+attack: 4
+damage: k6
+attackName: kły
+portrait: assets/enemy-wilk-z-boru.jpg
+portraitPrompt: a gaunt grey wolf with glowing pale eyes snarling among twisted roots of a dark misty forest at night, ribs visible, fur matted with frost, menacing low stance

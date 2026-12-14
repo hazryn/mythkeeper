@@ -1,0 +1,23 @@
+id: kethra
+name: Kethra Vethak
+stranger: Krasnoludzka kurierka
+given: Kethra
+family: Vethak
+aliases: [Kethra, Vethak, kurierka, krasnoludka, Durnka]
+role: 'Kurierka twierdzy Kar Durn ze skrzynką przykutą do nadgarstka, z ludu Durnów'
+appearance: 'Krępa Durnka po pięćdziesiątce, o szerokiej, ogorzałej twarzy i rudych warkoczach spiętych żelaznymi klamrami, ze szronem jeszcze w krzaczastych brwiach. Nosi ceratowy płaszcz podróżny na kolczudze, a do lewego nadgarstka ma przykutą łańcuchem małą, okutą żelazem skrzynkę z pieczęcią klanu.'
+personality: 'Rzeczowa, nieufna i uparta jak skała, z której wyszła. Nie oddaje skrzynki z ręki nawet przy jedzeniu i każdego, kto na nią patrzy, uważa za złodzieja, dopóki nie udowodni, że jest tylko głupi. Płaci za wszystko co do grosza i żąda tego samego od innych, więc z Jorunn kłóci się o drewno, a z Ambrelem o podatek, i za każdym razem ma rację. Pod skorupą uczciwa do bólu: słowa danego przy świadkach nie złamie.'
+humor: 'Suche uwagi o ludzkiej robocie. „Ładna karczma. Postoi jeszcze z tydzień.” „Gdyby to Durn budował, drzwi by się domykały.”'
+knows:
+  - 'Wiezie do Kar Durn pieczętowaną skrzynkę i nie powie, co w niej jest. Wie tylko, że ma dotrzeć przed końcem Hrimmaru.'
+  - 'Jak każdy Durn, który uczył się w kamieniu, umie czytać ryte litery palcami, nawet gdy są zatarte lodem albo zamalowane. To jedyny sposób, by odczytać ostatnie nieprzekreślone imię w żłobie w stajni.'
+secrets:
+  - 'W skrzynce jest kamienna płytka z imionami Durnów, którzy zginęli na Fenrhaug przy budowie traktu. Durnowie wmurowują swoich zmarłych, żeby imię przetrwało w kamieniu, więc imię zapomniane w zamieci to dla niej rzecz straszniejsza niż śmierć.'
+  - 'Gdy zrozumie, co robi ósmy gość, pierwsza zaproponuje, by imię stajennego wyryć w kamieniu nad kominkiem. To jedno z rozwiązań, które daje mu spokój bez obietnicy pamiętania, ale tylko jeśli imię jest prawdziwe.'
+attitude: 0
+voice: piper:pl_PL-gosia-medium
+voiceStyle: { speed: 1, pitch: -2, exaggeration: 0.45 }
+cast: { gender: female, register: low }
+people: durn
+portrait: assets/npc-kethra.jpg
+portraitPrompt: portrait of a stocky dwarf woman courier in her fifties, broad weathered face, braided rust-red hair with iron clasps, frost in her eyebrows, heavy oilskin travelling coat over chainmail, a small iron-bound sealed casket chained to her wrist, stubborn suspicious grey eyes, tavern bench, firelight, snowy mountain inn interior
