@@ -4,6 +4,19 @@ A tabletop RPG for two players at one table, with an AI Game Master that runs en
 
 A hobby project, built as an experiment in how far one consumer GPU (an RTX 2080 Ti with 11 GB) can carry a live, spoken, illustrated game. The game itself, its rules, world and voices are in Polish; the code and this README are in English.
 
+![The TV: the scene, the goal, the NPCs present and both heroes](docs/screenshots/table.webp)
+
+<p align="center">
+  <img src="docs/screenshots/phone.webp" width="300" alt="A phone during a turn: the narration, suggested actions and the push-to-talk button">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/phone-sheet.webp" width="300" alt="A phone showing the character sheet: traits, health, defence and skills">
+</p>
+
+| | |
+|---|---|
+| ![The start screen with the three campaigns](docs/screenshots/home.webp) | ![The world wiki with the known map under fog of war](docs/screenshots/wiki.webp) |
+| Pick a campaign, or let the GM write a new adventure. | The world wiki and the known map: places stay in the fog until a table has been there. |
+
 ## What it does
 
 - **Spoken turns.** A player holds the button (or just talks, in the hands-free mode), Whisper writes it down, the GM interprets the action, the engine rolls the dice, the GM narrates the result as a stream, and the narration is spoken sentence by sentence while it is still being written.
