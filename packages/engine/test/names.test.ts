@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { heardNames, nameLabel, nameLines, roleCaption, saysName, unheardNames } from '../src/names';
+
+const osmy = { id: 'osmy', name: 'Kostek Wierzba', stranger: 'Chłopak w kożuchu', given: 'Kostek', family: 'Wierzba' };
+const jagna = { id: 'jagna', name: 'Jagna Mrozowa', stranger: 'Karczmarka', given: 'Jagna', family: 'Mrozowa' };
+const jarosz = { id: 'jarosz', name: 'Jarosz' };
+
+describe('names the table learns by hearing them', () => {
+  it('recognises a name in any case, mobile e included', () => {
+    for (const t of ['Ósmy wpis należy do Kostka Wierzby.', 'Kostek kiwa głową.', 'Podaj to Kostkowi.']) expect(saysName(t, 'Kostek')).toBe(true);
+    for (const t of ['Jagnę boli głowa.', 'Bez Jagny nikt nie przeżyje.', 'Jagno, otwórz!']) expect(saysName(t, 'Jagna')).toBe(true);
+    expect(saysName('Siedzi tu pan Szczygła brat.', 'Szczygieł')).toBe(true);
+  });
+
+  it('does not take other words for a name', () => {
+    expect(saysName('Rzucam kostką do gry.', 'Kostek')).toBe(false);
+    expect(saysName('Wierzę ci, chłopcze.', 'Wierzba')).toBe(false);
+    expect(saysName('Kostnica stoi za wzgórzem.', 'Kostek')).toBe(false);
+  });
+
+  it('learns the first name and the surname separately, and never forgets them', () => {
+    let known = {};
+    known = { ...known, ...heardNames([osmy, jagna, jarosz], known, 'Chłopak szepcze: Kostek. Tak mnie wołali.') };
+    expect(known).toEqual({ osmy: { given: true, family: false } });
+    known = { ...known, ...heardNames([osmy, jagna], known, 'Karczmarka milczy.') };
+    expect(heardNames([osmy, jagna], known, 'Nic nowego.')).toEqual({});
+    known = { ...known, ...heardNames([osmy], known, 'W księdze stoi: Kostek Wierzba.') };
+    expect(known).toEqual({ osmy: { given: true, family: true } });
+  });
+
+  it('keeps a riddle name unknown when only the narration says it: the person themselves or a hero has to', () => {
+    const riddle = { ...osmy, nameIsMystery: true };
+    expect(heardNames([riddle], {}, 'Poborca wskazuje w księdze imię Kostek.', 'narrator')).toEqual({});
+    expect(heardNames([riddle], {}, 'Kostek? Nie znam.', 'jagna')).toEqual({});
+    expect(heardNames([riddle], {}, 'Kostek. Tak mnie wołali.', 'osmy')).toEqual({ osmy: { given: true, family: false } });
+    expect(heardNames([riddle], {}, 'Twoje imię to Kostek Wierzba.', 'seat:2')).toEqual({ osmy: { given: true, family: true } });
+    // Anyone else's name is heard from anyone, as before.
+    expect(heardNames([riddle, jagna], {}, 'Jagna i Kostek.', 'narrator')).toEqual({ jagna: { given: true, family: false } });
+  });
+
+  it('shows the stranger until a name is heard, then the first name and the surname on their own lines', () => {
+    expect(nameLines(osmy, undefined)).toEqual(['Chłopak w kożuchu', null]);
+    expect(nameLines(osmy, { given: true, family: false })).toEqual(['Kostek', null]);
+    expect(nameLines(osmy, { given: true, family: true })).toEqual(['Kostek', 'Wierzba']);
+    expect(nameLabel(jagna, { given: false, family: true })).toBe('Karczmarka Mrozowa');
+    expect(nameLines(jarosz, undefined)).toEqual(['Jarosz', null]);
+  });
+
+  it('lists what is still unheard', () => {
+    expect(unheardNames(osmy, { given: true, family: false })).toEqual(['Wierzba']);
+    expect(unheardNames(jarosz, undefined)).toEqual([]);
+  });
+});
+
+describe('roleCaption', () => {
+  it('cuts a role to a short caption under a portrait', () => {
+    expect(roleCaption('Karczmarka w Dun Morvah, z ludu Fenrów')).toBe('Karczmarka');
+    expect(roleCaption('Królewski poborca podatku od dusz')).toBe('Poborca');
+    expect(roleCaption('Milcząca zakonnica z klasztoru w Calvaren, z ludu Nyrathów')).toBe('Zakonnica');
+    expect(roleCaption('Ósmy gość, którego nikt nie pamięta')).toBe('Gość');
+    expect(roleCaption('wędrowny handlarz relikwii wątpliwego pochodzenia, z ludu Skaari')).toBe('Handlarz');
+    expect(roleCaption('Stary kowal')).toBe('Kowal');
+    expect(roleCaption('Wiedźma')).toBe('Wiedźma');
+    expect(roleCaption('')).toBe('');
+  });
+});
