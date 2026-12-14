@@ -1,0 +1,187 @@
+import {
+  aftermathSchema,
+  chapterCheckSchema,
+  chronicleSchema,
+  finaleSchema,
+  bondSchema,
+  creatorDraftSchema,
+  creatorFinalSchema,
+  creatorRefineSchema,
+  interpretSchema,
+  type CreatorDraftView,
+  type ServerEvents,
+  type VoiceSetting,
+} from '@mythkeeper/engine';
+import type { z } from 'zod';
+import type { ChatMessage, ChatOptions } from '../src/llm/ollama.service';
+import { Broadcaster } from '../src/game/broadcaster.service';
+
+const emptyDraft: CreatorDraftView = { name: null, archetype: null, ancestry: null, strength: null, concept: null, appearance: null, fear: null, pronouns: null };
+
+/** Scripted stand-in for Ollama. Structured answers are chosen by schema; free text by a queue or a default. */
+export class FakeLlm {
+  calls: { kind: string; messages: ChatMessage[] }[] = [];
+  narration: string[] = [];
+  extract: Partial<CreatorDraftView>[] = [];
+  /** What the model changes when a player polishes a finished hero by voice. */
+  refine: Record<string, unknown>[] = [];
+  interpret: Record<string, unknown> = { kind: 'GAME_ACTION', action: 'NPC_INTERACTION', target: 'mira', skill: 'persuasion', difficulty: 10, helped: false, reason: 'Przekonuje Mirę' };
+  /** The answer to the second look before running ahead. */
+  chapterCheck: { reached: boolean; evidence: string } = { reached: true, evidence: 'Bohaterowie wypowiedzieli imiona zapomnianych na placu.' };
+  /** Overrides merged into the scripted aftermath (combat, moveTo, ...). */
+  aftermathPatch: Record<string, unknown> = {};
+
+  async *stream(messages: ChatMessage[], _opts: ChatOptions = {}): AsyncGenerator<string> {
+    this.calls.push({ kind: 'stream', messages });
+    const text = this.narration.shift() ?? 'NARRATOR: Deszcz bębni o szyby, a w kominku trzaska ogień.\nMIRA: Płacicie z góry. Umarli nie płacą.';
+    for (const chunk of text.match(/.{1,7}/gs) ?? []) yield chunk;
+  }
+
+  async complete(messages: ChatMessage[], _opts: ChatOptions = {}): Promise<string> {
+    this.calls.push({ kind: 'complete', messages });
+    return 'Opowiedz mi o tym więcej, wędrowcze. Kim jesteś?';
+  }
+
+  async json<T>(schema: z.ZodType<T>, messages: ChatMessage[], _opts: ChatOptions = {}): Promise<T> {
+    this.calls.push({ kind: 'json', messages });
+    const s = schema as unknown;
+    if (s === interpretSchema) return interpretSchema.parse(this.interpret) as T;
+    if (s === creatorDraftSchema) return { ...emptyDraft, ...(this.extract.shift() ?? {}) } as T;
+    if (s === creatorFinalSchema) {
+      const draft = JSON.parse(messages[1].content.match(/Dane od gracza: (\{.*\})/)![1]) as CreatorDraftView;
+      return {
+        name: draft.name,
+        archetype: draft.archetype,
+        ancestry: draft.ancestry,
+        strength: draft.strength,
+        pronouns: draft.pronouns ?? 'on',
+        concept: draft.concept ?? 'Wędrowiec',
+        backstory: 'Kiedyś miał dom. Teraz ma długi.',
+        appearance: draft.appearance ?? 'Zmęczona twarz',
+        personality: 'Uparty.',
+        fear: draft.fear ?? 'Ciemność',
+        goal: 'Przeżyć.',
+        portraitPrompt: 'portrait of a tired traveler',
+        reveal: `Oto ${draft.name}, który wie, że nic nie wie.`,
+      } as T;
+    }
+    if (s === creatorRefineSchema) {
+      const now = JSON.parse(messages[1].content.match(/Bohater teraz: (\{.*\})/)![1]) as { name: string; profile: Record<string, string>; portraitPrompt: string };
+      return creatorRefineSchema.parse({ name: now.name, ...now.profile, portraitPrompt: now.portraitPrompt, repaint: false, say: 'Zrobione.', ...this.refine.shift() }) as T;
+    }
+    if (s === chronicleSchema) return { title: 'Wilki u progu', text: 'Bohaterowie poszli do lasu i wrócili, choć nie wszyscy w jednym kawałku.', teaser: 'A w gospodzie ktoś postawił czwarty kubek.' } as T;
+    if (s === finaleSchema) {
+      // One fate per hero named in the prompt, plus one for a stranger the table never met (dropped by the service).
+      const heroes = messages[1].content.match(/Bohaterowie: (.*)\./)![1].split(', ');
+      return {
+        epilogue: 'Światło w Brzezinach zapłonęło znowu, a wilki odeszły w głąb boru.',
+        fates: [...heroes.map((h) => ({ hero: h, text: `${h} odszedł z blizną i długiem u Miry.` })), { hero: 'Ktoś Obcy', text: 'Nie było go tam.' }],
+        legacy: ['Mira z Brzezin pamięta, kto jej nie zapłacił.', ' ', 'Stary most na Czarnej runął.'],
+      } as T;
+    }
+    if (s === bondSchema) return { bond: 'Oboje są winni Mirze pieniądze.', say: 'Długi łączą mocniej niż krew.' } as T;
+    if (s === chapterCheckSchema) return chapterCheckSchema.parse(this.chapterCheck) as T;
+    if (s === aftermathSchema)
+      return aftermathSchema.parse({
+        journal: [{ seat: 'all', kind: 'clue', text: 'Gospodyni stawia pusty kubek każdego wieczoru.' }],
+        relations: [{ npc: 'mira', delta: 1, reason: 'Uprzejmość' }],
+        moveTo: null,
+        npcsPresent: ['mira', 'wit'],
+        suggestions1: ['Pytam gospodynię o kubek', 'Rozglądam się', 'Zamawiam piwo'],
+        suggestions2: ['Zagaduję Wita', 'Wychodzę na plac', 'Siadam przy ogniu'],
+        privateMessages: [{ seat: '2', text: 'Kątem oka widzisz, że nieznajomy nie oddycha.' }],
+        ...this.aftermathPatch,
+      }) as T;
+    if (messages[0].content.includes('z polem about')) {
+      this.abouts++;
+      return { about: 'Stara rzecz, wytarta w wielu dłoniach. Przyda się, kiedy najmniej się tego spodziewasz.' } as T;
+    }
+    throw new Error('unexpected schema');
+  }
+
+  unloads = 0;
+  warmups = 0;
+  abouts = 0;
+  async unload(): Promise<void> {
+    this.unloads++;
+  }
+  async warmup(): Promise<void> {
+    this.warmups++;
+  }
+}
+
+export class FakeVoice {
+  spoken: { text: string; voice: VoiceSetting; fallback?: VoiceSetting; color?: string }[] = [];
+  unloads = 0;
+  async speak(text: string, voice: VoiceSetting, fallback?: VoiceSetting, color?: string): Promise<{ wav: Buffer; fellBack: boolean }> {
+    this.spoken.push({ text, voice, fallback, color });
+    return { wav: Buffer.from('RIFF....WAVEfmt '), fellBack: false };
+  }
+  async unloadClones(): Promise<void> {
+    this.unloads++;
+  }
+  /** Clones the voice service was asked to make from players' recordings, and the ones it was asked to remove. */
+  clones: { id: string; name: string }[] = [];
+  removed: string[] = [];
+  async addClone(name: string): Promise<{ id: string; kind: 'clone'; name: string; deletable: true; seconds: number }> {
+    const id = `clone:gracz-${this.clones.length + 1}`;
+    this.clones.push({ id, name });
+    return { id, kind: 'clone', name, deletable: true, seconds: 8 };
+  }
+  async addCloneFrom(name: string, parts: { audio: Buffer; mime: string }[]): Promise<{ id: string; kind: 'clone'; name: string; deletable: true; seconds: number }> {
+    const made = await this.addClone(name);
+    this.cloneParts.push(parts.length);
+    return made;
+  }
+  /** How many recordings each clone was joined from. */
+  cloneParts: number[] = [];
+  async remove(id: string): Promise<void> {
+    this.removed.push(id);
+  }
+  /** What the recogniser "hears" next: per seat when a test needs two phones to hear differently. */
+  heard = 'Próbuję przekonać Mirę, żeby powiedziała prawdę.';
+  async transcribe(): Promise<{ text: string; ms: number }> {
+    return { text: this.heard, ms: 5 };
+  }
+  /** Library voices the voice service would offer (empty: no library installed). */
+  library: { id: string; kind: 'library'; name: string; deletable: false; gender: 'female' | 'male'; register: 'low' | 'mid' | 'high' }[] = [];
+  async list() {
+    return [{ id: 'piper:pl_PL-gosia-medium', kind: 'piper', name: 'Gosia (Piper)', deletable: false }, ...this.library];
+  }
+  async healthy() {
+    return true;
+  }
+}
+
+export class FakeImages {
+  rendered: string[] = [];
+  edited: { instruction: string; bytes: number }[] = [];
+  async edit(picture: Buffer, instruction: string): Promise<Buffer> {
+    this.edited.push({ instruction, bytes: picture.length });
+    return Buffer.from([0x89, 0x50, 0x4e, 0x47, this.edited.length]);
+  }
+  async render(prompt: string): Promise<Buffer> {
+    this.rendered.push(prompt);
+    return Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+  }
+}
+
+type Ev = { event: keyof ServerEvents; payload: unknown; seat?: number };
+
+/** Records everything that would go out over Socket.IO. */
+export class RecordingBroadcaster extends Broadcaster {
+  events: Ev[] = [];
+  /** Holds are the broadcaster's own business (broadcaster.spec); here only where a turn asked for one, as a marker in the event order. */
+  override conceal(): void {
+    this.events.push({ event: 'conceal' as keyof ServerEvents, payload: {} as never });
+  }
+  override toCampaign(_c: string, event: keyof ServerEvents, payload: never): void {
+    this.events.push({ event, payload });
+  }
+  override toSeat(_c: string, seat: 1 | 2, event: keyof ServerEvents, payload: never): void {
+    this.events.push({ event, payload, seat });
+  }
+  of<T = Record<string, unknown>>(event: keyof ServerEvents): T[] {
+    return this.events.filter((e) => e.event === event).map((e) => e.payload as T);
+  }
+}
