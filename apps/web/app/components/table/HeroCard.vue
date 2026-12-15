@@ -3,6 +3,7 @@ import type { HeroView } from '@mythkeeper/engine';
 import { Coins, Shield } from 'lucide-vue-next';
 
 const props = defineProps<{ hero: HeroView; side: 'left' | 'right'; active?: boolean; playerName?: string | null }>();
+const world = useWorld();
 const hpPct = computed(() => Math.max(0, Math.min(100, (props.hero.sheet.hp / props.hero.sheet.hpMax) * 100)));
 const down = computed(() => props.hero.sheet.hp <= 0);
 // Every change of health floats over the portrait for a moment: red for wounds, green for healing.
@@ -46,7 +47,7 @@ watch(
         </div>
         <span class="text-[0.95vw] tabular-nums text-parchment text-shadow-strong">{{ hero.sheet.hp }}/{{ hero.sheet.hpMax }}</span>
         <span class="inline-flex items-center gap-1 text-[0.95vw] text-parchment-dim"><Shield class="size-[1vw]" />{{ hero.sheet.defense }}</span>
-        <span class="inline-flex items-center gap-1 text-[0.95vw] tabular-nums text-ember-bright" :title="`${hero.sheet.coins ?? 0} srebrnych koron`"><Coins class="size-[1vw]" />{{ hero.sheet.coins ?? 0 }}</span>
+        <span class="inline-flex items-center gap-1 text-[0.95vw] tabular-nums text-ember-bright" :title="`${hero.sheet.coins ?? 0} ${world.terms.currency}`"><Coins class="size-[1vw]" />{{ hero.sheet.coins ?? 0 }}</span>
       </div>
     </div>
   </div>

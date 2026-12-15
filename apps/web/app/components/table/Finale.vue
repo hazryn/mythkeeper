@@ -14,7 +14,7 @@ const starting = ref<string | null>(null);
 // The road to the next story: how long and through which lands.
 const roadLabel = (r: { days: number; via: string[] }) => `${r.days === 1 ? 'Dzień drogi' : `Około ${r.days} dni drogi`}${r.via.length > 1 ? ` przez ${r.via.join(', ')}` : ''}`;
 
-const heroes = computed(() => props.state.seats.filter((s) => s.hero).map((s) => s.hero!));
+const heroes = computed(() => props.state.seats.filter((s) => s.hero && !s.away).map((s) => s.hero!));
 const fates = computed(() =>
   props.finale.fates.map((f) => ({ ...f, portrait: heroes.value.find((h) => h.name === f.hero)?.portrait ?? null })),
 );

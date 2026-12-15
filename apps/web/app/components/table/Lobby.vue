@@ -29,7 +29,7 @@ async function start() {
 <template>
   <div class="absolute inset-0 grid grid-cols-[1.15fr_1fr] gap-[4vw] px-[5vw] py-[5vh]">
     <section class="flex flex-col justify-end pb-[4vh]">
-      <p class="eyebrow text-[0.9vw]! text-ember!">{{ state.legacy.length ? `Dalsze losy po „${state.legacy.at(-1)!.title}”` : 'Kroniki Eryndoru' }}</p>
+      <p class="eyebrow text-[0.9vw]! text-ember!">{{ state.legacy.length ? `Dalsze losy po „${state.legacy.at(-1)!.title}”` : state.worldTitle }}</p>
       <h1 class="mt-2 font-serif text-[6.2vw] font-semibold leading-[0.95] text-shadow-strong">{{ state.title }}</h1>
       <p class="mt-4 max-w-[38vw] font-serif text-[1.8vw] italic leading-snug text-parchment-dim text-shadow-strong">{{ state.tagline }}</p>
       <div class="rule my-[3vh] max-w-[30vw]" />

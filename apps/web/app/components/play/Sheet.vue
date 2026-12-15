@@ -5,6 +5,10 @@ import { Backpack, BookOpen, ChevronRight, Coins, FlaskConical, HeartPulse, Info
 /** The hero's sheet on the phone: short on the screen, the longer story of anything a tap away. */
 const props = defineProps<{ hero: HeroView; ruleset: Ruleset | null; spending?: boolean; campaignId: string; worldId: string }>();
 const emit = defineEmits<{ spend: [kind: HeroUpgrade['kind'], key: string] }>();
+const world = useWorld();
+const terms = computed(() => world.value.terms);
+/** What follows the short strain name under the counter ("Echa" of "Napięcie Echa"), empty when the name is short already. */
+const strainTail = computed(() => terms.value.strain.slice(terms.value.strainShort.length).trim());
 const upgrade = (kind: HeroUpgrade['kind'] | 'skill', key: string) => props.hero.upgrades.find((u) => u.key === key && (kind === 'skill' ? u.kind !== 'attribute' : u.kind === kind)) ?? null;
 const canSpend = computed(() => props.hero.points > 0);
 /** What the points buy right now, named for the list in the points sheet. */
@@ -13,7 +17,7 @@ const affordable = computed(() =>
     .filter((u) => !u.blocked)
     .map((u) => {
       if (u.kind === 'attribute') return { u, name: `${attrName(u.key)} ${sign((sheet.value.attributes as Record<string, number>)[u.key]! + 1)}`, what: 'Cecha' };
-      if (u.kind === 'spell') return { u, name: props.ruleset?.spells.find((x) => x.id === u.key)?.name ?? u.key, what: 'Czar' };
+      if (u.kind === 'spell') return { u, name: props.ruleset?.spells.find((x) => x.id === u.key)?.name ?? u.key, what: capitalize(terms.value.spell) };
       return { u, name: props.ruleset?.skills.find((x) => x.key === u.key)?.name ?? u.key, what: u.kind === 'master' ? 'Mistrzostwo' : 'Wyszkolenie' };
     }),
 );
@@ -21,8 +25,8 @@ const affordable = computed(() =>
 const cheapestAttribute = computed(() => Math.min(...props.hero.upgrades.filter((u) => u.kind === 'attribute').map((u) => u.cost)));
 const spendHint = computed(() => {
   if (!affordable.value.length) return 'Na nic jeszcze nie starcza. Punkty zostają na później.';
-  if (cheapestAttribute.value > props.hero.points) return `Cecha kosztuje od ${cheapestAttribute.value} pkt. Teraz wyszkolisz umiejętność albo poznasz czar, albo odłóż punkt na cechę.`;
-  return 'Stuknij cechę, umiejętność albo czar, żeby je podnieść.';
+  if (cheapestAttribute.value > props.hero.points) return `Cecha kosztuje od ${cheapestAttribute.value} pkt. Teraz wyszkolisz umiejętność albo poznasz ${terms.value.spell}, albo odłóż punkt na cechę.`;
+  return `Stuknij cechę, umiejętność albo ${terms.value.spell}, żeby je podnieść.`;
 });
 const sheet = computed(() => props.hero.sheet);
 
@@ -86,8 +90,8 @@ const detailsTitle = computed(() => {
   if (o.kind === 'spell') return o.spell.name;
   return o.item.name;
 });
-const detailsEyebrow = computed(() => ({ level: 'Rozwój', points: 'Rozwój', attribute: 'Cecha', skill: 'Umiejętność', ability: 'Zdolność', spell: 'Czar', item: 'Ekwipunek' })[open.value?.kind ?? 'level']);
-const ITEM_KIND = { weapon: 'Broń', armor: 'Pancerz', potion: 'Eliksir', gear: 'Wyposażenie' } as const;
+const detailsEyebrow = computed(() => ({ level: 'Rozwój', points: 'Rozwój', attribute: 'Cecha', skill: 'Umiejętność', ability: 'Zdolność', spell: capitalize(terms.value.spell), item: 'Ekwipunek' })[open.value?.kind ?? 'level']);
+const ITEM_KIND = computed(() => ({ weapon: 'Broń', armor: 'Pancerz', potion: capitalize(terms.value.elixir), gear: 'Wyposażenie' }));
 
 // An item's description is written by the GM the first time anyone asks, then kept.
 const api = useApi();
@@ -154,7 +158,7 @@ const schools = computed(() =>
     <section class="grid grid-cols-3 gap-2 text-center">
       <div class="rounded-2xl bg-ink-850 p-2.5" :class="sheet.hp <= 0 ? 'ring-1 ring-blood' : ''"><p class="text-xs text-parchment-mute">Zdrowie</p><p class="font-serif text-xl font-semibold tabular-nums">{{ sheet.hp }}/{{ sheet.hpMax }}</p><p class="truncate text-xs" :class="sheet.hp <= 0 ? 'text-blood' : 'text-parchment-dim'">{{ hero.condition }}</p></div>
       <div class="rounded-2xl bg-ink-850 p-2.5"><p class="flex items-center justify-center gap-1 text-xs text-parchment-mute"><Shield class="size-3" />Obrona</p><p class="font-serif text-xl font-semibold">{{ sheet.defense }}</p></div>
-      <div class="rounded-2xl bg-ink-850 p-2.5"><p class="flex items-center justify-center gap-1 text-xs text-parchment-mute"><Sparkles class="size-3" />Napięcie</p><p class="font-serif text-xl font-semibold tabular-nums" :class="sheet.echoStrain >= sheet.echoMax ? 'text-blood' : ''">{{ sheet.echoStrain }}/{{ sheet.echoMax }}</p><p class="truncate text-xs text-parchment-dim">{{ sheet.echoStrain >= sheet.echoMax ? 'na granicy' : 'Echa' }}</p></div>
+      <div class="rounded-2xl bg-ink-850 p-2.5"><p class="flex items-center justify-center gap-1 text-xs text-parchment-mute"><Sparkles class="size-3" />{{ terms.strainShort }}</p><p class="font-serif text-xl font-semibold tabular-nums" :class="sheet.echoStrain >= sheet.echoMax ? 'text-blood' : ''">{{ sheet.echoStrain }}/{{ sheet.echoMax }}</p><p class="truncate text-xs text-parchment-dim">{{ sheet.echoStrain >= sheet.echoMax ? 'na granicy' : strainTail }}</p></div>
     </section>
 
     <section>
@@ -189,28 +193,28 @@ const schools = computed(() =>
     </section>
 
     <section v-if="schools.length">
-      <h3 class="eyebrow mb-2">Magia Echa</h3>
+      <h3 class="eyebrow mb-2">{{ terms.magicTitle }}</h3>
       <ul class="mb-2 flex flex-wrap gap-2">
         <li v-for="s in schools" :key="s.id">
           <NuxtLink :to="wikiBook(s.id)" class="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 py-1 text-sm" :class="s.minor ? 'border-echo/25 text-echo/80' : 'border-echo/40 bg-echo/10 text-echo'"><BookOpen class="size-3.5" />{{ s.name }}<span v-if="s.minor" class="text-parchment-mute"> · poboczna</span></NuxtLink>
         </li>
       </ul>
-      <p v-if="!hero.spells.length" class="text-sm text-parchment-mute">Bohater nie zna jeszcze żadnego czaru.</p>
+      <p v-if="!hero.spells.length" class="text-sm text-parchment-mute">Bohater nie zna jeszcze żadnego {{ terms.spellGen }}.</p>
       <ul class="space-y-1.5">
         <li v-for="sp in hero.spells" :key="sp.id">
           <button type="button" class="flex w-full items-center gap-3 rounded-xl border-l-2 border-echo bg-ink-850 px-3 py-2.5 text-left" @click="open = { kind: 'spell', spell: sp }">
             <span class="min-w-0 flex-1">
-              <span class="flex items-baseline gap-2"><span class="font-medium">{{ sp.name }}</span><span class="text-xs text-echo">{{ sp.strain ? `Napięcie ${sp.strain}` : 'za darmo' }}</span></span>
+              <span class="flex items-baseline gap-2"><span class="font-medium">{{ sp.name }}</span><span class="text-xs text-echo">{{ sp.strain ? `${terms.strainShort} ${sp.strain}` : 'za darmo' }}</span></span>
               <span class="line-clamp-1 text-sm text-parchment-dim">{{ sp.effect }}</span>
             </span>
             <ChevronRight class="size-4 shrink-0 text-parchment-mute" />
           </button>
         </li>
       </ul>
-      <p class="mt-2 text-xs text-parchment-mute">Rzucasz czar, mówiąc, co robisz („rozmawiam z krukiem”). Wszystkie czary szkół są w wiki: stuknij szkołę.</p>
+      <p class="mt-2 text-xs text-parchment-mute">{{ terms.spellHint }}</p>
       <details v-if="canSpend && hero.spellBook.length" class="group mt-3 rounded-2xl bg-ink-850" open>
         <summary class="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-medium">
-          <span>Naucz się czaru za punkty <span class="text-parchment-mute">({{ hero.spellBook.length }})</span></span>
+          <span>Naucz się {{ terms.spellGen }} za punkty <span class="text-parchment-mute">({{ hero.spellBook.length }})</span></span>
           <span class="text-sm text-parchment-mute transition group-open:rotate-180" aria-hidden="true">▾</span>
         </summary>
         <ul class="divide-y divide-parchment/8 border-t border-parchment/8">
@@ -228,8 +232,8 @@ const schools = computed(() =>
     <section>
       <h3 class="eyebrow mb-2">Ekwipunek</h3>
       <div class="mb-2 flex flex-wrap gap-2">
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-ember/10 px-3 py-1.5 text-sm text-ember-bright"><Coins class="size-4" />{{ sheet.coins ?? 0 }} srebrnych koron</span>
-        <span v-if="hero.healerUses !== null" class="inline-flex items-center gap-1.5 rounded-full bg-moss/15 px-3 py-1.5 text-sm text-moss"><HeartPulse class="size-4" />Leczenie dłońmi: {{ hero.healerUses }}/3 dziś</span>
+        <span class="inline-flex items-center gap-1.5 rounded-full bg-ember/10 px-3 py-1.5 text-sm text-ember-bright"><Coins class="size-4" />{{ sheet.coins ?? 0 }} {{ terms.currency }}</span>
+        <span v-if="hero.healerUses !== null" class="inline-flex items-center gap-1.5 rounded-full bg-moss/15 px-3 py-1.5 text-sm text-moss"><HeartPulse class="size-4" />{{ terms.healerLabel }}: {{ hero.healerUses }}/3 dziś</span>
       </div>
       <ul class="grid grid-cols-3 gap-2">
         <li v-for="item in hero.items" :key="item.name">
@@ -274,7 +278,7 @@ const schools = computed(() =>
         <ul class="space-y-2 text-parchment-dim">
           <li><span class="text-parchment">Cecha:</span> 2 pkt, a od +3 w górę tyle, ile nowa wartość. Górnej granicy nie ma, tylko cena rośnie.</li>
           <li><span class="text-parchment">Umiejętność:</span> wyszkolenie 1 pkt (+2 do rzutów), mistrzostwo 2 pkt od poziomu 5 (kolejne +2).</li>
-          <li><span class="text-parchment">Czar:</span> sztuczka 1 pkt, czar 2, rytuał 3.</li>
+          <li><span class="text-parchment">{{ capitalize(terms.spell) }}:</span> {{ terms.tiers.sztuczka }} 1 pkt, {{ terms.tiers.czar }} 2, {{ terms.tiers.rytual }} 3.</li>
         </ul>
       </template>
       <template v-else-if="open?.kind === 'attribute' && attr">

@@ -22,6 +22,7 @@ const fresh = ref(new Set<string>());
 const withCampaign = (path: string) => `${path}${campaign.value ? `?campaign=${campaign.value}` : ''}`;
 
 onMounted(async () => {
+  enterWorld(world);
   try {
     index.value = await api.get<WikiIndex>(withCampaign(`/wiki/${world}`));
     fresh.value = new Set(seen.unseen(index.value.pages.map((p) => p.id)));

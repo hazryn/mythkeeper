@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AdventureJobView, CampaignPackSummary, CampaignSummary } from '@mythkeeper/engine';
+import type { AdventureJobView, CampaignPackSummary, CampaignSummary, WorldSummary } from '@mythkeeper/engine';
 import { AudioLines, BookOpen, Feather, Flame, Library, MoonStar, Trash2, Users } from 'lucide-vue-next';
 
 const api = useApi();
@@ -7,6 +7,19 @@ const toast = useToast();
 const { confirm } = useConfirm();
 const packs = ref<CampaignPackSummary[]>([]);
 const campaigns = ref<CampaignSummary[]>([]);
+const worlds = ref<WorldSummary[]>([]);
+
+// The world the players are choosing a story in, remembered on this device. Starting a story starts it there; campaigns already started keep their own world.
+const WORLD_KEY = 'mythkeeper:world';
+const worldId = ref<string | null>(null);
+const world = computed(() => worlds.value.find((w) => w.id === worldId.value) ?? worlds.value[0] ?? null);
+const shelf = computed(() => packs.value.filter((p) => p.worldId === world.value?.id));
+const worldNames = computed(() => new Map(worlds.value.map((w) => [w.id, w.name])));
+watch(world, (w) => {
+  if (!w) return;
+  enterWorld(w.id);
+  localStorage.setItem(WORLD_KEY, w.id);
+});
 const loading = ref(true);
 const creating = ref<string | null>(null);
 
@@ -14,7 +27,9 @@ const PHASES: Record<string, string> = { lobby: 'Zbieranie drużyny', creation: 
 
 async function load() {
   try {
-    [packs.value, campaigns.value] = await Promise.all([api.get<CampaignPackSummary[]>('/content/campaigns'), api.get<CampaignSummary[]>('/campaigns')]);
+    [packs.value, campaigns.value, worlds.value] = await Promise.all([api.get<CampaignPackSummary[]>('/content/campaigns'), api.get<CampaignSummary[]>('/campaigns'), api.get<WorldSummary[]>('/content/worlds')]);
+    const saved = localStorage.getItem(WORLD_KEY);
+    worldId.value = worlds.value.some((w) => w.id === saved) ? saved : (worlds.value[0]?.id ?? null);
   } catch (e) {
     toast.error((e as Error).message);
   } finally {
@@ -129,7 +144,7 @@ function evenings(e: { min: number; max: number }): string {
 <template>
   <div class="relative min-h-dvh overflow-clip">
     <div class="absolute inset-0">
-      <img v-if="packs[0]?.cover" :src="packs[0].cover" alt="" class="size-full animate-kenburns object-cover opacity-45" />
+      <img v-if="world?.cover" :key="world.id" :src="world.cover" alt="" class="size-full animate-kenburns object-cover opacity-45" />
       <div class="absolute inset-0 bg-gradient-to-b from-ink-950/30 via-ink-950/75 to-ink-950" />
       <div class="vignette absolute inset-0" />
     </div>
@@ -141,7 +156,7 @@ function evenings(e: { min: number; max: number }): string {
           <span class="font-serif text-2xl font-semibold tracking-wide">Mythkeeper</span>
         </div>
         <nav class="flex flex-wrap justify-end gap-2" aria-label="Więcej">
-          <NuxtLink v-if="packs[0]" :to="`/wiki/${packs[0].worldId}`" class="btn btn-ghost"><Library class="size-4" /> Wiki świata</NuxtLink>
+          <NuxtLink v-if="world" :to="`/wiki/${world.id}`" class="btn btn-ghost"><Library class="size-4" /> Wiki: {{ world.name }}</NuxtLink>
           <NuxtLink to="/voices" class="btn btn-ghost"><AudioLines class="size-4" /> Pracownia głosów</NuxtLink>
         </nav>
       </header>
@@ -151,15 +166,20 @@ function evenings(e: { min: number; max: number }): string {
         <h1 class="mt-3 font-serif text-5xl font-semibold leading-[1.02] sm:text-7xl">Usiądźcie przy ogniu.<br /><span class="text-ember">Reszta należy do mnie.</span></h1>
       </section>
 
+      <section v-if="worlds.length > 1" class="mt-14" aria-labelledby="worlds">
+        <h2 id="worlds" class="eyebrow mb-4">Świat</h2>
+        <WorldsSwitch v-model="worldId" :worlds="worlds" />
+      </section>
+
       <section class="mt-14" aria-labelledby="packs">
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="packs" class="eyebrow">Nowa opowieść</h2>
-          <LibraryNewAdventure :busy="job?.status === 'running'" @started="adventureStarted" />
+          <h2 id="packs" class="eyebrow">Nowa opowieść{{ world && worlds.length > 1 ? ` · ${world.name}` : '' }}</h2>
+          <LibraryNewAdventure :busy="job?.status === 'running'" :world="world?.id ?? null" @started="adventureStarted" />
         </div>
         <LibraryAdventureProgress v-if="shownJob" :job="shownJob" :starting="creating !== null" class="mb-5" @dismiss="dismissJob" @start="start" />
         <div v-if="loading" class="h-56 animate-pulse rounded-3xl bg-ink-800/60" />
-        <div class="grid gap-5 md:grid-cols-2" :class="packs.length >= 3 ? 'xl:grid-cols-3' : ''">
-          <article v-for="p in packs" :key="p.id" class="group panel relative overflow-hidden rounded-3xl" :class="packs.length === 1 ? 'md:col-span-2' : ''">
+        <div class="grid gap-5 md:grid-cols-2" :class="shelf.length >= 3 ? 'xl:grid-cols-3' : ''">
+          <article v-for="p in shelf" :key="p.id" class="group panel relative overflow-hidden rounded-3xl" :class="shelf.length === 1 ? 'md:col-span-2' : ''">
             <img v-if="p.cover" :src="p.cover" alt="" class="absolute inset-0 size-full object-cover opacity-60 transition duration-700 group-hover:scale-105" />
             <div class="absolute inset-0 bg-gradient-to-t from-ink-950 via-ink-950/70 to-transparent" />
             <div class="relative flex min-h-96 flex-col justify-end p-6 sm:p-10">
@@ -199,7 +219,7 @@ function evenings(e: { min: number; max: number }): string {
                 <p class="truncate font-serif text-xl font-semibold leading-tight">{{ c.heroes.map((h) => h.name).join(' i ') || c.title }}</p>
                 <p v-if="c.heroes.length" class="truncate text-sm text-parchment-dim">{{ c.title }}</p>
                 <p class="mt-0.5 truncate text-xs text-parchment-mute">
-                  <span :class="c.completed ? 'text-ember' : ''">{{ status(c) }}</span> · {{ ago(c.updatedAt) }}
+                  <span v-if="worlds.length > 1">{{ worldNames.get(c.worldId) ?? c.worldId }} · </span><span :class="c.completed ? 'text-ember' : ''">{{ status(c) }}</span> · {{ ago(c.updatedAt) }}
                 </p>
               </div>
             </NuxtLink>

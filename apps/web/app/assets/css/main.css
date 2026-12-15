@@ -254,3 +254,71 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Kalvera: the drowned neon city. The same tokens re-dressed: wet asphalt and petrol blue instead of ink and parchment, magenta neon for the primary action, acid lime for life, sodium red for danger, cyan for programs. The html element carries data-world (composables/useWorld.ts); Eryndor keeps the defaults above. */
+html[data-world='kalvera'] {
+  --font-serif: 'Alegreya Sans', 'Segoe UI', system-ui, sans-serif;
+
+  --color-ink-950: #06080e;
+  --color-ink-900: #0a0e17;
+  --color-ink-850: #0e1320;
+  --color-ink-800: #131a2a;
+  --color-ink-700: #1c2539;
+  --color-ink-600: #29344d;
+
+  --color-parchment: #dbe6f0;
+  --color-parchment-dim: #a7b8ca;
+  --color-parchment-mute: #74859a;
+
+  --color-ember: #ff3d8b;
+  --color-ember-bright: #ff7ab0;
+  --color-ember-deep: #b01f5c;
+  --color-moss: #9be564;
+  --color-blood: #ff5147;
+  --color-echo: #3ee6e0;
+
+  background: var(--color-ink-950);
+  color: var(--color-parchment);
+}
+
+@layer components {
+  html[data-world='kalvera'] .font-serif {
+    letter-spacing: 0.01em;
+  }
+  html[data-world='kalvera'] .eyebrow {
+    font-family: ui-monospace, 'DejaVu Sans Mono', 'Cascadia Mono', monospace;
+    letter-spacing: 0.18em;
+  }
+  html[data-world='kalvera'] .panel {
+    background: linear-gradient(180deg, rgb(19 26 42 / 0.9), rgb(8 11 19 / 0.94));
+    border: 1px solid rgb(62 230 224 / 0.14);
+    box-shadow:
+      0 1px 0 rgb(255 61 139 / 0.12) inset,
+      0 20px 50px -20px rgb(0 0 0 / 0.85);
+  }
+  html[data-world='kalvera'] .btn-primary {
+    color: #12040a;
+    box-shadow: 0 8px 28px -8px rgb(255 61 139 / 0.7);
+  }
+  html[data-world='kalvera'] .btn-ghost,
+  html[data-world='kalvera'] .chip {
+    background: rgb(62 230 224 / 0.06);
+    border-color: rgb(62 230 224 / 0.18);
+  }
+  html[data-world='kalvera'] .chip:hover {
+    border-color: rgb(255 61 139 / 0.55);
+  }
+  html[data-world='kalvera'] .field {
+    background: rgb(6 8 14 / 0.7);
+    border-color: rgb(62 230 224 / 0.2);
+  }
+  html[data-world='kalvera'] .field:focus {
+    box-shadow: 0 0 0 3px rgb(255 61 139 / 0.25);
+  }
+  html[data-world='kalvera'] .rule {
+    background: linear-gradient(90deg, transparent, rgb(255 61 139 / 0.5), rgb(62 230 224 / 0.4), transparent);
+  }
+  html[data-world='kalvera'] ::selection {
+    background: rgb(255 61 139 / 0.4);
+  }
+}

@@ -7,7 +7,7 @@ export function useSay(campaignId: string, seatNo: number) {
   async function send(body: FormData | { text?: string; option?: string }, quietly = false): Promise<boolean> {
     sending.value = true;
     try {
-      const r = await api.post<{ text: string; ignored?: 'noise' | 'echo' | 'crosstalk' }>(`/campaigns/${campaignId}/seats/${seatNo}/say`, body);
+      const r = await api.post<{ text: string; ignored?: 'noise' | 'echo' | 'crosstalk' | 'ended' | 'away' }>(`/campaigns/${campaignId}/seats/${seatNo}/say`, body);
       if (body instanceof FormData) {
         // An open microphone hears a lot that is not meant for the GM; dropping it is normal, not an error to bother the player with.
         if (!r.text || r.ignored) {

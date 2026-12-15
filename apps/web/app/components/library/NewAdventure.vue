@@ -3,7 +3,7 @@ import type { AdventureOptions, WorldMapView } from '@mythkeeper/engine';
 import { Dices, Feather, MapPin, X } from 'lucide-vue-next';
 
 /** "Nowa przygoda": the players pick a place on the great map (or let the GM pick), may add one sentence of their own idea, and the GM starts writing. */
-const props = defineProps<{ busy: boolean }>();
+const props = defineProps<{ busy: boolean; world?: string | null }>();
 const emit = defineEmits<{ started: [jobId: string] }>();
 
 const api = useApi();
@@ -33,10 +33,11 @@ async function show() {
   open.value = true;
   choice.value = 'surprise';
   idea.value = '';
-  if (options.value) return;
+  if (options.value && (!props.world || options.value.worldId === props.world)) return;
+  options.value = null;
   loading.value = true;
   try {
-    options.value = await api.get<AdventureOptions>('/adventures/options');
+    options.value = await api.get<AdventureOptions>(props.world ? `/adventures/options?world=${encodeURIComponent(props.world)}` : '/adventures/options');
   } catch (e) {
     toast.error((e as Error).message);
     open.value = false;

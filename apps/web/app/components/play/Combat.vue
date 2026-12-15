@@ -4,6 +4,7 @@ import { Footprints, HeartPulse, Sparkles, Swords } from 'lucide-vue-next';
 
 const props = defineProps<{ encounter: EncounterView; hero: HeroView; seats: SeatView[]; disabled?: boolean }>();
 const emit = defineEmits<{ act: [text: string] }>();
+const world = useWorld();
 
 const foes = computed(() => props.encounter.foes.filter((f) => !f.down && !f.gone));
 const target = ref<string | null>(null);
@@ -30,11 +31,11 @@ function attack(weapon: string) {
 }
 function cast() {
   if (!chosen.value) return;
-  emit('act', `Rzucam czar bojowy na ${chosen.value.name}`);
+  emit('act', `${world.value.terms.cast.me} ${world.value.terms.spell} bojowy na ${chosen.value.name}`);
 }
 function heal() {
   const who = healWho.value;
-  const how = (props.hero.healerUses ?? 0) > 0 ? 'mocą uzdrowiciela' : 'miksturą leczniczą';
+  const how = (props.hero.healerUses ?? 0) > 0 ? world.value.terms.healerInstr : world.value.terms.potionInstr;
   emit('act', who ? `Leczę ${who.name} ${how}` : `Leczę się ${how}`);
 }
 </script>
@@ -50,7 +51,7 @@ function heal() {
       </p>
     </div>
 
-    <p v-if="down" class="mt-3 rounded-2xl bg-blood/15 p-3 text-sm leading-snug">Leżysz bez sił. Możesz tylko szepnąć kilka słów. Ktoś musi cię podnieść miksturą albo opatrunkiem.</p>
+    <p v-if="down" class="mt-3 rounded-2xl bg-blood/15 p-3 text-sm leading-snug">Leżysz bez sił. Możesz tylko szepnąć kilka słów. Ktoś musi cię podnieść {{ world.terms.potionInstr }} albo opatrunkiem.</p>
 
     <template v-else>
       <div v-if="foes.length > 1" class="mt-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" role="radiogroup" aria-label="Cel">
@@ -77,7 +78,7 @@ function heal() {
           <Swords class="size-4 text-blood" /> <span class="truncate">{{ w.name }}</span> <span class="ml-auto text-xs text-parchment-mute">{{ w.damage }}</span>
         </button>
         <button v-if="hero.offensiveMagic" class="btn btn-ghost min-h-12 justify-start border-echo/40! px-3!" :disabled="disabled || acted || !chosen" @click="cast">
-          <Sparkles class="size-4 text-echo" /> Czar bojowy
+          <Sparkles class="size-4 text-echo" /> {{ capitalize(world.terms.spell) }} bojowy
         </button>
         <button v-if="canHeal" class="btn btn-ghost min-h-12 justify-start border-moss/40! px-3!" :disabled="disabled || acted" @click="heal">
           <HeartPulse class="size-4 text-moss" /> <span class="truncate">{{ healWho ? `Leczę: ${healWho.name}` : 'Leczę się' }}</span>

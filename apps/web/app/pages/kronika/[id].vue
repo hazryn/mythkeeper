@@ -14,6 +14,7 @@ const failed = ref<string | null>(null);
 onMounted(async () => {
   try {
     state.value = await api.get<CampaignState>(`/campaigns/${id}`);
+    enterWorld(state.value);
   } catch (e) {
     failed.value = (e as Error).message;
   }

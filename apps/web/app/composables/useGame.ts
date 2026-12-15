@@ -23,13 +23,17 @@ export function useGame(campaignId: string, role: Role, seatNo?: SeatNo) {
   });
   socket.on('state', (s) => {
     state.value = s;
+    enterWorld(s);
   });
 
   // The first state comes over HTTP so the page renders even before the socket is up.
   useApi()
     .get<CampaignState>(`/campaigns/${campaignId}`)
     .then((s) => {
-      if (!state.value) state.value = s;
+      if (!state.value) {
+        state.value = s;
+        enterWorld(s);
+      }
     })
     .catch((e: Error) => {
       error.value = e.message;

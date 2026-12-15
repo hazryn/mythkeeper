@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SeatNo, WikiIndex } from '@mythkeeper/engine';
+import type { NarrationSegmentEvent, SeatNo, TranscriptLine, WikiIndex } from '@mythkeeper/engine';
 import { BookOpen, Flame, Hand, Library, Map as MapIcon, MessageCircle, User, Users } from 'lucide-vue-next';
 
 const route = useRoute();
@@ -88,11 +88,35 @@ on('hero.levelup', (e) => {
   toast.success(`+${e.hpGain} do zdrowia i ${e.points} pkt do rozdania w zakładce Postać. Za: ${e.reason}.`, `Awans na poziom ${e.level}`);
   navigator.vibrate?.([60, 40, 60, 40, 120]);
 });
-on('chapter.started', (e) => toast.info(e.goal, e.title));
+on('chapter.started', (e) => toast.info(e.objective ?? e.title, e.objective ? e.title : undefined));
 on('day.changed', (e) => toast.info(e.feast ? `Dziś ${e.feast}.` : 'Mija czas.', e.label));
 on('error', (e) => toast.error(e.message));
 
-const recent = computed(() => (state.value?.transcript ?? []).filter((t) => t.speaker !== 'system').slice(-8));
+// Lines of the narration as the TV reads them: the state brings the transcript only once the turn is over, and a roll holds it back until the table has heard it.
+const waiting = new Map<string, NarrationSegmentEvent>();
+const live = ref<TranscriptLine[]>([]);
+on('narration.segment', (seg) => waiting.set(`${seg.turnId}:${seg.seq}`, seg));
+on('narration.shown', (e) => {
+  const shown = [...waiting.values()].filter((seg) => seg.turnId === e.turnId && seg.seq <= e.seq).sort((a, b) => a.seq - b.seq);
+  for (const seg of shown) {
+    waiting.delete(`${seg.turnId}:${seg.seq}`);
+    live.value = [...live.value, { id: -Date.now() - seg.seq, turnId: seg.turnId, seq: seg.seq, speaker: seg.speaker, speakerName: seg.speakerName, portrait: seg.portrait, text: seg.text, audioUrl: seg.audioUrl, createdAt: new Date().toISOString() }];
+  }
+});
+// Once the state carries a line, its live copy goes.
+watch(
+  () => state.value?.transcript,
+  (t) => {
+    if (!t || !live.value.length) return;
+    const stored = new Set(t.map((x) => `${x.turnId}:${x.seq}`));
+    live.value = live.value.filter((x) => !stored.has(`${x.turnId}:${x.seq}`));
+  },
+);
+const recent = computed(() => {
+  const stored = (state.value?.transcript ?? []).filter((t) => t.speaker !== 'system');
+  const have = new Set(stored.map((x) => `${x.turnId}:${x.seq}`));
+  return [...stored, ...live.value.filter((x) => !have.has(`${x.turnId}:${x.seq}`))].slice(-8);
+});
 const hpPct = computed(() => (hero.value ? (hero.value.sheet.hp / hero.value.sheet.hpMax) * 100 : 0));
 const otherWaiting = computed(() => !!state.value?.seats.some((s) => s.playerName && !s.hero));
 const busy = computed(() => !!state.value?.busy || thinking.value);
@@ -295,7 +319,7 @@ useHead({ title: () => (hero.value ? `${hero.value.name} · Mythkeeper` : 'Mythk
         </template>
         <template v-else-if="tab === 'map' && (state.map || state.worldMap)">
           <div v-if="state.map && state.worldMap" class="mb-3 grid grid-cols-2 gap-1 rounded-xl bg-ink-850 p-1" role="tablist" aria-label="Która mapa">
-            <button v-for="o in [{ id: 'world', label: 'Eryndor' }, { id: 'local', label: 'Okolica' }] as const" :key="o.id" type="button" role="tab" :aria-selected="mapScope === o.id" class="min-h-11 rounded-lg text-sm font-medium transition-colors" :class="mapScope === o.id ? 'bg-ink-700 text-ember' : 'text-parchment-mute'" @click="mapScope = o.id">{{ o.label }}</button>
+            <button v-for="o in [{ id: 'world', label: state.worldName }, { id: 'local', label: 'Okolica' }] as const" :key="o.id" type="button" role="tab" :aria-selected="mapScope === o.id" class="min-h-11 rounded-lg text-sm font-medium transition-colors" :class="mapScope === o.id ? 'bg-ink-700 text-ember' : 'text-parchment-mute'" @click="mapScope = o.id">{{ o.label }}</button>
           </div>
           <template v-if="state.worldMap && (mapScope === 'world' || !state.map)">
             <CommonWorldMap :map="state.worldMap" class="h-[calc(100dvh-15rem)] min-h-80" @select="worldPick = $event" />
@@ -323,16 +347,21 @@ useHead({ title: () => (hero.value ? `${hero.value.name} · Mythkeeper` : 'Mythk
           </section>
           </template>
         </template>
-        <PlayRelations v-else-if="tab === 'people'" :npcs="state.npcs" />
+        <PlayRelations v-else-if="tab === 'people'" :npcs="state.npcs" :seat="seatNo" />
       </main>
 
       <div class="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-lg bg-gradient-to-t from-ink-950 from-80% to-ink-950/0 pt-10">
         <div v-show="tab === 'act'" class="px-5">
-          <PlayCombat v-if="fighting" class="mb-3" :encounter="state.encounter!" :hero="hero!" :seats="state.seats" :disabled="say.sending.value" @act="say.sendText" />
+          <div v-if="seat?.away" class="panel mb-3 rounded-2xl p-4 text-center" role="status">
+            <p class="font-serif text-xl italic">Twój bohater odpoczywa poza opowieścią.</p>
+            <p class="mt-1 text-sm text-parchment-mute">Postać czeka nietknięta. Przywrócić ją można w ustawieniach na ekranie stołu.</p>
+          </div>
+          <PlayCombat v-else-if="fighting" class="mb-3" :encounter="state.encounter!" :hero="hero!" :seats="state.seats" :disabled="say.sending.value" @act="say.sendText" />
           <div v-else-if="suggestions.length && !busy" class="mb-3 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
             <button v-for="s in suggestions" :key="s" class="chip shrink-0 text-sm" :disabled="say.sending.value" @click="say.sendText(s)">{{ s }}</button>
           </div>
           <PlayTalkButton
+            v-if="!seat?.away"
             compact
             open-mic
             :quiet="tableSpeaking ? 'speaking' : thinking ? 'thinking' : null"

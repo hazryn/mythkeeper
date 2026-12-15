@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { FinaleView, SeatNo } from '@mythkeeper/engine';
-import { BookOpenText, Flag, Maximize, MoonStar, Repeat, Volume2, VolumeX } from 'lucide-vue-next';
+import { BookOpenText, Flag, Maximize, MoonStar, Repeat, Settings, Volume2, VolumeX } from 'lucide-vue-next';
 
 const route = useRoute();
 const id = route.params.id as string;
@@ -158,7 +158,7 @@ on('combat.ended', (e) => {
   if (e.how === 'victory') sound('sfx-victory', 600);
 });
 on('day.changed', (e) => showHerald({ key: `day-${e.label}`, eyebrow: 'Mija czas', title: e.label, lines: e.feast ? [e.feast] : [] }));
-on('chapter.started', (e) => showHerald({ key: `ch-${e.number}`, eyebrow: `Rozdział ${e.number}`, title: e.title.replace(/^[IVXLC]+\.\s*/, ''), lines: [e.goal] }));
+on('chapter.started', (e) => showHerald({ key: `ch-${e.number}`, eyebrow: `Rozdział ${e.number}`, title: e.title.replace(/^[IVXLC]+\.\s*/, ''), lines: e.objective ? [e.objective] : [] }));
 on('hero.levelup', (e) =>
   showHerald({
     key: `lv-${e.seatNo}-${e.level}`,
@@ -188,11 +188,13 @@ watch(
   { immediate: true },
 );
 
-// Once the GM speaks, the spotlight leaves the player who just spoke.
+// Once the GM speaks, the spotlight leaves the player who just spoke. The phones show each line when the TV starts reading it.
 watch(
   () => audio.current.value,
   (seg) => {
-    if (seg) activeSeat.value = null;
+    if (!seg) return;
+    activeSeat.value = null;
+    socket.emit('table.line', { turnId: seg.turnId, seq: seg.seq });
   },
 );
 
@@ -215,6 +217,8 @@ watch(
   },
   { immediate: true },
 );
+
+const settingsOpen = ref(false);
 
 async function endSession() {
   const ok = await confirm({
@@ -325,10 +329,12 @@ useHead({ title: () => (state.value ? `${state.value.title} · stół` : 'Stół
       <template v-if="state?.phase === 'playing'">
         <button class="btn btn-ghost size-12 px-0!" aria-label="Poprzednio w opowieści" title="Poprzednio w opowieści" :disabled="state.busy" @click="recap()"><BookOpenText class="size-5" /></button>
         <button class="btn btn-ghost size-12 px-0!" aria-label="Kończymy na dziś" title="Kończymy na dziś" :disabled="state.busy" @click="endSession"><MoonStar class="size-5" /></button>
+        <button class="btn btn-ghost size-12 px-0!" aria-label="Ustawienia stołu" title="Ustawienia stołu" @click="settingsOpen = true"><Settings class="size-5" /></button>
         <button v-if="state.lastChapter" class="btn btn-ghost size-12 px-0!" aria-label="Zakończ opowieść" :title="state.encounter ? 'Najpierw skończcie walkę' : 'Zakończ opowieść'" :disabled="state.busy || !!state.encounter" @click="closeStory"><Flag class="size-5" /></button>
       </template>
       <button class="btn btn-ghost size-12 px-0!" aria-label="Pełny ekran" @click="fullscreen"><Maximize class="size-5" /></button>
     </nav>
+    <TableSettings v-if="state" :open="settingsOpen" :state="state" @close="settingsOpen = false" />
     <div v-if="!connected && state" class="absolute left-3 top-3 z-40 rounded-full bg-blood/80 px-3 py-1 text-sm">Łączenie ze stołem…</div>
   </div>
 </template>

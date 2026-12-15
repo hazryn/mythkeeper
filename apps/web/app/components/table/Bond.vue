@@ -2,7 +2,7 @@
 import type { CampaignState } from '@mythkeeper/engine';
 
 const props = defineProps<{ state: CampaignState }>();
-const heroes = computed(() => props.state.seats.map((s) => s.hero).filter((h) => h !== null));
+const heroes = computed(() => props.state.seats.filter((s) => !s.away).map((s) => s.hero).filter((h) => h !== null));
 </script>
 
 <template>

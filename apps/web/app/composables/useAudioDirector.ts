@@ -4,6 +4,7 @@ interface Layer {
   el: HTMLAudioElement;
   gain: GainNode;
   src: string;
+  retired: boolean;
 }
 
 const FADE = 2.5;
@@ -64,13 +65,19 @@ export function useAudioDirector() {
     const gain = c.createGain();
     gain.gain.value = 0;
     c.createMediaElementSource(el).connect(gain).connect(master!);
+    const layer: Layer = { el, gain, src, retired: false };
+    // A TV browser may pause a looping track when another sound starts (a media session taking the audio focus): the music comes back on its own.
+    el.addEventListener('pause', () => {
+      if (!layer.retired) setTimeout(() => !layer.retired && el.paused && void el.play().catch(() => undefined), 300);
+    });
     void el.play().catch(() => undefined);
     gain.gain.linearRampToValueAtTime(level * duckFactor(level === MUSIC_LEVEL ? DUCK_MUSIC : DUCK_AMBIENCE), c.currentTime + FADE);
-    return { el, gain, src };
+    return layer;
   }
 
   function retire(layer: Layer | null) {
     if (!layer || !ctx) return;
+    layer.retired = true;
     layer.gain.gain.cancelScheduledValues(ctx.currentTime);
     layer.gain.gain.setValueAtTime(layer.gain.gain.value, ctx.currentTime);
     layer.gain.gain.linearRampToValueAtTime(0, ctx.currentTime + FADE);
@@ -112,15 +119,36 @@ export function useAudioDirector() {
     }
   }
 
-  function sfx(src: string, volume = 0.9) {
+  // Effects are decoded once and played as buffers inside the page's own audio graph: a new <audio> element per effect could take the audio focus from the music (a TV browser then pauses it) and every one of them stayed connected to the graph.
+  const buffers = new Map<string, Promise<AudioBuffer | null>>();
+  function buffer(src: string): Promise<AudioBuffer | null> {
+    let b = buffers.get(src);
+    if (!b) {
+      const c = ensureCtx();
+      b = fetch(src)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((data) => c.decodeAudioData(data))
+        .catch(() => {
+          buffers.delete(src);
+          return null;
+        });
+      buffers.set(src, b);
+    }
+    return b;
+  }
+
+  async function sfx(src: string, volume = 0.9) {
     if (!unlocked.value) return;
     const c = ensureCtx();
-    const el = new Audio(src);
-    el.crossOrigin = 'anonymous';
+    const b = await buffer(src);
+    if (!b) return;
+    const node = c.createBufferSource();
+    node.buffer = b;
     const g = c.createGain();
     g.gain.value = volume;
-    c.createMediaElementSource(el).connect(g).connect(master!);
-    void el.play().catch(() => undefined);
+    node.connect(g).connect(master!);
+    node.onended = () => node.disconnect();
+    node.start();
   }
 
   /** Delays narration until something (the dice animation) has finished. */
@@ -164,6 +192,8 @@ export function useAudioDirector() {
       queueLength.value = queue.length;
       current.value = seg;
       duck(true);
+      // The sound the line speaks of (the bell over the door) rings as the line starts, under the voice.
+      if (seg.sfx) void sfx(seg.sfx, 0.55);
       await playVoice(seg);
       // A short breath between lines keeps speakers apart.
       await new Promise((r) => setTimeout(r, 260));
