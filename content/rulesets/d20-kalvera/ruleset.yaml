@@ -1,0 +1,269 @@
+# d20 Kalvera: the d20 Mythkeeper rules re-dressed for the neon-noir world of Kalvera. Same engine (attributes, skills, checks, armour, strain pool, spell book), different fiction: programs and implants instead of the Art of Echo, Przegrzanie (neural heat) instead of Echo strain, kredyty instead of silver crowns, stims and medpaks instead of elixirs.
+id: d20-kalvera
+name: d20 Kalvera
+version: "0.1"
+
+# The words this ruleset's world uses for money, programs and medicine (see rulesetTermsSchema in packages/engine/src/ruleset.ts). Polish forms: currency after a number (genitive plural), currencyIn after "w" (locative plural).
+terms:
+  currency: kredytów
+  currencyIn: kredytach
+  currencyShort: kr
+  purse: Portfel
+  purseGen: portfela
+  purseIn: portfelu
+  prices: "nocleg w kapsule hotelowej 5–10 kr, miska makaronu M 2 kr, przejazd kolejką 1 kr, używany pistolet około 150 kr, miesiąc taniego abonamentu na wszczep 40 kr, łapówka dla Szarej Kurtki 20–50 kr, drobna przysługa 5–20 kr, poważna robota 200–800 kr"
+  magic: programy i wszczepy
+  magicTitle: Programy i wszczepy
+  strain: Przegrzanie
+  strainGen: Przegrzania
+  strainShort: Przegrzanie
+  strainShortGen: Przegrzania
+  strainPrice: "system się przegrzewa i bierze swoją cenę. Opisz ją: krew z nosa, migotanie w oku, drżąca ręka, chwilowa ślepota wszczepu albo ślad w Warstwie, po którym ktoś przyjdzie."
+  spell: program
+  spellGen: programu
+  spellPlural: programy
+  spellsGen: programów
+  cast: { me: Odpalam, you: Odpalasz, they: odpala }
+  school: pakiet
+  schoolGen: pakietu
+  schoolsGen: pakietów
+  tiers: { sztuczka: skrypt, czar: program, rytual: protokół }
+  tierPlural: { sztuczka: Skrypty, czar: Programy, rytual: Protokoły }
+  spellCheck: test Systemów
+  healing: "medpak, zastrzyk nanitów, stim, opatrywanie, podnoszenie rannego"
+  remedy: "lek na rany (medpak, opatrunek żelowy, zastrzyk nanitów)"
+  healingElixir: medpak
+  potion: medpak
+  potionTitle: Medpak
+  potionShort: medpak
+  potionsGen: medpaków
+  potionInstr: medpakiem
+  healerInstr: polową chirurgią
+  healerLabel: Polowa chirurgia
+  spellHint: "Odpalasz program, mówiąc, co robisz („otwieram ten zamek”). Wszystkie programy pakietów są w wiki: stuknij pakiet."
+  potionWords: "medpak|apteczk|stim|zastrzyk|nanit|opatrun\\p{L}* żel"
+  elixir: środek
+  elixirGen: środka
+  elixirPlural: środki
+  elixirsGen: środków
+  drinks: zażywa
+  drink: zażywa
+  used: Zużyty
+  book:
+    title: "Katalog pakietu {name}"
+    summary: "Programy pakietu {name}: {domain}"
+    intro: "Skrypty nie grzeją, programy grzeją trochę, protokoły mocno i trwają. Nowych programów bohater uczy się za punkty z poziomów: skrypt kosztuje {sztuczka}, program {czar}, protokół {rytual}."
+  elixirPage:
+    id: srodki
+    title: Stimy i leki
+    summary: "Medpaki, stimy i leki z apteki, z Bazaru Szwaczy i spod lady, ile kosztują i co robią."
+    aliases: ["stimy", "stim", "leki", "medpak", "medpaki", "apteczka"]
+    intro: "Pospolite środki sprzedaje każda apteka Vellum i każdy automat w Ulu, rzadkie trzeba znaleźć na Bazarze Szwaczy albo u kogoś, kto zna kogoś, legendarnych nie da się kupić."
+
+attributes:
+  - { key: str, name: Siła, short: SIŁ, description: "Walka wręcz, dźwiganie, wyważanie drzwi, zastraszanie." }
+  - { key: agi, name: Refleks, short: REF, description: "Strzelanie, uniki, skradanie, zręczne dłonie, obrona." }
+  - { key: end, name: Wytrzymałość, short: WYT, description: "Zdrowie, odporność na toksyny, ból, smog i zmęczenie." }
+  - { key: wit, name: Rozum, short: ROZ, description: "Wiedza, programy i wszczepy, medycyna, hakowanie." }
+  - { key: per, name: Czujność, short: CZU, description: "Spostrzegawczość, przenikliwość, orientacja na ulicy, intuicja." }
+  - { key: cha, name: Charyzma, short: CHA, description: "Perswazja, oszustwo, występy, przywództwo." }
+
+skills:
+  - { key: athletics, name: Atletyka, attribute: str, description: "Wspinaczka po rusztowaniach, pływanie w Mule, skoki między dachami, siłowanie się." }
+  - { key: intimidation, name: Zastraszanie, attribute: str, description: "Groźba, która działa." }
+  - { key: acrobatics, name: Akrobatyka, attribute: agi, description: "Równowaga, przewroty, wyswobadzanie się." }
+  - { key: stealth, name: Skradanie, attribute: agi, description: "Przejść niezauważonym obok ludzi i kamer." }
+  - { key: sleight, name: Zręczne dłonie, attribute: agi, description: "Zamki mechaniczne, kieszenie, podmiana czipu." }
+  - { key: lore, name: Wiedza o mieście, attribute: wit, description: "Historia Kalvery, korporacje, dzielnice, ludzie i plotki z góry." }
+  - { key: arcana, name: Systemy, attribute: wit, description: "Hakowanie, programy, wszczepy, drony i elektronika, odpalanie programów." }
+  - { key: medicine, name: Medycyna, attribute: wit, description: "Rany, toksyny, wszczepy w ciele, podnoszenie rannych." }
+  - { key: perception, name: Spostrzegawczość, attribute: per, description: "Zauważyć to, co ukryte." }
+  - { key: insight, name: Przenikliwość, attribute: per, description: "Wyczuć kłamstwo i intencje." }
+  - { key: survival, name: Ulica, attribute: per, description: "Orientacja w mieście, tropienie, skróty, przetrwanie w Mule." }
+  - { key: driving, name: Pilotaż, attribute: agi, description: "Motocykle, łodzie w Mule, drony i wszystko, co ma silnik." }
+  - { key: persuasion, name: Perswazja, attribute: cha, description: "Przekonać, przekupić, oczarować." }
+  - { key: deception, name: Oszustwo, attribute: cha, description: "Kłamstwo, fałszywa tożsamość, blef." }
+  - { key: performance, name: Występy, attribute: cha, description: "Muzyka, przemowa, odwrócenie uwagi." }
+
+difficulties:
+  - { dc: 5, name: Łatwy }
+  - { dc: 10, name: Średni }
+  - { dc: 15, name: Trudny }
+  - { dc: 20, name: Bardzo trudny }
+
+armor: { none: 0, light: 1, medium: 2, heavy: 3, shield: 1, mediumAgiCap: 2 }
+baseHp: 8
+hpPerEndurance: 2
+# The strain pool: Przegrzanie, 5 + Rozum.
+baseEcho: 5
+maxStartingAttribute: 3
+trainedBonus: 2
+
+# Program packages (the engine's "schools"). offensive: the package can hurt in a fight even with a program the hero improvises.
+schools:
+  - { id: wlam, name: Włam, domain: "Systemy, zamki, kamery, drony i cudze wszczepy.", offensive: true }
+  - { id: zaklocenie, name: Zakłócenie, domain: "Impulsy elektromagnetyczne, zagłuszanie, przeciążenia, wyładowania.", offensive: true }
+  - { id: maska, name: Maska, domain: "Fałszywe tożsamości, podrabiane głosy, holograficzne przebrania, odczyt biometrii." }
+  - { id: cialo, name: Ciało, domain: "Wszczepy bojowe: przyspieszone odruchy, ostrza w przedramieniu, podskórne płyty.", offensive: true }
+  - { id: lata, name: Łata, domain: "Nanity medyczne, stimy, polowa chirurgia, łatanie ciała i wszczepów." }
+  - { id: roj, name: Rój, domain: "Drony i małe roboty: zwiad, odwracanie uwagi, przenoszenie, drobne ataki." }
+
+archetypes:
+  - id: najemnik
+    minorSchools: [cialo]
+    spells: [przyspieszenie]
+    art: assets/archetype-najemnik.jpg
+    artPrompt: a hardened street mercenary in a scuffed armored jacket over a ballistic vest, heavy pistol in hand, a visible cheap combat implant in the forearm, standing guard in a rain-soaked neon alley at night, scar across the chin, determined eyes
+    name: Najemnik
+    description: "Ochroniarz, były żołnierz, mięśnie na wynajem. Staje między klientem a kulą i pilnuje, żeby kula przegrała."
+    attributes: { str: 2, end: 1 }
+    trained: [athletics, intimidation, perception]
+    hpBonus: 4
+    weapons: [{ id: pistolet, name: Ciężki pistolet, damage: k8, ranged: true }, { id: palka, name: Pałka elektryczna, damage: k6 }]
+    armor: medium
+    equipment: [Ciężki pistolet, Pałka elektryczna, Kamizelka balistyczna, Latarka taktyczna, Batony proteinowe na trzy dni]
+    coins: 60
+    abilities:
+      - { id: oslona, name: Osłona, text: "Raz na scenę przyjmujesz atak wymierzony w towarzysza." }
+  - id: nurek
+    art: assets/archetype-nurek.jpg
+    artPrompt: a young hacker with a shaved side of the head and a glowing neural port behind the ear, cable running to a battered deck strapped to the wrist, hunched on a fire escape in the rain, screens reflected in tired eyes, hoodie and patched jacket
+    name: Nurek
+    description: "Haker, który nurkuje w Warstwie. Otwiera drzwi, kamery i cudze wszczepy. Zawsze za jakąś cenę."
+    attributes: { wit: 2, per: 1 }
+    trained: [arcana, insight, perception]
+    weapons: [{ id: pistolet, name: Lekki pistolet, damage: k6, ranged: true }]
+    equipment: [Lekki pistolet, Płetwa (zestaw nurka na nadgarstku), Kabel z kolczykiem, Butla chłodząca]
+    coins: 40
+    schools: [wlam, zaklocenie]
+    spells: [wytrych, podsluch, spiecie]
+    abilities:
+      - { id: odczyt-sieci, name: Odczyt sieci, text: "Raz na scenę dowiadujesz się z Warstwy, kto i co ostatnio działo się w tym miejscu (kamery, logi, połączenia)." }
+  - id: szwacz
+    art: assets/archetype-szwacz.jpg
+    artPrompt: a back-alley implant surgeon in a stained apron over a long coat, magnifying lens implant over one eye, gloved hands holding a small surgical tool, cramped neon-lit clinic stall under a train viaduct, tired kind face
+    name: Szwacz
+    description: "Uliczny chirurg i mechanik ciał. Łata rany, wszczepy i ludzi, którym Vellum zatrzasnęło abonament."
+    attributes: { per: 2, end: 1 }
+    trained: [medicine, insight, persuasion]
+    hpBonus: 2
+    weapons: [{ id: skalpel, name: Skalpel, damage: k4, finesse: true }, { id: pistolet, name: Lekki pistolet, damage: k6, ranged: true }]
+    equipment: [Skalpel, Lekki pistolet, Torba szwacza, Opatrunki żelowe, Skaner wszczepów]
+    potions: 2
+    coins: 40
+    schools: [lata]
+    spells: [diagnoza, uspokojenie-wszczepu, nanitowy-szew]
+    abilities:
+      - { id: rece-uzdrowiciela, name: Polowa chirurgia, text: "3 razy na dzień łatasz kogoś za k6 + Czujność." }
+  - id: lowca-nagrod
+    minorSchools: [roj]
+    spells: [oko-w-gorze]
+    art: assets/archetype-lowca-nagrod.jpg
+    artPrompt: a weathered bounty hunter woman in a long rain coat and a wide-brimmed hat, a long-barrelled rifle over the shoulder, a small scout drone hovering by her head, standing on a rooftop overlooking a neon megacity in the rain, cold patient eyes
+    name: Łowca nagród
+    description: "Szuka ludzi, których szuka ktoś inny, i zwykle znajduje ich pierwszy."
+    attributes: { agi: 2, per: 1 }
+    trained: [survival, perception, driving]
+    hpBonus: 2
+    weapons: [{ id: karabin, name: Karabin, damage: k10, ranged: true }, { id: noz, name: Nóż, damage: k4, finesse: true }]
+    armor: light
+    equipment: [Karabin, Nóż, Kajdanki magnetyczne, Kurtka z kevlarową podszewką, Lista gończa Gardane]
+    coins: 50
+    abilities:
+      - { id: trop, name: Trop, text: "Masz przewagę na tropienie ludzi w mieście i na ustalenie, dokąd ktoś uciekł." }
+  - id: posrednik
+    art: assets/archetype-posrednik.jpg
+    artPrompt: a sharp-dressed street broker in a dark tailored suit with a loosened tie, holographic contact cards floating over one palm, sitting in a smoky neon bar booth, sly charming smile, rings on fingers
+    name: Pośrednik
+    description: "Zna wszystkich, wszyscy są mu coś winni. Załatwia roboty, ludzi i fałszywe twarze."
+    attributes: { cha: 2, wit: 1 }
+    trained: [persuasion, deception, insight]
+    weapons: [{ id: pistolet, name: Kieszonkowy pistolet, damage: k6, ranged: true }]
+    equipment: [Kieszonkowy pistolet, Dobry garnitur, Notes kontaktów, Ślepy czip z zapasem kredytów]
+    coins: 120
+    schools: [maska]
+    spells: [cudzy-glos, odczyt-tetna]
+    abilities:
+      - { id: jezyk, name: Znam gościa, text: "Raz na scenę zamieniasz porażkę w teście społecznym w sukces za cenę." }
+  - id: widmo
+    minorSchools: [maska]
+    spells: [rozmycie]
+    art: assets/archetype-widmo.jpg
+    artPrompt: a lithe infiltrator in a dark hooded jacket with a light-bending camouflage panel shimmering on the shoulder, two short knives, crouching on a wet ledge high above a neon street, half of the face hidden behind a mask, playful eyes
+    name: Widmo
+    description: "Złodziej, szpieg, infiltrator. Kamery go nie widzą, a ludzie go nie pamiętają."
+    attributes: { agi: 2, cha: 1 }
+    trained: [stealth, sleight, deception]
+    weapons: [{ id: noze, name: Noże, damage: k4, finesse: true }]
+    armor: light
+    equipment: [Dwa noże, Wytrychy elektroniczne, Kurtka z panelem maskującym, Linka z kotwiczką]
+    coins: 40
+    abilities:
+      - { id: cios-z-cienia, name: Cios z cienia, text: "+k6 obrażeń, gdy atakujesz z ukrycia albo z przewagą." }
+  - id: reporter
+    minorSchools: [wlam]
+    spells: [podsluch]
+    art: assets/archetype-reporter.jpg
+    artPrompt: an investigative street reporter in a worn rain jacket with a camera eye implant glowing faintly, a small recorder drone on the shoulder, standing in a crowded neon market at night, notebook in hand, curious skeptical face
+    name: Reporter
+    description: "Dziennikarz z pirackiego radia i kanałów Warstwy. Wie, gdzie szukać, i często wie za dużo."
+    attributes: { wit: 2, per: 1 }
+    trained: [lore, insight, perception]
+    weapons: [{ id: pistolet, name: Lekki pistolet, damage: k6, ranged: true }]
+    equipment: [Lekki pistolet, Oko-kamera, Rejestrator, Legitymacja prasowa Radia Arka, Termos kawy z alg]
+    coins: 40
+    abilities:
+      - { id: przypis, name: Źródło, text: "Raz na sesję Mistrz Gry musi zdradzić Ci prawdziwą informację o mieście związaną ze sceną." }
+  - id: technik
+    art: assets/archetype-technik.jpg
+    artPrompt: a grease-stained drone technician in a utility vest full of tools, goggles pushed up on the forehead, three small repaired drones hovering around, standing in a cluttered workshop on a rooftop at night with rain and neon below, cheerful tired grin
+    name: Technik
+    description: "Mechanik dronów, maszyn i wszystkiego, co bzyczy. Jego najlepsi przyjaciele mają śmigła."
+    attributes: { wit: 2, agi: 1 }
+    trained: [arcana, driving, sleight]
+    weapons: [{ id: klucz, name: Klucz udarowy, damage: k6 }, { id: gwozdziarka, name: Gwoździarka, damage: k6, ranged: true }]
+    equipment: [Klucz udarowy, Przerobiona gwoździarka, Kamizelka z narzędziami, Skrzynka części]
+    coins: 40
+    schools: [roj, zaklocenie]
+    spells: [oko-w-gorze, bzyk, impuls]
+    abilities:
+      - { id: zlota-raczka, name: Złota rączka, text: "Raz na scenę naprawiasz albo przerabiasz w kilka chwil urządzenie, które ktoś inny naprawiałby godzinę." }
+
+ancestries:
+  - id: kalveranin
+    name: Kalveranin
+    description: "Urodzony w Pierścieniu, najliczniejszy lud miasta: szybki, ironiczny i odporny na reklamy."
+    attributes: {}
+    anyAttribute: 1
+    extraTrained: 1
+    traits:
+      - { id: wszechstronnosc, name: Dziecko Środka, text: "Jedna dodatkowa wyszkolona umiejętność." }
+  - id: mulowiec
+    name: Mułowiec
+    description: "Z Mułu, z rodzin, które od pokoleń żyją na wodzie między dachami utopionego miasta."
+    attributes: { end: 1 }
+    traits:
+      - { id: filtr, name: Filtr w gardle, text: "Przewaga na pływanie, nurkowanie i testy przeciw toksynom, smogowi i chorobom. W Mule nikt cię nie zgubi, w Koronie wszyscy cię zauważą." }
+    look: "weathered pale skin with a faint green tint from an algae diet, salt-crusted hair, a cheap breathing filter implanted at the throat"
+  - id: koronny
+    name: Koronny
+    description: "Urodzony w arkologiach Korony, poprawiony genetycznie przed narodzinami. Ci przy stole spadli, uciekli albo zostali wydziedziczeni."
+    attributes: { cha: 1 }
+    traits:
+      - { id: pakiet-urodzinowy, name: Pakiet urodzinowy, text: "Przewaga na Wiedzę o mieście dotyczącą korporacji i na testy w Koronie. Na dole wszyscy wiedzą, skąd jesteś: trudniej kłamać, łatwiej zastraszyć." }
+    look: "unnaturally flawless symmetrical face, luminous even skin, precise posture of someone raised in a corporate arcology"
+  - id: seryjny
+    name: Seryjny
+    description: "Wyhodowany w serii do pracy na Tamie albo na farmach alg, wolny od Wyroku z 2079 roku. Ma twarz swojego rodzeństwa z serii."
+    attributes: { end: 1 }
+    hpBonus: 2
+    traits:
+      - { id: hodowla, name: Z hodowli, text: "+2 HP. Przewaga na testy wytrzymałości przy ciężkiej pracy, zimnie i braku snu. Gdzieś w mieście chodzi ktoś z twoją twarzą." }
+    look: "a plain, slightly too even face shared by a whole production series, a silver serial code etched along the jawline, closely shaved head"
+  - id: przebudowany
+    name: Przebudowany
+    description: "Więcej maszyny niż ciała, po wypadku na Tamie, w dokach albo w wojnie gangów. Ciało jest w większości w leasingu."
+    attributes: { str: 1 }
+    traits:
+      - { id: rama, name: Rama w leasingu, text: "Przewaga na testy siły i przeciw bólowi. Raz na sesję Mistrz Gry może przypomnieć ci o racie: póki nie zapłacisz albo nie znajdziesz szwacza, jedna kończyna działa z utrudnieniem." }
+    look: "heavily augmented person with matte carbon and steel prosthetic limbs and torso panels, patches of synthetic skin, visible seams"

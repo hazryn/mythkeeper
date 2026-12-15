@@ -1,0 +1,12 @@
+id: zapetlony
+name: Zapętlony
+description: "Ochroniarz, doker albo najemnik, któremu Vellum zatrzasnęło bojowy wszczep w środku ruchu i oprogramowanie utknęło w pętli. Powtarza bez końca jeden ruch: cios, obrót, trzy kroki, ładowanie pustej broni. Oczy ma puste, w oku Iris migotanie, a na ustach ostatnie zdanie sprzed blokady, na przykład „zaraz zapłacę”."
+tactics: "Nie goni i nie myśli: każdy, kto wejdzie w zasięg pętli, staje się celem powtarzanego ruchu, a pętla pełznie powoli dalej ulicą. Nie słyszy słów, nie ucieka i się nie poddaje, ale kto złapie jego rytm, przejdzie obok między ciosami. Zatrzymuje go reset wszczepu z bliska (Włam), chwilowo impuls EM albo Zakłócenie (dość, by go związać), spłata zaległej raty albo przegrzanie samej pętli po godzinie, gdy pada z krwią z nosa. To człowiek, nie potwór: Gardane go zastrzeli, bohaterowie nie muszą."
+threat: 2
+hp: 18
+defense: 12
+attack: 5
+damage: k8
+attackName: zapętlony cios
+portrait: assets/enemy-zapetlony.jpg
+portraitPrompt: a big worn-out dock worker with a scratched cheap combat prosthetic arm frozen mid-punch, blank glassy eyes with a glitching flicker in one implant eye, blood trickling from the nose, repeating the same motion against a dented elevator door in a dim wet corridor, motion blur ghosting of the repeated punch, teal shadows and magenta neon, gritty neo-noir cyberpunk graphic novel, ink and gouache, no text, no logos

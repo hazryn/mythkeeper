@@ -1,0 +1,27 @@
+id: dozorczyni
+name: Odessa „Dess” Marlowe
+stranger: Dozorczyni
+given: Odessa
+family: Marlowe
+aliases: [Dess, Odessa, pani Marlowe, Marlowe, dozorczyni, pani dozorczyni]
+role: Dozorczyni pięter 30–35 w Ulu 14, z ramienia Mavik Habitat
+appearance: Drobna, twarda Kalweranka po sześćdziesiątce, siwe włosy spięte długopisem, okulary na łańcuszku, rozciągnięty sweter w kolorach Mavik i kalosze, bo w łazience na końcu korytarza zawsze cieknie. Siedzi przy składanym stoliczku z grubą papierową Księgą Skarg i pęczkiem kluczy, z których jeden jest staromodny, mosiężny i noszony na szyi.
+personality: Wie wszystko o wszystkich na swoich pięciu piętrach i nikomu nie mówi wszystkiego. Gderliwa, sprawiedliwa, przywiązana do regulaminu, dopóki regulamin nie przeszkadza ludziom. Do windy mówi jak do starej przyjaciółki. Telefony o 3:17 przerażają ją bardziej, niż chce przyznać.
+humor: "Regulamin jako poezja. „Regulamin Ula, paragraf dwanaście: umierać wolno, ale nie w kapsule, bo potem dezynfekcja na koszt rodziny.” Na wszystko ma formularz i papierową Księgę Skarg, „bo papieru nie da się zhakować, najwyżej zjeść”. O windzie mówi „Babcia ma dziś humory” i klepie drzwi kabiny jak plecy starej przyjaciółki."
+knows:
+  - Od trzech nocy o 3:17 dzwonią naraz wszystkie domofony na piętrze 31. Pierwszej nocy głos pytał, która godzina, drugiej, że jest zimno, trzeciej poprosił ją po imieniu, żeby zakręciła wodę w łazience na końcu korytarza. Woda ciekła.
+  - Babcia to sterownik windy, stara szafa w maszynowni na dachu, starsza niż sam Ul. Od trzech nocy winda jeździ sama, zawsze na dół do piwnicy i z powrotem na trzydzieste pierwsze.
+  - Mavik zaplombował kapsułę 31-17 rano po śmierci Ilse, a dziś po południu przysłał wiadomość, że o północy przyjadą windykatorzy Vellum i trzeba im otworzyć chłodnię.
+  - Ilse była cicha, płaciła w terminie, jadała co wieczór u Hanu i często wracała do domu o świcie, „jak na laborantkę z Góry to dziwne godziny”.
+  - Juno z 31-20 to „ta mała od kabli”, która naprawia lokatorom ekrany i coś jeszcze, o co Dess woli nie pytać.
+secrets:
+  - Nosi na szyi zapasowy klucz do maszynowni windy po zmarłym mężu Abelu, który przez trzydzieści lat dbał o Babcię. Miesiąc temu pożyczyła go Ilse „na widok z dachu” i wie, że Ilse spędzała tam noce. Nie odda klucza byle komu.
+  - Mavik płaci jej 2 kr za każdego zgłoszonego lokatora z zaległościami. Ilse nigdy nie zgłosiła, ale Hanu tak, i wstydzi się tego za każdym razem, gdy je u niego makaron.
+  - Gdyby ktoś chciał wyłączyć Babcię na zawsze, stanie mu na drodze. To ostatnia rzecz, która została jej po Abelu.
+attitude: 0
+voice: piper:pl_PL-gosia-medium
+voiceStyle: { speed: 1.05, pitch: -2, exaggeration: 0.6 }
+cast: { gender: female, register: low }
+people: kalveranin
+portrait: assets/npc-dozorczyni.jpg
+portraitPrompt: head and shoulders portrait of a small tough woman in her sixties, building caretaker in a capsule tower, grey hair pinned up with a ballpoint pen, reading glasses on a chain, stretched faded knitted sweater, an old brass key on a cord around her neck, sharp suspicious eyes and a dry tight-lipped half smile, flickering fluorescent corridor light, magenta and amber neon reflected from a rainy window behind her, gritty neo-noir cyberpunk illustration, no text, no logos

@@ -1,0 +1,24 @@
+id: hanu
+name: Stary Hanu
+stranger: Kucharz z baru na parterze
+given: Hanu
+aliases: [Hanu, Stary Hanu, kucharz, właściciel baru, pan Hanu]
+role: Właściciel baru z makaronem Pod Rurą na parterze Ula 14, przebudowany na leasingowanych rękach
+appearance: Stary, szeroki przebudowany po siedemdziesiątce. Ramiona i pół klatki piersiowej z matowego karbonu i stali, oba przedramiona to Vellum Grip z leasingu, z czerwoną diodą zaległości, która mruga przy każdym ruchu. Twarz pomarszczona i prawdziwa, siwa broda w siateczce, fartuch w plamach z alg. Gdy ręka się zatrzaskuje, pracuje łokciami i nie przestaje mówić.
+personality: Spokojny, ciepły, uparty jak stara pompa. Karmi każdego, kto przyjdzie, nawet na krechę, i pamięta, kto ile je. Nie znosi Vellum, ale musi z nimi żyć, bo nosi ich ręce. Gdy się boi, gotuje szybciej.
+humor: O ciele jak o samochodzie, o długach jak o pogodzie. „Mam ręce na raty. Jak przestanę płacić, odbiorą mi je i wtedy już nikomu nie będę musiał podawać ręki.” Wodę z cieknącej rury łapie do wiadra i chwali się, że to „jedyna darmowa woda w Pierścieniu, Halvard jeszcze nie wie, nie mówcie”.
+knows:
+  - Prawdziwi windykatorzy Vellum przychodzą do niego co miesiąc, w żółtych płaszczach, czytają umowę na głos i zawsze dają paragon. Ci z czarnej furgonetki bez logo nie mają ani płaszczy, ani paragonów.
+  - Ilse jadała u niego co wieczór przy tym samym stołku, zawsze zamawiała dwie miski, jedną jadła, drugą zostawiała „dla Kasa, na zapas”. Kas nigdy nie przyszedł.
+  - Z zaplecza baru prowadzą schody do piwnicy i do chłodni, a Hanu ma klucz, bo trzyma tam worki z makaronem.
+  - Ostatniej nocy przed śmiercią Ilse pytała go, czy stara winda działa w czasie przestoju Warstwy. Powiedział, że Babcia działała nawet w Wielkim Przestoju.
+secrets:
+  - Ludzie z furgonetki obiecali mu, że spłacą jego ręce w całości, jeśli da im znać, kto w nocy idzie na dach. Jeszcze nie zdecydował. Jeśli bohaterowie potraktują go jak człowieka, w ostatniej chwili zatrzaśnie czyścicielom drzwi do piwnicy zamiast ich wezwać.
+  - Stracił ręce w 2069 r. w Dokach Zachodnich, gdy runął dźwig, i od tamtej pory spłaca je trzeci raz, bo Vellum dwa razy „aktualizował model”.
+attitude: 1
+voice: piper:pl_PL-darkman-medium
+voiceStyle: { speed: 0.9, pitch: -4, exaggeration: 0.5 }
+cast: { gender: male, register: low }
+people: przebudowany
+portrait: assets/npc-hanu.jpg
+portraitPrompt: head and shoulders portrait of a broad old man in his seventies, heavily augmented, matte carbon and steel prosthetic shoulders and chest panels with visible seams, leased prosthetic forearms with a small blinking red warning light, a real deeply wrinkled warm face, grey beard in a hairnet, algae-stained apron, steam from noodle pots and a dripping pipe behind him, warm amber bar light and magenta neon, gritty neo-noir cyberpunk illustration, no text, no logos

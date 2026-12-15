@@ -1,0 +1,12 @@
+id: zarowka
+name: Żarówka
+description: "Dzieciak z gangu Żarówek, szesnaście, może dziewiętnaście lat, w przemoczonej bluzie z kapturem, z podskórnymi diodami, które świecą na przedramionach i szyi w kolorze dnia. Głośny, szybki, lojalny wobec swoich. Pachnie lakierem do graffiti i tanim napojem energetycznym. Na powitanie mówi „świecisz czy płacisz?”."
+tactics: "Atakuje w grupie, z zaskoczenia, z dachu albo z bocznej uliczki, i zaraz ucieka po schodach przeciwpożarowych. Gdy ktoś z jego paczki padnie albo zgasną mu diody, rozbiega się na wszystkie strony. Poddaje się, gdy zostaje sam i ranny. Da się go przekupić „składką” (10–20 kr), zastraszyć Gardane albo przekonać szacunkiem i imieniem Jaskrawej Pii; nigdy nie wydaje swoich."
+threat: 1
+hp: 7
+defense: 13
+attack: 3
+damage: k6
+attackName: nóż sprężynowy
+portrait: assets/enemy-zarowka.jpg
+portraitPrompt: a wiry teenage gang kid in a soaked hoodie crouching on a wet rooftop ledge at night, glowing subdermal LED tattoo lines on forearms and neck in hot magenta, flick knife in hand, cocky grin, neon city haze below, gritty neo-noir cyberpunk graphic novel, ink and gouache, no text, no logos

@@ -1,0 +1,12 @@
+id: dron-ochrony
+name: Dron ochrony
+description: "Czterowirnikowy dron wielkości walizki, w matowym szarym lakierze, z kamerą, głośnikiem, czytnikiem Wskaźnika, czerwoną lampką pod brzuchem i krótkim karabinkiem albo paralizatorem na lince. Bzyczy, zmienia ton, gdy skręca ku tobie, i mówi uprzejmym głosem: „Prosimy pozostać w miejscu. Ta rozmowa jest nagrywana dla Twojego bezpieczeństwa”."
+tactics: "Trzyma się z dystansu, krąży nad głową i strzela krótkimi seriami, nagrywając wszystko. Nie wlatuje pod estakady ani do wnętrz bez rozkazu, w ulewie i smogu traci cel. Gdy straci połowę wytrzymałości, wraca do stacji dokującej. Nie da się go przekupić ani zastraszyć, ale puszka EM albo program Zakłócenia go strąca, Włam przejmuje, a fałszywa tożsamość z dobrym Wskaźnikiem (Maska) sprawia, że przeprasza i odlatuje."
+threat: 1
+hp: 6
+defense: 15
+attack: 4
+damage: k6
+attackName: seria z karabinka
+portrait: assets/enemy-dron-ochrony.jpg
+portraitPrompt: a scratched matte grey quadcopter security drone the size of a suitcase hovering in heavy rain between dark apartment towers, small carbine and camera under its belly, single red warning light, magenta and amber neon reflected on its wet shell, gritty neo-noir cyberpunk graphic novel, ink and gouache, no text, no logos

@@ -1,0 +1,12 @@
+id: pies-stroz
+name: Pies stróż Gardane
+description: "Czworonożny robot Gardane wielkości dużego psa, bez głowy: z przodu czujnik w kształcie łzy i szczęki jak prasa hydrauliczna. Nie szczeka, tylko stuka łapami po blasze i cicho piszczy, gdy namierzy cel. Pamięta zapach i chód każdego, kogo kiedyś trzymał."
+tactics: "Nie zabija: dopada, chwyta za kończynę i trzyma, aż przyjedzie patrol; kto się szarpie, dostaje mocniej. Atakuje z boku, gdy ofiara patrzy na drona. Nie ucieka ani się nie poddaje, ale bez połowy łap czołga się już tylko do stacji, a odwołany przez przewodnika natychmiast puszcza. Puszka EM albo Zakłócenie kładzie go na boku, Włam z bliska przejmuje, woda w kanale go topi; słaby punkt ma pod brzuchem, przy złączach łap."
+threat: 2
+hp: 16
+defense: 14
+attack: 5
+damage: k8
+attackName: stalowe szczęki
+portrait: assets/enemy-pies-stroz.jpg
+portraitPrompt: a headless four-legged police robot guard dog with a teardrop-shaped sensor head and heavy hydraulic jaws, scratched grey armour plates, crouching on wet steel grating in a rainy industrial alley at night, steam and red warning light, magenta and amber neon reflections, gritty neo-noir cyberpunk graphic novel, ink and gouache, no text, no logos

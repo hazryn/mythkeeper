@@ -1,0 +1,12 @@
+id: windykator
+name: Windykator Vellum
+description: "Pracownik zespołu odzysku Vellum Somatics w białym płaszczu przeciwdeszczowym z błękitną lamówką, który przestał być biały w pierwszej godzinie zmiany. Ma walizkę z chłodnią, klucz serwisowy, który jednym dotknięciem zatrzaskuje każdy licencjonowany wszczep, i głos z infolinii: „Rozumiemy, że to trudny moment. Czy mogę prosić o odsłonięcie lewego przedramienia?”."
+tactics: "Przychodzi po dwoje albo troje i zaczyna od rozmowy. W walce celuje kluczem w wszczepy: trafiony bohater z licencjonowanym wszczepem Vellum ma go zatrzaśniętego do końca sceny (na rozpięte szwy i blachę klucz nie działa). Zawsze liczy koszt: wycofuje się „do ponownej analizy”, gdy pojawią się świadkowie z kamerami, gdy ktoś z zespołu padnie albo gdy odzysk przestaje się opłacać. Przyjmuje wpłatę na miejscu, zgadza się na plan spłaty z odsetkami i da się przekonać, że to nie ten numer seryjny."
+threat: 2
+hp: 14
+defense: 13
+attack: 4
+damage: k8
+attackName: klucz serwisowy
+portrait: assets/enemy-windykator.jpg
+portraitPrompt: a weary corporate implant repossession agent in a stained white hooded raincoat with pale blue trim, holding a short metal service rod with a glowing tip and a small refrigerated case, polite empty smile, standing in a dim wet tenement corridor lit by a flickering magenta sign, gritty neo-noir cyberpunk graphic novel, ink and gouache, no text, no logos

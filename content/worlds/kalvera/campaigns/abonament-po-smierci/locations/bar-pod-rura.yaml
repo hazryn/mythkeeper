@@ -1,0 +1,15 @@
+id: bar-pod-rura
+name: Bar Pod Rurą
+description: Wąski bar z makaronem na parterze Ula 14, sześć stołków przy ladzie i dwa stoliki pod oknem. Z sufitu biegnie pęknięta rura, z której kapie do metalowego wiadra, i stąd nazwa. Kotły z makaronem M parują, neon w kształcie miski brzęczy, na ekranie nad ladą bez dźwięku lecą wyścigi łodzi z Mułu. Za oknem deszcz i kolejka ludzi, którzy już teraz ustawiają się pod kliniką Vellum naprzeciwko na jutrzejszą Wyprzedaż. Za ladą drzwi na zaplecze, a stamtąd schody do piwnicy.
+mood: ciepło, para, zapach alg i bulionu, jedyne miejsce w Ulu, gdzie nikt nikogo nie liczy
+timeOfDay: noc
+weather: ulewa na ulicy
+image: assets/loc-bar-pod-rura.jpg
+imagePrompt: narrow noodle bar at street level of a capsule tower at night, six stools at a steamy counter, big pots of green algae noodles steaming, a cracked pipe in the ceiling dripping water into a metal bucket, a buzzing neon sign shaped like a bowl, a small silent screen above the counter showing boat races, through the rain-streaked front window a queue of blurred figures under umbrellas in front of a glowing clinic across the street, warm amber light inside and magenta neon outside, no people in the foreground
+ambience: bar-night
+music: bar
+exits: [korytarz-31, klatka-schodowa, chlodnia]
+features: [cieknąca rura i wiadro, kotły z makaronem M, stołek, przy którym jadała Ilse, okno na kolejkę do kliniki, zaplecze ze schodami do piwnicy]
+threats: []
+safe: true
+pin: { x: 42, y: 82 }

@@ -1,0 +1,12 @@
+id: wyznawca-fali
+name: Wyznawca Fali
+description: "Gorliwy wierny Kościoła Cichej Fali, z kamieniem na sznurku na szyi i dłońmi pomarszczonymi od wody. W kieszeni ma utopiony telefon, który nosi jak relikwię. Śpiewa nisko i wielogłosowo, a obcych wita słowami „morze pamięta twój rachunek”. Większość wiernych to spokojni ludzie z kuchni Fali; ten akurat uważa, że morzu trzeba trochę pomóc."
+tactics: "Atakuje kotwiczką na lince, ściąga ludzi do wody i chce ich „przyjąć”, czyli przytrzymać pod powierzchnią. Nie ucieka przed wodą i nie boi się utonięcia. Poddaje się, gdy przerwie się jego śpiew (gdy padnie przewodnik modlitwy albo ktoś ich zagłuszy), a da się go uspokoić szacunkiem dla utopionych, wrzuceniem własnego telefonu do kanału albo słowami Matki Ondine; nikt z Fali nie podniesie ręki na kogoś, kogo Matka wzięła w opiekę."
+threat: 1
+hp: 9
+defense: 11
+attack: 3
+damage: k6
+attackName: kotwiczka na lince
+portrait: assets/enemy-wyznawca-fali.jpg
+portraitPrompt: a gaunt zealot of a drowned-sea church standing waist-deep in a flooded street at night, a stone pendant on a cord around the neck, soaked grey robe over a raincoat, swinging a small grappling anchor on a rope, candle lanterns floating on the water, half-sunken cathedral arches behind, teal shadows and amber candlelight, gritty neo-noir cyberpunk graphic novel, ink and gouache, no text, no logos

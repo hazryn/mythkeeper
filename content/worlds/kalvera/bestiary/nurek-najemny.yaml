@@ -1,0 +1,12 @@
+id: nurek-najemny
+name: Najemny nurek
+description: "Wynajęty włamywacz Warstwy, chudy i blady od życia w kapsule, z płetwą na przedramieniu, butlą chłodzącą na karku i plastrem na nosie po ostatnim zejściu. Siedzi gdzieś z boku, w cieniu albo na dachu, z oczami latającymi pod powiekami, i atakuje przez sieć: przejmuje drony, gasi światła, pali cudze wszczepy."
+tactics: "Trzyma się z dala od walki i działa przez Warstwę: przejmuje drony, zatrzaskuje drzwi, oślepia oko Iris, puszcza impuls w cudze wszczepy. Gdy bohaterowie go namierzą i podejdą fizycznie, panikuje: poddaje się od razu i oferuje sprzedaż nazwiska zleceniodawcy. Ucieka, gdy zaczyna lecieć mu krew z nosa (przegrzany) albo gdy zostanie sam. Da się go przekupić lepszą stawką, bo pracuje dla kredytów, nie dla sprawy."
+threat: 2
+hp: 12
+defense: 13
+attack: 5
+damage: 2k4
+attackName: impuls neuronowy
+portrait: assets/enemy-nurek-najemny.jpg
+portraitPrompt: a pale skinny mercenary hacker crouched in the shadow of a rooftop water tank in the rain, eyes rolled up and flickering under half-closed lids, a battered hacking rig strapped to the forearm with a cable to a jack behind the ear, cooling pack on the neck, bandage across the nose, faint teal data glow on the face, magenta neon city behind, gritty neo-noir cyberpunk graphic novel, ink and gouache, no text, no logos

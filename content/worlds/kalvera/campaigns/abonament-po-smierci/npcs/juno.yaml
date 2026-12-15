@@ -1,0 +1,26 @@
+id: juno
+name: Juno Abara
+stranger: Dziewczyna z kapsuły 31-20
+given: Juno
+family: Abara
+aliases: [Juno, nurka, dziewczyna z 31-20, ta mała od kabli, Meduza]
+role: Dziewiętnastoletnia nurka z kapsuły 31-20, sąsiadka Ilse
+appearance: Chuda Kalweranka, dziewiętnaście lat, pół głowy wygolone, druga połowa farbowana na turkusowo. Tani port Orrery za uchem przyklejony taśmą, rękawiczki bez palców, za duża kurtka z naszywką meduzy, sińce pod oczami od nurkowania. Na palcach drobne oparzenia od lutownicy, w kieszeni rolka naklejek z meduzą, którymi podpisuje każdą swoją robotę.
+personality: Ciekawska, szybka, gada za dużo, gdy się boi, a od trzech nocy boi się cały czas. Udaje cyniczną, ale jest uczciwa i nie umie zostawić zagadki. Marzy o Lustrze i o tym, żeby choć raz coś w tym mieście zależało od niej.
+humor: Żarty ze Wskaźnika i z siebie. „Mam Wskaźnik 312. Niżej są już tylko szczury i Hanu, a szczury przynajmniej nie mają rat.” O nurkowaniu mówi „ja się nie włamuję, ja bardzo szybko i bardzo dużo razy pukam”. Głos z domofonu nazywa „najgorszym budzikiem w Pierścieniu”.
+knows:
+  - "Ma nagrania wszystkich trzech telefonów o 3:17. Pierwszy: „Kas? Która godzina?”. Drugi: „Zimno mi. Ktoś wyłączył mi serce.”. Trzeci: „Kas, nie pozwól im mnie sprzedać.”"
+  - Domofony piętra 31 i winda gadają po starej miedzianej magistrali sprzed Przypływu, „miedź z czasów, kiedy morze było daleko”. Magistrala nie jest w Warstwie, dlatego jest cicha i dlatego jest dziwna.
+  - Kabel z kapsuły Ilse idzie szybem instalacji w górę, aż na dach.
+  - Umie obejść plombę Mavik, przeczytać dziennik wszczepu i podpiąć stary sprzęt do Warstwy, jeśli ktoś da jej czas i osłoni plecy.
+secrets:
+  - Miesiąc temu za 60 kr podpięła kapsułę Ilse do starej magistrali i nie pytała po co. Teraz myśli, że to przez nią Ilse nie żyje.
+  - "Zajrzała do zaszyfrowanego folderu Ilse i zobaczyła jedno słowo: KONTYNUACJA. Przestraszyła się i nikomu nie powiedziała."
+  - "Od roku wysyła Lustru drobne przecieki. Raz odpisał jej sam Wren, dwa słowa: „Lustro widzi”. Ma kanał, przez który mogłaby wysłać coś dużego, ale wtedy jej Wskaźnik i tożsamość spłoną, a ona będzie musiała zejść do Mułu."
+attitude: 1
+voice: piper:pl_PL-gosia-medium
+voiceStyle: { speed: 1.15, pitch: 3, exaggeration: 0.7 }
+cast: { gender: female, register: high }
+people: kalveranin
+portrait: assets/npc-juno.jpg
+portraitPrompt: head and shoulders portrait of a skinny nineteen-year-old hacker girl, half of her head shaved, the other half dyed turquoise, a cheap neural port behind her ear held with tape, fingerless gloves, oversized jacket with a jellyfish patch, dark circles under curious nervous eyes, soldering burns on her fingers, cramped sleeping capsule full of cables and glowing screens behind her, teal and magenta light, gritty neo-noir cyberpunk illustration, no text, no logos

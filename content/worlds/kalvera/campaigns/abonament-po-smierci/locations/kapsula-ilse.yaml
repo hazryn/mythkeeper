@@ -1,0 +1,15 @@
+id: kapsula-ilse
+name: Kapsuła 31-17
+description: Kapsuła Ilse Vargi, dwa metry na dwa i pół, zaplombowana przez Mavik pomarańczową plombą z okiem kamery i mikrodronem w obudowie. W środku koja z porządnie złożonym kocem, ekran na ścianie, półka z papierowym notesem, kubek z logo Vellum, dwie puste miseczki z baru Pod Rurą i zdjęcie dwojga dzieci siedzących na dachu łodzi w Mule. Nad koją w ścianie wywiercono dziurę, z której wychodzi kabel oklejony naklejką w kształcie meduzy i znika w szybie instalacji. Mavik wyłączył ogrzewanie dzień po śmierci, więc na ekranie osiada para z oddechu.
+mood: zimno, porządek osoby, która wiedziała, że ktoś tu przyjdzie po niej
+timeOfDay: noc
+weather: zimno w środku, deszcz bębni w kratkę wentylacji
+image: assets/loc-kapsula-ilse.jpg
+imagePrompt: interior of a tiny cold sleeping capsule flat in a capsule tower at night, a neatly made narrow bunk, a dark wall screen fogged with condensation, a small shelf with a paper notebook, a mug and two empty noodle bowls, an old faded photograph of two children sitting on the roof of a boat in a flooded city, a hole drilled in the wall above the bunk with a single cable marked by a small jellyfish sticker disappearing into a service shaft, an orange repossession seal on the inside of the oval door, cold teal light with a faint amber glow, no people
+ambience: capsule-hum
+music: noir
+exits: [korytarz-31]
+features: [plomba Mavik z kamerą, papierowy notes Ilse, karta pracownicza Vellum z Laboratorium K, zdjęcie z Mułu, kabel z naklejką meduzy, dwie miseczki z Pod Rurą]
+threats: [dron-ochrony]
+safe: false
+pin: { x: 27, y: 37 }

@@ -1,0 +1,12 @@
+id: przemytnik
+name: Przemytnik z Mułu
+description: "Twardy przewoźnik z kanałów Mułu w przeciwdeszczowej kurtce z łatami z innych kurtek, z bosakiem w ręku i śrutówką pod ławką łodzi. W gardle cicho syczy tani filtr. Pachnie paliwem, solą i cudzym towarem. Zna prawo burty i wszystkie skróty przez zalane piwnice."
+tactics: "Walczy z łodzi albo z pomostu, ściąga przeciwnika bosakiem do wody i liczy, że ten nie umie pływać. Gdy padnie połowa załogi albo gdy łódź zacznie nabierać wody, odbija i znika w kanałach; ranny poddaje się i od razu targuje. Woli handel niż walkę: da się go przekupić, zainteresować udziałem w przewozie albo zastraszyć Gardane. Każdego, kto jest w jego łodzi, broni do końca (prawo burty)."
+threat: 1
+hp: 10
+defense: 12
+attack: 4
+damage: k6
+attackName: bosak
+portrait: assets/enemy-przemytnik.jpg
+portraitPrompt: a weathered canal smuggler standing in a narrow flat-bottomed boat between half-drowned buildings, patched rain jacket, salt-crusted hair, a cheap breathing filter implant at the throat, boat hook in hand and a sawn-off shotgun under the bench, fog and lantern light on black water, magenta neon far above, gritty neo-noir cyberpunk graphic novel, ink and gouache, no text, no logos

@@ -1,0 +1,15 @@
+id: korytarz-31
+name: Korytarz piętra 31
+description: Długi, wąski korytarz trzydziestego pierwszego piętra Ula 14. Po obu stronach owalne drzwi kapsuł od 31-01 do 31-40, nad każdymi dioda abonamentu, zielona albo czerwona. Świetlówka przy windzie mruga w rytmie, którego nie da się przewidzieć. Przy windzie wisi stary domofon z mosiężną kratką i kartką „NIE ODBIERAĆ O 3:17”, w połowie korytarza stoi składany stoliczek dozorczyni z papierową Księgą Skarg. Na końcu okno, za którym leje, a na ścianie sąsiedniego Ula reklama Vellum obiecuje na jutro połowę raty za nowe serce. Pachnie makaronem M, mokrymi kurtkami i środkiem do dezynfekcji.
+mood: ciasno, duszno, sąsiedzki gwar zza cienkich drzwi, a pod nim cisza, która czeka na 3:17
+timeOfDay: noc
+weather: ulewa za oknem
+image: assets/loc-korytarz-31.jpg
+imagePrompt: long narrow corridor inside a capsule housing tower at night, rows of oval capsule doors on both sides each with a small green or red status light, one door sealed with a bright orange repossession seal, a flickering fluorescent tube by an old elevator door, an antique brass intercom grille on the wall next to the elevator, a small folding table with a thick paper ledger, at the far end a rain-streaked window with a giant blurred magenta neon advertisement glowing on the neighbouring tower, wet floor reflections, claustrophobic, no people
+ambience: capsule-hum
+music: noir
+exits: [kapsula-ilse, klatka-schodowa, bar-pod-rura]
+features: [domofon przy windzie, zaplombowane drzwi 31-17, winda, która jeździ sama, kapsuła 31-20 Juno, stoliczek z Księgą Skarg, okno z reklamą Vellum, łazienka na końcu korytarza, w której cieknie woda]
+threats: [czysciciel, nurek-najemny]
+safe: false
+pin: { x: 45, y: 35 }

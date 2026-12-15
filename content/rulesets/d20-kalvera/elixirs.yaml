@@ -1,0 +1,72 @@
+# Środki Kalvery: medpaki, stimy i leki; z tej listy silnik buduje stronę wiki „Stimy i leki” (id srodki), a Mistrz Gry daje, sprzedaje i narruje działanie. Ceny w kredytach (kr): pospolite 10–60, rzadkie 80–400, legendarne nie są na sprzedaż (0). `heal` to kość leczenia w zapisie „2k4+2”; wszystko inne silnik podaje Mistrzowi Gry jako `effect`.
+
+# Pospolite: apteka Vellum, automat w Ulu, każdy szwacz.
+
+- id: medpak
+  name: Medpak
+  effect: "Płaska saszetka z żelem gojącym i strzykawką nanitów: przykładasz do rany, syczy, piecze i zamyka ją w kilka oddechów. Logo Vellum na saszetce zawsze ktoś zdrapuje."
+  heal: "2k4+2"
+  rarity: pospolity
+  price: 30
+
+- id: plaster-bolu
+  name: Plaster bólu
+  effect: "Przezroczysty plaster z neuroblokerem: wyłącza ból w okolicy rany na godzinę i trochę leczy. Przez tę godzinę nie czujesz też, że krwawisz, więc uważaj."
+  heal: "1k4"
+  rarity: pospolity
+  price: 12
+
+- id: kofeinowy-strzal
+  name: Kofeinowy strzał
+  effect: "Ampułka z kofeiną, tauryną i czymś, czego nie ma w składzie: stawia na nogi oszołomionego, zaspanego albo pijanego. Po kwadransie zmęczenie wraca ze zdwojoną siłą."
+  heal: "1k4"
+  rarity: pospolity
+  price: 10
+
+- id: filtr-smogowy
+  name: Wkład filtra smogowego
+  effect: "Jednorazowy wkład do filtra w gardle albo maski: przez dzień smog, dym i trujące opary nie robią krzywdy. Mułowcy kupują je na kartony."
+  rarity: pospolity
+  price: 15
+
+- id: zimny-oklad
+  name: Zimny okład
+  effect: "Saszetka chłodząca do przyłożenia na kark: zbija Przegrzanie o jeden punkt. Zostawia na skórze szron i wrażenie, że ktoś cię obserwuje."
+  rarity: pospolity
+  price: 25
+
+# Rzadkie: Bazar Szwaczy, ktoś, kto zna kogoś, albo apteka Vellum w Koronie.
+
+- id: nanity-polowe
+  name: Nanity polowe
+  effect: "Wojskowa strzykawka z nanitami, które same szukają ran w całym ciele i zszywają je od środka. Działa nawet na kogoś na krawędzi."
+  heal: "3k6+3"
+  rarity: rzadki
+  price: 150
+
+- id: czerwony-puls
+  name: Czerwony Puls
+  effect: "Stim bojowy z czarnego rynku: przez scenę masz przewagę na pierwszy atak w każdej wymianie ciosów, a ból cię nie spowalnia. Potem dzień drżenia rąk i koszmarów."
+  rarity: rzadki
+  price: 120
+
+- id: cisza-w-glowie
+  name: Cisza w głowie
+  effect: "Neurostabilizator, którego używają nurkowie po długim nurkowaniu: zeruje Przegrzanie i uspokaja rozregulowane wszczepy. Przez godzinę jesteś głuchy na Warstwę."
+  rarity: rzadki
+  price: 200
+
+- id: klucz-serwisowy
+  name: Klucz serwisowy w ampułce
+  effect: "Ampułka z kodem serwisowym Vellum, wstrzykiwana do portu wszczepu: na dobę odblokowuje jeden zatrzaśnięty abonament. Nielegalny jak mało co."
+  rarity: rzadki
+  price: 300
+
+# Legendarne: nie do kupienia.
+
+- id: kontynuacja
+  name: Ampułka z Oranżerii
+  effect: "Przezroczysta ampułka bez etykiety, z laboratoriów Vellum: przywraca do pełni sił kogoś, kto właśnie umarł, jeśli zdąży się w minutę. Ci, którzy ją przyjęli, mówią, że po powrocie słyszą w głowie cudzy głos."
+  heal: "6k6"
+  rarity: legendarny
+  price: 0

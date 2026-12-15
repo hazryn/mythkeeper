@@ -1,0 +1,12 @@
+id: szczury-z-mulu
+name: Rój szczurów z Mułu
+description: "Kilkadziesiąt dużych, pływających szczurów Mułu, długich jak przedramię, z tłustym futrem, które nie nasiąka wodą, i rdzawopomarańczowymi siekaczami. Rój słychać, zanim się go zobaczy: chlupot w całym kanale naraz i piszczenie w zbyt równym rytmie. Ciągnie je ciepło przegrzanych urządzeń i zapach makaronu M."
+tactics: "Wylewa się z wody albo z rury i oblepia wszystko, co stoi w miejscu, gryząc kable, uszczelki i miękkie wszczepy; najchętniej atakuje śpiących i przegrzanych. Pojedyncze ciosy nic nie dają, liczy się ogień, impet i wyjście z wody na suchy dach. Cofa się przed flarą, ogniem, smrodem paliwa i hałasem, a rzucone w bok jedzenie (miska makaronu, worek odpadków) zawsze wybiera zamiast ludzi. Gdy padnie połowa roju, reszta rozpływa się pod powierzchnią."
+threat: 1
+hp: 9
+defense: 11
+attack: 3
+damage: k6
+attackName: setki zębów
+portrait: assets/enemy-szczury-z-mulu.jpg
+portraitPrompt: a swarm of large greasy swimming rats pouring out of a rusted pipe into a dark flooded basement canal, orange rust-stained teeth, glinting eyes, gnawed cables hanging above the black water, a single sodium lamp and green algae glow, gritty neo-noir cyberpunk graphic novel, ink and gouache, no text, no logos

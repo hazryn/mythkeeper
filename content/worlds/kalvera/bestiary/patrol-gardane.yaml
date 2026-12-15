@@ -1,0 +1,12 @@
+id: patrol-gardane
+name: Szara Kurtka
+description: "Funkcjonariusz patrolu Gardane Civic Safety w szarej kurtce przeciwdeszczowej z odblaskami, z pałką paraliżującą i pistoletem służbowym. W oku czytnik Wskaźnika, który pokazuje mu nad twoją głową liczbę, zanim zobaczy twarz. Ma raty, zmęczone nogi i normę zatrzymań do wyrobienia. Mówi „Spokój jest usługą” i prosi o potwierdzenie odbioru."
+tactics: "Chodzi w parze, najpierw sprawdza Wskaźnik, potem pyta. Woli zatrzymać niż zabić: pałka przed pistoletem. Po drugiej rundzie walki wzywa wsparcie (drony, psa stróża, kolejny patrol). Wycofuje się, gdy partner padnie, a poddaje się, gdy zostaje sam i ranny, bo Gardane nie płaci za bohaterów. Wysokim Wskaźnikiem, łapówką (od 50 kr) albo sprytnym kłamstwem z dokumentem da się go odesłać; nagrywająca kamera w tłumie bardzo go uspokaja."
+threat: 1
+hp: 11
+defense: 14
+attack: 4
+damage: k6
+attackName: pałka paraliżująca
+portrait: assets/enemy-patrol-gardane.jpg
+portraitPrompt: a tired private security police officer in a grey hooded rain jacket with reflective stripes, stun baton raised, a faint glowing scanner implant in one eye, rain dripping from the visor cap, standing under a sodium streetlight in a wet neon alley, gritty neo-noir cyberpunk graphic novel, ink and gouache, no text, no logos, no insignia

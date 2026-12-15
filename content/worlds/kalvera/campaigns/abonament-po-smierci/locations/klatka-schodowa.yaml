@@ -1,0 +1,15 @@
+id: klatka-schodowa
+name: Klatka schodowa
+description: Betonowa klatka schodowa na całą wysokość Ula 14, czterdzieści pięter w górę i dwa w dół. Numery pięter wymalowane farbą, ściany pokryte świecącym graffiti Żarówek, które ożywa, gdy ktoś przejdzie obok. Drzwi przeciwpożarowe na każdym piętrze, rury ciągnące się w górę jak żyły, zapach papierosów, moczu i ozonu. Między trzydziestym szóstym a czterdziestym piętrem żarówki są wykręcone i jedynym światłem jest to, co ludzie niosą w sobie. Na górze metalowe drzwi na dach, do maszynowni.
+mood: echo, kroki nie wiadomo czyje, ciemność między piętrami, młodzi, głośni i nieprzewidywalni
+timeOfDay: noc
+weather: deszcz słychać przez ściany, na górze wieje
+image: assets/loc-klatka-schodowa.jpg
+imagePrompt: tall concrete stairwell of a capsule tower at night seen looking up through the spiral of flights, painted floor numbers, walls covered with glowing neon graffiti in magenta and acid green, heavy fire doors, pipes running up the walls like veins, cigarette smoke haze, the upper floors sinking into darkness with only a few faint coloured glows, wet steps, ominous, no people in the foreground
+ambience: stairwell
+music: noir
+exits: [korytarz-31, bar-pod-rura, chlodnia, maszynownia-windy]
+features: [świecące graffiti Żarówek, drzwi przeciwpożarowe, ciemne piętra 36–40, drzwi na dach, rury w górę ściany]
+threats: [zarowka, zapetlony, czysciciel]
+safe: false
+pin: { x: 75, y: 55 }

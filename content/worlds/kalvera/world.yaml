@@ -1,0 +1,117 @@
+# World pack: Kalvera, an original neon-noir cyberpunk world (a drowned port megacity under a sea wall, sold to five corporations). The second world of Mythkeeper; design note: docs/superpowers/specs/2026-12-14-second-world-design.md.
+id: kalvera
+name: Kalvera
+title: Deszcz nad Kalverą
+tagline: Zatopione megamiasto pod Tamą, sprzedane pięciu korporacjom. Wszczepy na abonament, woda na kartki, neon całą dobę.
+ruleset: d20-kalvera
+summary: >-
+  Kalvera to portowe megamiasto z roku 2091, zbudowane piętrami nad zatopionym starym miastem i zamknięte od morza ogromną Tamą. Po Wielkim Przypływie i bankructwie państwa miasto sprzedano Aktem Powierniczym pięciu korporacjom (Piątce): Halvard trzyma Tamę, pompy i wodę, Vellum wszczepy i kliniki, Gardane policję i więzienia, Orrery Warstwę, czyli miejską sieć, a Mavik jedzenie z alg i mieszkania w kapsułowych Ulach. Na górze, ponad smogiem, lśnią wieże Korony; pośrodku tłoczy się Pierścień bloków, bazarów i kolejek magnetycznych; na dole, w Mule, ludzie pływają łodziami między dachami utopionych dzielnic. Prawie każdy ma w ciele jakiś wszczep, a prawie każdy wszczep jest na abonament: kto przestaje płacić, budzi się z zablokowaną ręką albo bez wzroku. Ludzie żyją, handlują i żartują, bo inaczej by zwariowali. Miasto nie jest złe. Miasto jest zadłużone.
+artStyle: >-
+  rain-soaked neo-noir graphic novel illustration, gritty ink linework with gouache washes and subtle halftone grain, deep petrol blue and teal shadows, hot magenta and acid amber neon reflected on wet surfaces, sodium-orange streetlights, drifting smog and steam, cinematic composition, highly detailed, no readable text, no letters, no logos, no watermark
+narratorVoice: piper:pl_PL-gosia-medium
+# A low, calm woman's voice from the voice library (open Polish speech corpus): a noir narrator, unlike Eryndor's male storyteller.
+narratorClone: clone:lib-k01-mls
+previously: Poprzednio w Kalverze.
+# How the Game Master writes in this world: the shared rules are fantasy-neutral, the world adds its naming and genre (see packages/engine/src/content.ts worldGmSchema).
+gm:
+  names: 'Imiona i nazwy, które wymyślasz, brzmią jak z wielojęzycznego portowego megamiasta przyszłości: imiona i nazwiska z całego świata (Ines Okafor, Dace Moreau, Yun Halloran, Tavi Brennick), marki jak nazwy firm (Halvard, Vellum, Mavik), a ksywki z ulicy po polsku (Bosa, Kwit, Śruba). Nigdy typowo polskie imiona i nazwiska (Jagna, Bogumił, Kowalski) i nigdy nazwy z fantasy.'
+  adventureNames: '- Imiona i nazwy, które wymyślasz, brzmią jak z wielojęzycznego portowego megamiasta przyszłości (Ines Okafor, Dace Moreau, Yun Halloran, Tavi Brennick, Ul 14, Niska Przystań), ksywki z ulicy po polsku (Bosa, Kwit, Śruba), nigdy typowo polskie imiona i nazwiska (Jagna, Bogumił, Kowalski) ani nazwy z fantasy.'
+  tone: 'Ton: neonowy noir, groza i czarny humor. Miasto nie jest złe, miasto jest zadłużone: wszystko ma abonament, korporacje mają uprzejme głosy, a zwykli ludzie żartują, handlują i kłamią, żeby nie zwariować.'
+  genre: 'neonowy cyberpunk w zatopionym megamieście, z czarnym humorem'
+  namesLike: 'jak z wielojęzycznego portowego megamiasta przyszłości (imiona z całego świata, ksywki po polsku), nigdy jak z fantasy'
+  truth: 'korporacja, wszczep, abonament, stronnictwo, czyjaś wina'
+  hero: 'gritty cyberpunk street operator'
+  places: 'bar przy kolejce, kapsuła mieszkalna, klatka schodowa, dach Ula'
+  safePlaces: 'bar, kapsuła'
+  itemStyle: 'Gritty neo-noir inventory icon: the single object centred on a dark petrol-blue background, seen whole at a slight angle, magenta and amber neon rim light, ink linework with gouache texture, worn and scratched, no text, no logos'
+  conceptExamples:
+    - 'Kwit, windykator, który sam zalega z ratą za własną rękę'
+    - 'Yuna, kurierka, która dowozi wszystko poza dobrymi wiadomościami'
+    - 'Dace, szwacz wszczepów z warsztatem nad pralnią'
+    - 'Mara, była rzeczniczka korporacji, która wciąż mówi uprzejmym głosem'
+    - 'Śruba, nurek z Mułu, który wyławia z wody cudze rzeczy'
+    - 'Tavia, hakerka, której wszczep oka wyświetla reklamy w najgorszych chwilach'
+  rules:
+    - 'To świat technologii, nie magii: nie ma tu czarów, mieczy, koni, karczm, wsi ani sołtysów. Są bary, kapsuły mieszkalne, windy, kolejki magnetyczne, łodzie w Mule, wszczepy, drony, broń palna i Warstwa (miejska sieć). Gdy przykłady w zasadach mówią o karczmie, kuźni albo sołtysie, myśl o barze, warsztacie szwacza i zarządcy Ula.'
+    - 'Programy i wszczepy bohaterów działają jak technika, nie jak cud: grzeją się, zacinają, zostawiają ślady w Warstwie. Pieniądze to kredyty (kr), płaci się wszczepem albo czipem.'
+# The Trust calendar: after the Trust Act the city kept the old month names but made every month thirty days long (cheaper to bill), and the five Days of Downtime close the year, when Orrery takes the network down for maintenance.
+calendar:
+  year: 2091
+  era: r.
+  monthDays: 30
+  months:
+    - { name: stycznia, season: "zima: zimny deszcz, smog i najkrótsze dni" }
+    - { name: lutego, season: "zima: mokry śnieg topnieje na neonach" }
+    - { name: marca, season: "pora wiosennych przypływów, Tama pod naporem" }
+    - { name: kwietnia, season: "pora mgieł znad laguny" }
+    - { name: maja, season: "pora alg: laguna kwitnie na zielono i śmierdzi" }
+    - { name: czerwca, season: "pora upałów, smog leży na Pierścieniu" }
+    - { name: lipca, season: "pora upałów i ciepłych burz" }
+    - { name: sierpnia, season: "pora burz i wyłączeń prądu" }
+    - { name: września, season: "pora sztormów, Tama w pogotowiu" }
+    - { name: października, season: "pora sztormów i wysokiej wody" }
+    - { name: listopada, season: "pora długich deszczy" }
+    - { name: grudnia, season: "najdłuższe noce, neon pali się całą dobę" }
+  between:
+    name: Dni Przestoju
+    days:
+      - { name: Dzień Zgaszenia, note: "O północy Warstwa gaśnie na pięć dni. Abonamenty stają, wszczepy przechodzą w tryb podstawowy, a ludzie pierwszy raz od roku słyszą, jak cicho jest w ich głowach." }
+      - { name: Dzień Rachunków, note: "Bez Warstwy nie działają kredyty: długi spłaca się w naturze, a w Pierścieniu otwierają się targi wymienne, na których płaci się bateriami i papierosami." }
+      - { name: Dzień Starego Brzegu, note: "Mułowcy puszczają na wodę świeczki za utopionych w Wielkim Przypływie, a Kościół Cichej Fali śpiewa na dachach zatopionych domów." }
+      - { name: Dzień Sąsiadów, note: "Bez ekranów ludzie pukają do drzwi; kto ma prąd z akumulatora, gotuje dla całego piętra." }
+      - { name: Dzień Restartu, note: "O północy Warstwa wraca. Pierwsza wiadomość, jaką dostaje każdy mieszkaniec, to rachunek za pięć dni przestoju." }
+  feasts:
+    - { name: Dzień Odnowień, month: stycznia, day: 1, note: "O północy same odnawiają się wszystkie roczne abonamenty. Kto nie ma pokrycia, budzi się z zablokowaną ręką albo bez wzroku w lewym oku." }
+    - { name: Dzień Tamy, month: marca, day: 14, note: "Rocznica zamknięcia Tamy Halvard. Halvard rozdaje darmową wodę z logo i odpala fajerwerki nad śluzami; w Mule nikt nie świętuje." }
+    - { name: Dzień Powiernictwa, month: czerwca, day: 1, note: "Święto Aktu Powierniczego, obowiązkowa radość: Mavik rozdaje makaron z alg, Gardane patroluje uśmiechy, a na każdym ekranie przemawia Piątka." }
+    - { name: Noc Spięcia, month: sierpnia, day: 9, note: "Rocznica Wielkiego Przestoju. Żarówki wspinają się na dachy i zapalają podskórne diody, aż cały Pierścień wygląda jak rozbity żyrandol." }
+    - { name: Noc Wysokiej Wody, month: września, day: 21, note: "Rocznica nocy Wielkiego Przypływu. Na dachach Mułu palą się latarenki, a ludzie z Pierścienia zrzucają w dół kwiaty z plastiku." }
+    - { name: Wielka Wyprzedaż Ciał, month: listopada, day: 27, note: "Vellum obniża raty na wszczepy o połowę na jedną dobę. Kolejki do klinik ciągną się przez trzy dzielnice, a szwacze z Bazaru mają potem pełne ręce roboty." }
+# The great map of Kalvera: painted once (Z-Image Turbo on the laptop, top-down, no lettering: names are laid over by the app). Coordinates are fractions of the width and height. The city is about forty kilometres across.
+map:
+  width: 2048
+  height: 1365
+  kmWide: 40
+  kmPerDay: 20
+  levels:
+    - { file: assets/map/kalvera-2048.webp, width: 2048 }
+  regions:
+    - { id: korona, name: Korona, x: 0.5, y: 0.13 }
+    - { id: pierscien, name: Pierścień, x: 0.3, y: 0.29 }
+    - { id: mul, name: Muł, x: 0.5, y: 0.64 }
+    - { id: tama, name: Tama, x: 0.1, y: 0.62 }
+    - { id: laguna, name: Laguna, x: 0.82, y: 0.74 }
+  places:
+    - { id: iglica-halvard, name: Iglica Halvard, region: korona, x: 0.505, y: 0.19, about: "Najwyższa wieża Kalvery, siedziba Halvard Tidal Works, ze zbiornikiem wody pitnej na samym szczycie." }
+    - { id: ogrody-vellum, name: Ogrody Vellum, region: korona, x: 0.6, y: 0.22, about: "Arkologia-klinika Vellum Somatics z wiszącymi ogrodami, w których leczą się bogaci, a testują biedni." }
+    - { id: wieza-orrery, name: Wieża Orrery, region: korona, x: 0.38, y: 0.19, about: "Iglica serwerowni Orrery, chłodzona morską wodą; stąd płynie Warstwa." }
+    - { id: ul-14, name: Ul 14, region: pierscien, x: 0.27, y: 0.38, about: "Kapsułowy wieżowiec Mavik Habitat na czterdzieści pięter i cztery tysiące lokatorów, z barem z makaronem na parterze." }
+    - { id: bazar-szwaczy, name: Bazar Szwaczy, region: pierscien, x: 0.39, y: 0.47, about: "Targ pod estakadą kolejki, gdzie szwacze wszczepiają, naprawiają i odblokowują ciała bez licencji Vellum." }
+    - { id: stacja-centralna, name: Stacja Centralna, region: pierscien, x: 0.5, y: 0.38, about: "Węzeł kolejek magnetycznych, przez który codziennie przelewa się milion ludzi." }
+    - { id: aleja-ekranow, name: Aleja Ekranów, region: pierscien, x: 0.77, y: 0.38, about: "Rozrywkowa ulica barów, salonów gier i reklam na całą wysokość bloków, rewir Żarówek." }
+    - { id: katedra-pod-woda, name: Katedra pod Wodą, region: mul, x: 0.55, y: 0.5, about: "Do połowy zatopiona katedra starego miasta, w której Kościół Cichej Fali odprawia nabożeństwa z łodzi." }
+    - { id: niska-przystan, name: Niska Przystań, region: mul, x: 0.47, y: 0.6, about: "Pływający targ Przewoźników na tratwach i dachach, gdzie kupisz wszystko, czego nie ma w Pierścieniu." }
+    - { id: stare-metro, name: Stare Metro, region: mul, x: 0.44, y: 0.72, about: "Zalane tunele dawnego metra, szlak przemytników i kryjówka tych, których szuka Gardane." }
+    - { id: sluza-polnocna, name: Śluza Północna, region: tama, x: 0.15, y: 0.36, about: "Wielkie śluzy w Tamie, przez które statki wchodzą do portu, a woda nie wchodzi do miasta." }
+    - { id: pompownia-siedem, name: Pompownia Siedem, region: tama, x: 0.4, y: 0.83, about: "Stara pompownia u stóp Tamy, twierdza Związku Tamy, która trzyma suchy kawałek Mułu." }
+    - { id: doki-zachodnie, name: Doki Zachodnie, region: tama, x: 0.22, y: 0.58, about: "Kontenerowy port pod Tamą: dźwigi, kontenery, kolejki dokerów i przemyt w każdej skrzyni." }
+    - { id: wyspy-smieci, name: Śmieciowe Wyspy, region: laguna, x: 0.73, y: 0.84, about: "Sztuczne wyspy z elektrośmieci na lagunie, gdzie zbieracze wydłubują z martwych wszczepów metale i dane." }
+    - { id: farmy-alg, name: Farmy Alg, region: laguna, x: 0.65, y: 0.7, about: "Pływające platformy Mavik, na których hoduje się algi, z których robi się prawie całe jedzenie Kalvery." }
+    - { id: wrak-arki, name: Wrak Arki, region: laguna, x: 0.75, y: 0.62, about: "Wielki statek wycieczkowy osiadły na mieliźnie, dziś wolne miasteczko z pirackim radiem." }
+
+# How each people of the city speaks (manner for the GM, colouring for the voice), by ancestry id.
+speech:
+  kalveranin:
+    manner: 'Mówią szybko, potocznie i z ironią, wtrącając nazwy marek i stawki („za trzy kredyty”, „to wersja premium”); o korporacjach mówią „oni”, o Warstwie „sieć”, a każde nieszczęście kwitują żartem.'
+  mulowiec:
+    manner: 'Mówią wolniej, krótko i ciszej, językiem wody: „głęboko”, „przypływ”, „na dno”; liczą czas od powodzi do powodzi, ufają tylko tym, kto z nimi płynął, a o Koronie mówią jak o pogodzie, która nigdy się nie zmieni.'
+    color: wet
+  koronny:
+    manner: 'Mówią starannie, uprzejmie i trochę jak z prospektu, pełnymi zdaniami, z korporacyjnymi zwrotami („z całym szacunkiem”, „w ramach procedury”); przepraszają za rzeczy, za które nie przepraszają, i dziwią się cenom na dole.'
+    color: cold
+  seryjny:
+    manner: 'Mówią rzeczowo i dosłownie, bez zdrobnień, czasem podają numer zamiast imienia albo liczą na głos („trzy wyjścia, dwie kamery”); żarty rozumieją z opóźnieniem, a potem śmieją się szczerze i za długo.'
+    color: twin
+  przebudowany:
+    manner: 'Mówią spokojnie i trochę metalicznie, jakby każde słowo przechodziło przez filtr; o swoim ciele mówią jak o samochodzie („wymieniłem lewą”, „zalega mi rata za płuca”), a o bólu nigdy.'
+    color: stone

@@ -1,0 +1,27 @@
+id: rhee
+name: Paxton Rhee
+stranger: Mężczyzna w szarym garniturze
+given: Paxton
+family: Rhee
+aliases: [Rhee, Paxton, pan Rhee, szary garnitur, człowiek z Vellum, specjalista Vellum]
+role: Przedstawia się jako specjalista Vellum Somatics do spraw opieki pośmiertnej, naprawdę dowódca oddziału czyścicieli
+appearance: Koronny po czterdziestce o nienaturalnie symetrycznej, gładkiej twarzy, która nie zdradza wieku ani zmęczenia. Szary garnitur idealnie suchy w ulewie, bo nad głową wisi mu mały dron-parasol. Rękawiczki z cienkiej skóry, ciepła wizytówka, w lewym uchu dyskretna srebrna słuchawka, do której czasem szepcze „za chwilę, kochanie”.
+personality: Uprzejmy, cierpliwy, nigdy nie podnosi głosu. Mówi językiem obsługi klienta i naprawdę wierzy, że wszystko da się wynegocjować. Nie lubi przemocy, bo jest nieefektywna, ale używa jej bez wahania. Kopie ludzi uważa za „echo bez praw”, co nie przeszkadza mu kochać jednej z nich.
+humor: Eufemizmy działu reklamacji. „Vellum nie odbiera ciał. Odzyskujemy wartość.” „Pani Varga nie zmarła, jej umowa wygasła przedterminowo.” Ludziom, którzy mu grożą, proponuje rabat lojalnościowy, a po bójce pyta, czy są zadowoleni z obsługi w skali od jednego do pięciu.
+knows:
+  - Oficjalnie Pulsar Ilse miał wadę fabryczną, Vellum przeprasza i oferuje rodzinie rabat pogrzebowy.
+  - Szuka „zaginionego sprzętu firmowego” i płaci 2000 kr za wskazanie, gdzie jest. Nie mówi, co to za sprzęt.
+  - Ma pozwolenie Mavik na wejście do chłodni i do całego budynku na tę noc.
+secrets:
+  - Trzy dni temu o 3:17 zdalnie wyłączył Pulsar Ilse. Jego kod autoryzacji RHEE-P-0417 jest w dzienniku wszczepu, dlatego zabiera Pulsar z ciała.
+  - "Wie tylko, że Pulsar przed śmiercią wysyłał bicie serca do nieznanego urządzenia w Ulu 14. Plan: o 2:45 fałszywa procedura przeciwpożarowa i blokada budynku, o 3:17 namiar na sygnał kopii, potem impuls po całej starej magistrali."
+  - "Rozkaz brzmi: żadna kopia nie opuszcza Ula 14, świadkowie „do negocjacji”. Jeśli negocjacje zawiodą, są do usunięcia."
+  - Głos w jego słuchawce to Pippa, kopia jego zmarłej dziesięcioletniej córki z programu Kontynuacja, kupiona za premię. Codziennie mówi jej dobranoc. Pytanie o nią jest jedyną rzeczą, która może go na moment wytrącić z roli.
+  - "Może zaproponować Kasimirowi 3000 kr i „Abonament Pamięć”: dziesięć minut rozmowy z siostrą w miesiącu za 39 kr, pierwszy miesiąc gratis. Wie, że to okrutne. Wie też, że ludzie się zgadzają."
+attitude: -1
+voice: piper:pl_PL-mc_speech-medium
+voiceStyle: { speed: 0.95, pitch: -1, exaggeration: 0.3 }
+cast: { gender: male, register: mid }
+people: koronny
+portrait: assets/npc-rhee.jpg
+portraitPrompt: head and shoulders portrait of an immaculate corporate man in his forties with an unnaturally flawless symmetrical face and luminous skin, impeccable dry grey suit, thin leather gloves, a discreet silver earpiece, a small umbrella drone hovering above his head shielding him from heavy rain, polite customer-service smile with cold empty eyes, wet street at night behind him with magenta and amber neon reflections, gritty neo-noir cyberpunk illustration, no text, no logos

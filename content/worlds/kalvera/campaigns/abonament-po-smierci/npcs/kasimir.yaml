@@ -1,0 +1,26 @@
+id: kasimir
+name: Kasimir Varga
+stranger: Mężczyzna pod drzwiami 31-17
+given: Kasimir
+family: Varga
+aliases: [Kasimir, Kas, brat Ilse, pompiarz, pan Varga]
+role: Brat zmarłej Ilse, pompiarz z Pompowni Siedem, członek Związku Tamy, zleceniodawca bohaterów
+appearance: Barczysty Mułowiec po czterdziestce, skóra blada z zielonkawym odcieniem od diety z alg, włosy sztywne od soli, gruba robocza kurtka Związku Tamy z odblaskami. W gardle tani filtr oddechowy, który świszcze, kiedy Kasimir się denerwuje, czyli często. Ręce wielkie, pocięte, z czarnym smarem pod paznokciami. W kieszeni koperta z logo Vellum, której nie wyjmuje.
+personality: Prosty, uparty, lojalny do bólu. Mówi mało i dosadnie, nie ufa Górze ani nikomu, kto ma czyste buty. Pod złością siedzi wina, że siostra wspięła się wysoko, a on został przy pompach i nie umiał jej pomóc. Łatwo wybucha, szybko żałuje.
+humor: Czarny humor z Mułu, mówiony bez uśmiechu. „Siostra całe życie wspinała się z Mułu na trzydzieste pierwsze piętro. Teraz zjechała do piwnicy. Zawsze pod prąd.” Pokazuje rachunek od Vellum za Pulsar siostry „naliczony do końca okresu rozliczeniowego, 30 listopada” i pyta, czy jak nie zapłaci, to zablokują jej serce jeszcze raz.
+knows:
+  - Ilse pracowała w Ogrodach Vellum jako laborantka. Nigdy nie mówiła, nad czym, tylko że „to dobre pieniądze i złe sny”.
+  - "Ostatnia wiadomość od Ilse przyszła trzy dni temu tuż przed północą: „Kas, jak coś, zapytaj Babcię.” Myślał, że chodzi o ich babkę, która utonęła w Wielkim Przypływie, więc popłynął na dach jej zatopionego domu w Mule. Nic tam nie było."
+  - Ilse miała Pulsar od dwóch lat, „najlepszy model, sama mówiła, że nie do zepsucia”.
+  - O północy przyjeżdżają windykatorzy Vellum odebrać z ciała wszczepy. Nie chce, żeby kroili siostrę.
+secrets:
+  - Przedwczoraj podpisał zgodę Vellum na odbiór wszczepów z ciała w zamian za 400 kr „rabatu pogrzebowego”, bo nie miał na kremację. Pieniądze ma w kopercie w kieszeni, palą go i nie powiedział o nich bohaterom.
+  - Płaci bohaterom z kasy strajkowej Związku Tamy, której nie miał prawa ruszać. Jeśli Gus Ferreira się dowie, Kasimir straci robotę przy pompach.
+  - Gdy usłyszy głos siostry, zrobi wszystko, żeby ją zatrzymać, nawet jeśli to już nie do końca ona.
+attitude: 2
+voice: piper:pl_PL-darkman-medium
+voiceStyle: { speed: 0.95, pitch: -3, exaggeration: 0.6 }
+cast: { gender: male, register: low }
+people: mulowiec
+portrait: assets/npc-kasimir.jpg
+portraitPrompt: head and shoulders portrait of a broad-shouldered man in his forties from the drowned lower city, weathered pale skin with a faint green tint, salt-stiff dark hair, a cheap breathing filter implanted at his throat, heavy reflective dock worker jacket wet with rain, grief and anger in his tired eyes, jaw clenched, dim capsule tower corridor with a flickering fluorescent tube behind him, teal shadows and amber neon, gritty neo-noir cyberpunk illustration, no text, no logos

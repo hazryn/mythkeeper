@@ -1,0 +1,15 @@
+id: maszynownia-windy
+name: Maszynownia windy
+description: Blaszana buda na dachu Ula 14, nad szybem windy, zamknięta na staromodny mosiężny zamek. W środku wielkie koło linowe, silnik pachnący smarem i Babcia, szafa sterownika sprzed Przypływu, z rzędami mosiężnych przekaźników, które klikają jak liczące paciorki, i zielonym ekranem, na którym przesuwają się cyfry. Na ścianie stary głośnik w kratce. W kącie śpiwór, termos, paczka sucharów i plątanina kabli z naklejkami meduzy. Deszcz bębni w blachę, a przez brudne okienko widać w oddali światła Korony ponad smogiem.
+mood: groza i czułość naraz, coś tu oddycha przekaźnikami i czeka
+timeOfDay: noc
+weather: ulewa i wiatr na dachu
+image: assets/loc-maszynownia-windy.jpg
+imagePrompt: cramped elevator machine room on the roof of a capsule tower at night, a huge greasy cable wheel and old electric motor, a tall antique controller cabinet with rows of brass relays and a small glowing green monochrome screen, an old speaker grille on the corrugated metal wall, a sleeping bag, a thermos and tangled cables in the corner, rain hammering the tin roof, through a grimy little window the distant glowing towers of a corporate skyline above smog, green and amber light, eerie and intimate, no people
+ambience: machine-room
+music: dread
+exits: [klatka-schodowa]
+features: [Babcia, szafa sterownika z mosiężnymi przekaźnikami, zielony ekran z zegarem, głośnik na ścianie, rdzeń pamięci, koło linowe, śpiwór Ilse, widok na Koronę]
+threats: [czysciciel, nurek-najemny, dron-ochrony]
+safe: false
+pin: { x: 50, y: 8 }

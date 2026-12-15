@@ -1,0 +1,16 @@
+id: chlodnia
+name: Chłodnia w piwnicy
+description: Druga piwnica Ula 14, poniżej magazynu z workami makaronu. Mavik trzyma tu ciała lokatorów przez 72 godziny, zanim rodzina zapłaci albo nie zapłaci za kremację. Dwanaście stalowych szuflad w ścianie, szron na uchwytach, fioletowa lampa UV, która bzyczy, metalowy stół na kółkach. Odpływ w podłodze bulgocze, bo poziom niżej zaczyna się już woda z Mułu, a w ciemnych kątach coś chrobocze. Pachnie formaliną, rdzą i morzem.
+mood: zimno do kości, cisza, w której słychać własny oddech i kapanie
+timeOfDay: noc
+weather: szron, wilgoć z dołu
+image: assets/loc-chlodnia.jpg
+imagePrompt: cold morgue room in the deep basement of a capsule tower, a wall of twelve steel body drawers with frost on the handles, one drawer pulled open with a covered shape under a sheet, a buzzing violet ultraviolet lamp, a steel gurney, a floor drain with dark water bubbling up, rusty pipes, breath-like mist in the air, cold blue and violet light, oppressive and silent, no people in the foreground
+ambience: cold-room
+music: dread
+exits: [bar-pod-rura, klatka-schodowa]
+features: [stalowe szuflady, szuflada 9 z ciałem Ilse, lampa UV, stół na kółkach, odpływ z wodą z Mułu, główny kabel budynku na ścianie]
+threats: [czysciciel, nurek-najemny, szczury-z-mulu]
+safe: false
+hidden: true
+pin: { x: 50, y: 94 }

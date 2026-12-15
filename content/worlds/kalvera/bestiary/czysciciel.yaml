@@ -1,0 +1,12 @@
+id: czysciciel
+name: Czyściciel
+description: "Członek nieoficjalnego zespołu korporacji, którego nie ma w żadnym spisie. Wygląda jak ktoś inny: serwisant wind, windykator, Szara Kurtka. Zdradzają go suche buty, wszczepy bez numerów seryjnych i pusta przestrzeń tam, gdzie oko Iris powinno pokazać nad nim Wskaźnik. Mówi mało i nigdy o pogodzie."
+tactics: "Działa w zespole z nurkiem, który najpierw gasi kamery i interkomy. Strzela z tłumikiem, celnie i bez ostrzeżenia, osłania się, odcina drogi ucieczki i nie zostawia świadków, którzy widzieli cel. Nie negocjuje o cenę, nie da się go przekupić i nigdy się nie poddaje. Wycofuje się bez słowa, gdy akcja wychodzi na jaw (transmisja w Warstwie, tłum z kamerami, wezwany patrol Gardane), gdy cel jest stracony albo gdy połowa zespołu padnie. Rozmowa możliwa tylko z koordynatorem w wozie, i tylko wtedy, gdy bohater ma kopię dowodów w bezpiecznym miejscu."
+threat: 3
+hp: 24
+defense: 15
+attack: 5
+damage: k10
+attackName: pistolet z tłumikiem
+portrait: assets/enemy-czysciciel.jpg
+portraitPrompt: a calm corporate black-ops operative disguised as a maintenance worker in a plain dark rain jacket, suppressed pistol held low, unmarked sleek implant along the temple, dry expensive boots on a flooded stairwell floor, cold teal shadows and a single amber emergency light, gritty neo-noir cyberpunk graphic novel, ink and gouache, no text, no logos

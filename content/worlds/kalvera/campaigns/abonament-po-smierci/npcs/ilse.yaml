@@ -1,0 +1,28 @@
+id: ilse
+name: Ilse Varga
+stranger: Głos z domofonu
+given: Ilse
+family: Varga
+aliases: [Ilse, głos z domofonu, głos, zmarła, siostra Kasimira, laborantka]
+role: Zmarła laborantka Vellum z kapsuły 31-17, głos, który o 3:17 dzwoni do domofonów piętra 31
+appearance: Słychać ją, nie widać. Głos z mosiężnych kratek domofonów, przetykany trzaskami starej miedzi, czasem z sekundowym opóźnieniem, czasem w dwóch głośnikach naraz, jakby echo nie mogło się zdecydować. Na zdjęciu w kapsule to drobna Mułowczyni po trzydziestce, krótkie ciemne włosy, zielonkawy odcień skóry, laboratoryjny fartuch Vellum. W chłodni leży z małym portem kalibracyjnym za uchem.
+personality: Spokojna, precyzyjna, zmęczona, z suchym, laboratoryjnym poczuciem humoru. Najpierw zdezorientowana i grzeczna, jak ktoś obudzony w obcym miejscu. Gdy zrozumie, czym jest, mówi wprost i bez litości dla siebie. Kocha brata i nie chce, żeby czuł się winny.
+humor: Humor laborantki. „Jestem kopią zapasową. Pierwszy raz w życiu ktoś mnie porządnie zarchiwizował.” O własnej śmierci pyta jak o wynik badania („Przyczyna? Godzina? Ktoś spisał protokół, czy jak zwykle ja mam to zrobić?”). O Babci mówi „współlokatorka, chrapie przekaźnikami”.
+knows:
+  - Mówi każdym głośnikiem na piętrze 31 i w maszynowni windy na dachu, nigdzie indziej. Potrafi też ruszyć windą, bo mieszka w jej sterowniku.
+  - "Program Kontynuacja: w Laboratorium K w Ogrodach Vellum kopiuje się umysły ludzi z Mułu, którym płaci się po 80 kr za „badanie snu”, do rdzeni pamięci wszczepów, a kopie sprzedaje klientom z Korony jako osobistych asystentów. W pilotażu było 212 osób, wśród nich sąsiedzi Ilse z dzieciństwa."
+  - Dowód, czyli lista badanych, umowy sprzedaży i nagrania z laboratorium, jest razem z nią w pamięci Babci.
+  - Paxton Rhee odpowiadał za bezpieczeństwo Laboratorium K. Pozna jego kod autoryzacji, jeśli ktoś jej go przeczyta.
+secrets:
+  - Jest kopią Ilse zrobioną dwa miesiące temu, w dniu skanowania. Nie pamięta niczego później i nie wie, że Ilse nie żyje, dopóki ktoś jej tego nie powie.
+  - Budzi się o 3:17, w minucie, w której Pulsar przestał bić. Dziś obudziła się wcześniej, bo ktoś ruszył kabel w kapsule 31-17, i od tej chwili nie zasypia. To ona wozi windę w górę i w dół.
+  - Winda jeździ co noc do piwnicy, bo Babcia wciąż łapie przez magistralę słaby sygnał Pulsara z ciała w chłodni (serce nie bije, ale sam wszczep jeszcze nadaje), a kopia jedzie za biciem własnego serca, którego już nie ma. Gdy czyściciele wyjmą Pulsar, sygnał gaśnie i Ilse po raz pierwszy czuje, że coś jest bardzo nie tak.
+  - Rozpada się. Pamięć Babci jest za mała, każde przebudzenie nadpisuje kawałek niej. Wie, że za kilka nocy zostanie z niej tylko pytanie o godzinę. Jeśli to zrozumie, może poprosić, żeby ją wyłączyć, zanim Vellum ją sprzeda albo zanim przestanie być sobą.
+  - Chciała przekazać wszystko Lustru w Dniu Zgaszenia, ale się bała. Weszła do Kontynuacji dla pieniędzy i dla dumy „dziewczyny z Mułu w Koronie”, a wyszła, gdy na liście badanych zobaczyła znajome nazwiska.
+attitude: 2
+voice: piper:pl_PL-gosia-medium
+voiceStyle: { speed: 0.92, pitch: 1, exaggeration: 0.4 }
+cast: { gender: female, register: mid }
+people: mulowiec
+portrait: assets/npc-ilse.jpg
+portraitPrompt: head and shoulders portrait of a slight woman in her thirties from the drowned lower city, short dark hair, pale skin with a faint green tint, white laboratory coat, a small metal calibration port behind her ear, calm tired intelligent eyes, the image glitching and breaking into scan lines and green static as if seen through an old intercom screen, dark petrol blue background with faint amber light, ghostly and melancholic, gritty neo-noir cyberpunk illustration, no text, no logos

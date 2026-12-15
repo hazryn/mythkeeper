@@ -1,0 +1,199 @@
+# Audio pack for Kalvera: background music, ambience loops, dice/stinger SFX and narration cues for the TV screen. Narration is ducked over music and ambience.
+# All files are OGG Vorbis, 48 kHz stereo, q5. Music is normalised to -20 LUFS integrated, ambience to -24 LUFS, SFX to about -18 LUFS (dice -19, miss -20). Loops are seamless.
+# gain is a suggested relative playback volume (0..1) on top of that normalisation.
+# Everything was made locally on the CPU, without recordings or a GPU, except sfx-thunder and sfx-knock (see below). Sources:
+# - music-*.strudel.js and sfx-critical/sfx-fumble/sfx-combat/sfx-hit/sfx-victory.strudel.js: original Strudel code, rendered with strudel-render by render_music.py (python3 render_music.py [id ...]).
+# - generate_ambience.py: the seven amb-* loops, procedural numpy synthesis (python3 generate_ambience.py [id ...]); helpers in dsp.py and sources.py.
+# - generate_sfx.py: sfx-dice, sfx-miss and the procedural cues sfx-ring, sfx-door, sfx-gunshot, sfx-siren, sfx-drone, sfx-elevator, sfx-reload and sfx-glitch, procedural numpy synthesis (python3 generate_sfx.py [id ...]).
+# - sfx-thunder.ogg and sfx-knock.ogg are copied unchanged from content/worlds/eryndor/audio (generic Stable Audio 3 takes from Eryndor's sa3_cues.py).
+# - sa3_cues.py: Stable Audio 3 prompts and seeds for all ten cues, to replace the procedural ones once the model is installed on the laptop (not run yet).
+# Cues (cue: true) are played by the table when the narrator mentions them (packages/engine/src/cues.ts picks them by the words of the line). The cue id is the track id without "sfx-". knock and thunder use the engine's built-in words.
+# words: a list of alternatives; each alternative is a list of Polish regex fragments that must all be found in the same sentence. Every fragment is matched case-insensitively at the start of a word, as (?<!\p{L})(?:fragment). not: a fragment that, when found in the sentence, keeps the cue silent.
+tracks:
+  - id: music-title
+    kind: music
+    loop: true
+    title: Deszcz nad Kalverą
+    gain: 0.9
+  - id: music-combat
+    kind: music
+    loop: true
+    title: Starcie w neonach
+    gain: 0.85
+  - id: music-neon
+    kind: music
+    loop: true
+    title: Neonowa noc
+    gain: 0.8
+  - id: music-noir
+    kind: music
+    loop: true
+    title: Śledztwo po zmroku
+    gain: 0.8
+  - id: music-dread
+    kind: music
+    loop: true
+    title: Szum pod skórą
+    gain: 0.85
+  - id: music-bar
+    kind: music
+    loop: true
+    title: Knajpa po północy
+    gain: 0.75
+
+  - id: amb-rain-street
+    kind: ambience
+    loop: true
+    title: Deszcz na neonowej ulicy
+    gain: 0.7
+  - id: amb-bar-night
+    kind: ambience
+    loop: true
+    title: Tani bar nocą
+    gain: 0.7
+  - id: amb-capsule-hum
+    kind: ambience
+    loop: true
+    title: Korytarz kapsułowego Ula
+    gain: 0.7
+  - id: amb-stairwell
+    kind: ambience
+    loop: true
+    title: Betonowa klatka schodowa
+    gain: 0.7
+  - id: amb-machine-room
+    kind: ambience
+    loop: true
+    title: Maszynownia windy na dachu
+    gain: 0.7
+  - id: amb-cold-room
+    kind: ambience
+    loop: true
+    title: Chłodnia w piwnicy
+    gain: 0.65
+  - id: amb-canal-night
+    kind: ambience
+    loop: true
+    title: Kanał w Mule nocą
+    gain: 0.65
+
+  - id: sfx-dice
+    kind: sfx
+    loop: false
+    title: Rzut kośćmi
+    gain: 0.8
+  - id: sfx-critical
+    kind: sfx
+    loop: false
+    title: Krytyczny sukces
+    gain: 0.75
+  - id: sfx-fumble
+    kind: sfx
+    loop: false
+    title: Krytyczna porażka
+    gain: 0.75
+  - id: sfx-combat
+    kind: sfx
+    loop: false
+    title: Początek walki
+    gain: 0.8
+  - id: sfx-hit
+    kind: sfx
+    loop: false
+    title: Celne trafienie
+    gain: 0.75
+  - id: sfx-miss
+    kind: sfx
+    loop: false
+    title: Chybienie
+    gain: 0.7
+  - id: sfx-victory
+    kind: sfx
+    loop: false
+    title: Wygrana walka
+    gain: 0.75
+
+  - id: sfx-ring
+    kind: sfx
+    loop: false
+    cue: true
+    title: Brzęczyk domofonu
+    gain: 0.6
+    words:
+      - ['domofon|interkom|telefon|wideofon|komunikator|brzęczyk', 'dzwoni|zadzwoni|rozdzwoni|brzęcz|zabrzęcz|piszcz|zapiszcz|pika(?!nt)|pikn|zapika|wibruj|zawibrow|terkocz|zaterkot']
+      - ['(?:za|roz)?dzwoni(?:ł[aoiy]?|li|ą|ąc\p{L}*)?(?!\p{L})']
+    not: '(?:za)?dzwoni\p{L}* do(?!\p{L})|oddzwoni'
+  - id: sfx-door
+    kind: sfx
+    loop: false
+    cue: true
+    title: Pneumatyczne drzwi
+    gain: 0.6
+    words:
+      - ['drzwi|grodź|grodzi|właz|wrota', 'sycz|syk|rozsuw|rozsun|otw(?:ier|or|ar)|zasuw|zasun|trzas|zatrzas|uchyl|zamyka|zamknął|zamknęła|zamknęli|zamknęły']
+    not: '(?:za)?puk|kołat'
+  - id: sfx-gunshot
+    kind: sfx
+    loop: false
+    cue: true
+    title: Strzał na ulicy
+    gain: 0.6
+    words:
+      - ['strzał(?!k)|wystrzał|(?:wy|za|po|od)?strzel(?![bcn]|ist)|seri[aię] z(?!\p{L})|huk broni']
+      - ['spust', 'pociąg|nacis|ściąg']
+  - id: sfx-siren
+    kind: sfx
+    loop: false
+    cue: true
+    title: Przejeżdżająca syrena
+    gain: 0.6
+    words:
+      - ['syren']
+  - id: sfx-drone
+    kind: sfx
+    loop: false
+    cue: true
+    title: Przelatujący dron
+    gain: 0.6
+    words:
+      - ['dron', 'brzęcz|bzycz|bzyk|warcz|bucz|furkot|nadlat|zawis|krąż|przelat|przemyk|śmig|wiruj|zbliża|szum']
+  - id: sfx-elevator
+    kind: sfx
+    loop: false
+    cue: true
+    title: Stara winda
+    gain: 0.6
+    words:
+      - ['wind(?:a|y|zie|ę|ą|om|ach|ami)?(?!\p{L})', 'zgrzyt|szarpn|szarpie|rusz|staj|stan|zatrzym|zjeżdża|zjech|przyjeżdża|przyjech|dzwon|dzyń|gong|otw(?:ier|or|ar)|rozsuw|rozsun|sun|jęk|jęcz|trzeszcz']
+  - id: sfx-reload
+    kind: sfx
+    loop: false
+    cue: true
+    title: Przeładowanie pistoletu
+    gain: 0.6
+    words:
+      - ['przeładow(?!an)|przeładuj|odbezpiecz|repetuj|zarepetow|wprowadz\p{L}* nabój|zatrzask\p{L}* magazyn']
+      - ['magazyn(?:ek|ka|ku|kiem)(?!\p{L})', 'wsuw|wsun|wpin|wpią|wbij|wymien|wymia|zmien|zmia|zatrzas|zaskak|zaskocz|wskak|klik|szczęk']
+      - ['(?:odciąg|przeciąg|szarpn|zwalni|zwolni)\p{L}* (?:zamek|zamka|suwad)']
+  - id: sfx-glitch
+    kind: sfx
+    loop: false
+    cue: true
+    title: Zakłócenia w głośniku
+    gain: 0.6
+    words:
+      - ['zakłóce|interferenc|przester']
+      - ['szum(?:y|em|u|ów)? w (?:głośnik|słuchawk|kolczyk|interkom|domofon|radi|telefon|komunikator|lini|eterze)|zgrzyt\p{L}* w głośnik']
+      - ['trzeszcz|zatrzeszcz|trzaski(?!em)|chrobocz|charcz|zacharcz', 'głośnik|słuchawk|kolczyk|interkom|domofon|radi|telefon|komunikator|ekran|terminal|lini[ai]|eter']
+  - id: sfx-thunder
+    kind: sfx
+    loop: false
+    cue: true
+    title: Grzmot
+    gain: 0.6
+  - id: sfx-knock
+    kind: sfx
+    loop: false
+    cue: true
+    title: Pukanie do drzwi
+    gain: 0.6
