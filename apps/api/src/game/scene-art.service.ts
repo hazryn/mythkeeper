@@ -9,6 +9,7 @@ import { Campaign } from '../entities';
 import type { SceneArt } from '../entities/campaign.entity';
 import { ImagesService } from '../images/images.service';
 import { MediaService } from '../media/media.service';
+import { SceneJobs } from './painting-jobs';
 import { SessionService } from './session.service';
 
 /** A change to draw into one place's picture. Lasting ones (a body left in the cellar) become the place's picture for good; a moment (a hand rising from the snow) shows while the heroes stay. */
@@ -43,6 +44,7 @@ export class SceneArtService {
     private readonly media: MediaService,
     private readonly session: SessionService,
     private readonly content: ContentService,
+    private readonly jobs: SceneJobs,
   ) {}
 
   get enabled(): boolean {
@@ -56,6 +58,8 @@ export class SceneArtService {
     if (change.lasting) q.lasting.push(change);
     else q.moment = change;
     this.queues.set(campaignId, q);
+    // The table shows a loader by the place until the picture is in.
+    this.jobs.start(campaignId, change.location);
     if (!q.running) void this.session.track(this.drain(campaignId, q));
   }
 
@@ -77,10 +81,12 @@ export class SceneArtService {
         if (!next) break;
         if (next === q.moment) q.moment = null;
         await this.draw(campaignId, next);
+        if (!q.lasting.some((c) => c.location === next.location) && q.moment?.location !== next.location) this.jobs.done(campaignId, next.location);
       }
     } finally {
       q.running = false;
       this.queues.delete(campaignId);
+      await this.session.broadcast(campaignId).catch(() => undefined);
     }
   }
 
@@ -107,6 +113,7 @@ export class SceneArtService {
 
   /** Paints a place the heroes reached that the adventure has no picture for (a town gate), from its English description in the world's style; the screens get it when it is ready. */
   paintPlace(campaignId: string, location: string, prompt: string): void {
+    this.jobs.start(campaignId, location);
     void (async () => {
       try {
         const l = await this.session.load(campaignId);
@@ -118,6 +125,9 @@ export class SceneArtService {
         await this.session.broadcast(campaignId);
       } catch (e) {
         this.log.warn(`place ${location} not painted: ${(e as Error).message}`);
+      } finally {
+        this.jobs.done(campaignId, location);
+        await this.session.broadcast(campaignId).catch(() => undefined);
       }
     })();
   }

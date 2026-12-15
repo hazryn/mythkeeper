@@ -8,15 +8,15 @@ type Payload<E extends EventName> = Parameters<ServerEvents[E]>[0];
 export const roomOf = (campaignId: string) => `c:${campaignId}`;
 export const seatRoomOf = (campaignId: string, seat: SeatNo) => `c:${campaignId}:s:${seat}`;
 
-/** Events that tell how a roll went (a wound, healing, a won fight): held back until the narrator has told it. */
-const CONCEALED = new Set<EventName>(['hero.changed', 'combat.ended']);
+/** Events that tell how a roll went (a wound, healing, a won fight) or what the scribe made of the answer (a clue in the journal): held back until the narrator has told it. */
+const CONCEALED = new Set<EventName>(['hero.changed', 'combat.ended', 'journal.added', 'combat.started', 'chapter.started', 'hero.levelup', 'day.changed', 'campaign.completed', 'private.message']);
 /** After the narration is written, how long the table may take to start its last line before the hold counts it as heard. */
 export const REVEAL_GRACE_MS = 1500;
 /** A hold never outlives this: a lost table, a failed turn or a stuck voice must not hide the wounds for good. */
 export const REVEAL_LIMIT_MS = 120_000;
 
 interface Hold {
-  queued: { event: EventName; payload: unknown }[];
+  queued: { event: EventName; payload: unknown; seat?: SeatNo }[];
   /** The newest state held back; only the last one matters. */
   state: CampaignState | null;
   narrated: boolean;
@@ -62,6 +62,11 @@ export class Broadcaster {
   }
 
   toSeat<E extends EventName>(campaignId: string, seat: SeatNo, event: E, payload: Payload<E>): void {
+    const hold = this.holds.get(campaignId);
+    if (hold && CONCEALED.has(event)) {
+      hold.queued.push({ event, payload, seat });
+      return;
+    }
     this.server?.to(seatRoomOf(campaignId, seat)).emit(event, payload as never);
   }
 
@@ -120,7 +125,10 @@ export class Broadcaster {
     this.holds.delete(campaignId);
     clearTimeout(hold.limit);
     clearTimeout(hold.grace);
-    for (const q of hold.queued) this.emit(campaignId, q.event, q.payload as never);
+    for (const q of hold.queued) {
+      if (q.seat) this.server?.to(seatRoomOf(campaignId, q.seat)).emit(q.event, q.payload as never);
+      else this.emit(campaignId, q.event, q.payload as never);
+    }
     if (hold.state) this.emit(campaignId, 'state', hold.state);
   }
 

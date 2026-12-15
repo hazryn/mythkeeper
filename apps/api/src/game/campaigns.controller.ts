@@ -96,6 +96,14 @@ export class CampaignsController {
     return this.campaigns.say(id, seatNo(n), { ...input, audio: audio ? { buffer: audio.buffer, mimetype: audio.mimetype } : undefined });
   }
 
+  /** The table takes a hero out of the story for now, or brings them back. */
+  @Put(':id/seats/:n/away')
+  @HttpCode(204)
+  async away(@Param('id', ParseUUIDPipe) id: string, @Param('n', ParseIntPipe) n: number, @Body() body: unknown) {
+    const { away } = parse(z.object({ away: z.boolean() }), body);
+    await this.campaigns.stepOut(id, seatNo(n), away);
+  }
+
   @Post(':id/seats/:n/portrait')
   @HttpCode(204)
   async portrait(@Param('id', ParseUUIDPipe) id: string, @Param('n', ParseIntPipe) n: number) {

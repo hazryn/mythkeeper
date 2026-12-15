@@ -17,6 +17,12 @@ export const CONCEPT_EXAMPLES = [
   'Zbyszko, grabarz-amator z talentem do pogrzebów',
 ];
 
+/** The world's own examples of who a hero might be, or the shared ones. */
+export function conceptExamples(bundle: Pick<PackBundle, 'world'>): string[] {
+  const own = bundle.world.world.gm.conceptExamples;
+  return own?.length ? own : CONCEPT_EXAMPLES;
+}
+
 export function emptyDraft(): CreatorDraftView {
   return { name: null, archetype: null, ancestry: null, strength: null, concept: null, appearance: null, fear: null, pronouns: null };
 }
@@ -27,7 +33,8 @@ export function creatorOptions(bundle: PackBundle, content: ContentService, stat
   switch (state.stage) {
     case 'concept': {
       const seed = state.history.length;
-      const picks = [0, 1, 2].map((i) => CONCEPT_EXAMPLES[(seed * 3 + i) % CONCEPT_EXAMPLES.length]);
+      const examples = conceptExamples(bundle);
+      const picks = [0, 1, 2].map((i) => examples[(seed * 3 + i) % examples.length]);
       return [...picks.map((p, i) => ({ id: `example-${i}`, label: p })), surprise];
     }
     case 'archetype':

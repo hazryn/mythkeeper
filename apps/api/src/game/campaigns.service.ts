@@ -6,14 +6,15 @@ import type { LegacyEntry, Purchase, SeatNo, VoiceSetting } from '@mythkeeper/en
 import { MAX_TONE, echoOf, journey, nextOccurrence, phantomSpeech, rest, spendPoints, storyDay } from '@mythkeeper/engine';
 import { config } from '../config';
 import { ContentService, type PackBundle } from '../content/content.service';
-import { Campaign, Character, Seat, TranscriptEntry } from '../entities';
+import { Campaign, Character, JournalEntry, Seat, TranscriptEntry } from '../entities';
 import { OllamaService } from '../llm/ollama.service';
 import { castVoices, libraryVoices } from '../voice/casting';
 import { VoiceClient } from '../voice/voice.client';
 import { Broadcaster } from './broadcaster.service';
 import { CreatorInput, CreatorService } from './creator.service';
 import { NarratorService } from './narrator.service';
-import { SessionService, defaultVoices } from './session.service';
+import { SessionService, defaultVoices, inStory } from './session.service';
+import { ProgressService } from './progress.service';
 import { TurnService } from './turn.service';
 import { ChronicleService } from './chronicle.service';
 import { HeroVoiceService } from './hero-voice.service';
@@ -27,7 +28,7 @@ export interface SayInput extends CreatorInput {
 }
 
 /** Why a hands-free utterance was dropped: recogniser noise, the table's own voice, or the other phone heard it louder. */
-export type Ignored = 'noise' | 'echo' | 'crosstalk' | 'ended';
+export type Ignored = 'noise' | 'echo' | 'crosstalk' | 'ended' | 'away';
 
 /** At most this many lines of the table's latest turn are compared with what a phone heard. */
 const ECHO_LINES = 16;
@@ -49,9 +50,11 @@ export class CampaignsService {
     private readonly bus: Broadcaster,
     private readonly crosstalk: CrosstalkService,
     private readonly heroVoice: HeroVoiceService,
+    private readonly progress: ProgressService,
     @InjectRepository(Campaign) private readonly campaigns: Repository<Campaign>,
     @InjectRepository(Seat) private readonly seats: Repository<Seat>,
     @InjectRepository(TranscriptEntry) private readonly transcript: Repository<TranscriptEntry>,
+    @InjectRepository(JournalEntry) private readonly journal: Repository<JournalEntry>,
   ) {}
 
   /**
@@ -148,6 +151,31 @@ export class CampaignsService {
       .finally(() => this.session.broadcast(id));
   }
 
+  /** A hero steps out of the story (their player went home) or comes back. The hero is kept as is; while away, the GM, the fights and the turns leave them out. Queued behind the table's turn, so no turn counts them halfway. */
+  async stepOut(id: string, seatNo: SeatNo, away: boolean): Promise<void> {
+    const l0 = await this.session.load(id);
+    const seat0 = this.session.seat(l0, seatNo);
+    if (l0.campaign.phase !== 'playing') throw new ConflictException('Opowieść jeszcze się nie zaczęła.');
+    if (!seat0.character || seat0.creator?.ready === false) throw new ConflictException('Ten bohater jeszcze nie jest gotowy.');
+    if (seat0.away === away) return;
+    if (away && !l0.seats.some((s) => s.seatNo !== seatNo && inStory(s))) throw new ConflictException('Ktoś musi zostać w opowieści.');
+    await this.session.enqueue(id, async () => {
+      const l = await this.session.load(id);
+      const seat = this.session.seat(l, seatNo);
+      if (seat.away === away) return;
+      if (away && !l.seats.some((s) => s.seatNo !== seatNo && inStory(s))) throw new ConflictException('Ktoś musi zostać w opowieści.');
+      await this.seats.update(seat.id, { away });
+      seat.away = away;
+      // A hero back from elsewhere catches up with the party's experience.
+      if (!away) await this.progress.catchUp(l, seatNo);
+      // The journal tells the GM (and the table) why the hero is gone or back.
+      const name = seat.character!.name;
+      const entry = await this.journal.save(this.journal.create({ campaignId: id, seat: 'all', kind: 'note', text: away ? `${name} odłącza się od drużyny.` : `${name} wraca do drużyny.` }));
+      this.bus.toCampaign(id, 'journal.added', { id: Number(entry.id), seat: entry.seat, kind: entry.kind, text: entry.text, createdAt: entry.createdAt.toISOString() });
+    });
+    await this.session.broadcast(id);
+  }
+
   async remove(id: string): Promise<void> {
     await this.session.load(id);
     // The players' cloned voices stay in the voice library: they belong to the heroes, who may go on in another story.
@@ -238,13 +266,18 @@ export class CampaignsService {
 
   private async sayNow(id: string, seatNo: SeatNo, input: SayInput): Promise<{ text: string; ignored?: Ignored }> {
     const l0 = await this.session.load(id);
-    this.session.seat(l0, seatNo);
+    // A hero out of the story has no say in it until the table brings them back.
+    if (this.session.seat(l0, seatNo).away) {
+      if (input.handsFree) return { text: '', ignored: 'away' };
+      throw new ConflictException('Twój bohater odpoczywa poza opowieścią.');
+    }
     // After the epilogue the story waits for the table's choice; once the heroes went on, it is closed for good (they live in the sequel now).
     if (l0.campaign.completedAt && (!l0.campaign.lingering || (await this.campaigns.exists({ where: { sequelOf: id } })))) {
       if (input.handsFree) return { text: '', ignored: 'ended' };
       throw new ConflictException('Ta opowieść się skończyła. Na stole wybierzcie, co dalej.');
     }
     let text = input.text?.trim() ?? '';
+    let seconds: number | undefined;
     // The recording ended about when it arrived, before transcription.
     const arrived = Date.now();
     if (input.audio) {
@@ -253,7 +286,9 @@ export class CampaignsService {
       try {
         // Proper names the recogniser would otherwise mangle: people, places and the world of this pack.
         const hint = [...l0.bundle.campaign.npcs.map((n) => n.name), ...l0.seats.map((s) => s.character?.name ?? s.creator?.draft.name).filter(Boolean), ...l0.bundle.campaign.locations.map((x) => x.name), l0.bundle.world.world.name].join(', ');
-        text = (await this.voice.transcribe(input.audio.buffer, input.audio.mimetype, hint)).text.trim();
+        const heardText = await this.voice.transcribe(input.audio.buffer, input.audio.mimetype, hint);
+        text = heardText.text.trim();
+        seconds = heardText.audioSeconds;
       } catch (e) {
         this.crosstalk.drop(heard);
         throw e;
@@ -269,7 +304,7 @@ export class CampaignsService {
         return { text, ignored: 'crosstalk' };
       }
       // Hands-free recordings catch the room as well; a held button is the player alone.
-      if (!input.handsFree) this.heroVoice.offer(id, seatNo, input.audio, text, arrived);
+      if (!input.handsFree) this.heroVoice.offer(id, seatNo, input.audio, text, arrived, seconds);
     }
     if (!text && !input.option) throw new BadRequestException('Nic nie usłyszałem.');
     void this.session

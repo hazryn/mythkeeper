@@ -22,6 +22,8 @@ import { VoicesController } from './game/voices.controller';
 import { HealthController } from './health.controller';
 import { ImagesService } from './images/images.service';
 import { ExtrasService } from './game/extras.service';
+import { LooksService } from './game/looks.service';
+import { PortraitJobs, SceneJobs } from './game/painting-jobs';
 import { HeroVoiceService } from './game/hero-voice.service';
 import { SceneArtService } from './game/scene-art.service';
 import { ItemArtService } from './game/item-art.service';
@@ -37,6 +39,9 @@ import { VoiceClient } from './voice/voice.client';
   controllers: [ContentController, CampaignsController, VoicesController, WikiController, HealthController, AdventuresController],
   providers: [ContentService, GpuGate, OllamaService, VoiceClient, MediaService, ImagesService, Broadcaster, SessionService, NarratorService, CreatorService, MechanicsService, ProgressService, SceneArtService,
     ExtrasService,
+    PortraitJobs,
+    SceneJobs,
+    LooksService,
     HeroVoiceService, ItemArtService, WikiService, ChronicleService, CrosstalkService, TurnService, CampaignsService, GameGateway, AdventuresService],
 })
 export class AppModule {}

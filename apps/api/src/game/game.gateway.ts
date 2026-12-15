@@ -58,6 +58,14 @@ export class GameGateway implements OnGatewayInit, OnGatewayDisconnect {
     this.setVoice(campaignId, socket.id, body?.speaking === true);
   }
 
+  /** The table reads a line aloud now: the phones show it at the same moment as the TV's subtitles. */
+  @SubscribeMessage('table.line')
+  line(@ConnectedSocket() socket: Socket, @MessageBody() body: { turnId?: unknown; seq?: unknown }) {
+    const campaignId = socket.data.table as string | undefined;
+    if (!campaignId || typeof body?.turnId !== 'string' || typeof body.seq !== 'number') return;
+    this.bus.toCampaign(campaignId, 'narration.shown', { turnId: body.turnId, seq: body.seq });
+  }
+
   private speaking(campaignId: string): boolean {
     return [...(this.voices.get(campaignId)?.values() ?? [])].some(Boolean);
   }

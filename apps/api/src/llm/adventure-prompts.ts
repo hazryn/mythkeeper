@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { WorldGm } from '@mythkeeper/engine';
 import type { ChatMessage } from './ollama.service';
 
 /**
@@ -83,6 +84,7 @@ export const adventureChaptersSchema = z.object({
       z.object({
         title: z.string().min(2).max(70),
         goal: z.string().min(20).max(500),
+        objective: z.string().min(10).max(120),
         beats: z.array(z.string().min(10).max(500)).min(2).max(5),
         secrets: z.array(z.string().min(10).max(700)).min(1).max(3),
       }),
@@ -115,6 +117,8 @@ export interface AdventureSetting {
   worldName: string;
   worldSummary: string;
   place: { name: string; regionName: string; about: string };
+  /** How the world's GM writes: tone, names, what truths and places look like (world.yaml `gm`). */
+  gm: Pick<WorldGm, 'tone' | 'adventureNames' | 'truth' | 'places' | 'safePlaces'>;
 }
 
 export interface CastLine {
@@ -140,12 +144,13 @@ function system(s: AdventureSetting, step: string): ChatMessage {
     role: 'system',
     content: `Jesteś Mistrzem Gry i autorem przygód do gry fabularnej w świecie ${s.worldName}. ${ADVENTURE_MARKER} na jeden wieczór dla jednego albo dwóch graczy, krok po kroku. Teraz robisz krok: ${step}. Zwracasz wyłącznie JSON zgodny ze schematem.
 Świat: ${s.worldSummary}
-Ton: mroczna baśń, groza i czarny humor. Świat nie jest zły, świat jest ranny: Echa przeszłości wracają, magia zawsze ma cenę, a zwykli ludzie żartują, handlują i kłamią, żeby nie oszaleć.
+Miejsce akcji: ${s.place.name} (${s.place.regionName}). ${s.place.about}
+${s.gm.tone}
 Zasady:
-- Pisz po polsku (poza polami z opisem obrazu, te po angielsku), konkretnie, obrazami i drobnymi szczegółami, bez patosu i bez długich myślników.
-- Imiona i nazwy, które wymyślasz, brzmią jak z fantasy (Jorunn Frosthild, Ambrel Thistlewick, Halvine Jarrow, Bryndale, Dun Morvah), nigdy jak polskie (Jagna, Bogumił, Wawrzyniec, Brzeziny).
-- Trzymaj się wiedzy o świecie podanej niżej: ludy, stronnictwa, istoty i miejsca mają swoje obyczaje i sekrety, nie przecz im. Drobne szczegóły możesz dopisać.
-- Akcja dzieje się w miejscu: ${s.place.name} (${s.place.regionName}). ${s.place.about}`,
+- Pisz po polsku (poza polami z opisem obrazu, te po angielsku). Krótkie zdania, konkret i drobne szczegóły zamiast patosu. Pokaż, co ludzie robią, zamiast nazywać ich uczucia. Bez długich myślników.
+- Trzymaj się wiedzy o świecie podanej niżej: nazwy, miejsca, ludy, obyczaje i sekrety są faktami. Dopisuj szczegóły, nie zmieniaj faktów.
+${s.gm.adventureNames}
+- Nazw miejsc spoza opisu świata nie zapożyczaj.`,
   };
 }
 
@@ -192,11 +197,11 @@ export function adventureConceptMessages(s: AdventureSetting, lore: ConceptLore,
     section('Stronnictwa, które tu działają', lore.factions, 0),
     section('Istoty tej ziemi', lore.creatures, 0),
     `Krok 1, zarys przygody. Pola:
-- title: tytuł, 2–5 słów, jak „Zamieć w Dun Morvah” albo „Stypa w Selvareth”.
+- title: tytuł, 2–5 słów, jak „Zamieć w …” albo „Stypa w …”. Nazwę miejsca bierz tylko z wiedzy o świecie wyżej.
 - tagline: jedno albo dwa krótkie zdania zachęty dla graczy, z haczykiem i nutą czarnego humoru.
-- premise: 5–8 zdań dla Mistrza Gry: co to za miejsce, co się tu dzieje, kto jest w to wplątany i dlaczego bohaterowie tu trafiają.
-- truth: ukryta prawda w 3–5 zdaniach: co naprawdę się dzieje i dlaczego (Echo, istota, stronnictwo, czyjaś wina). Gracze odkrywają ją dopiero w trakcie.
-- chapterGoals: dokładnie 3 cele rozdziałów, po jednym zdaniu: poznanie i pierwsza zagadka, zaostrzenie, rozwiązanie z wyborem, który kosztuje.
+- premise: 5–8 zdań dla Mistrza Gry: co to za miejsce, co się tu dzieje, kto jest w to wplątany i dlaczego bohaterowie tu trafiają. Jeśli dostają płatne zlecenie, ustal tu warunki, kwotę i walutę.
+- truth: ukryta prawda w 3–5 zdaniach: co naprawdę się dzieje, kto albo co za tym stoi i dlaczego (${s.gm.truth}). Gracze odkrywają ją dopiero w trakcie.
+- chapterGoals: dokładnie 3 cele rozdziałów, po jednym zdaniu, każdy z wynikiem, który widać w grze: pierwszy trop odkryty, przełom, rozwiązanie z wyborem, który kosztuje.
 - drawsOn: id stron wiki (w nawiasach kwadratowych wyżej), z których przygoda korzysta.
 - month i day: kiedy zaczyna się historia, tak by pora roku pasowała do opowieści. month to jedna z nazw: ${months.map((m) => `${m.name} (${m.season})`).join(', ')}; day od 1 do 30.`,
   ];
@@ -211,12 +216,12 @@ export function adventureCastMessages(s: AdventureSetting, concept: AdventureCon
     section('Stronnictwa', factions, 0),
     `Krok 2, obsada: 4–6 postaci niezależnych, które bohaterowie spotkają. Pola każdej postaci:
 - given: imię, family: nazwisko albo przydomek (może być puste).
-- stranger: jak bohaterowie nazywają tę osobę, zanim usłyszą imię, 1–4 słowa z wielkiej litery („Karczmarka”, „Poborca”, „Chłopak w kożuchu”).
+- stranger: jak bohaterowie nazywają tę osobę, zanim usłyszą imię: to, co widać na pierwszy rzut oka, bez imienia i sekretów, 1–4 słowa z wielkiej litery („Karczmarka”, „Poborca”, „Chłopak w kożuchu”).
 - people: id ludu z listy wyżej (ludzie przeważają, ale niech pojawi się też ktoś z innego ludu, jeśli tu żyje).
 - gender: female albo male.
 - role: kim jest, krótko.
 - part: 1–2 zdania: co ta osoba ma wspólnego z ukrytą prawdą i z rozdziałami, czego chce i co ukrywa.
-Co najmniej jedna kobieta i jeden mężczyzna, imiona na różne litery. Ktoś jest kluczem do prawdy, ktoś przeszkadza, ktoś bawi.${note ? `\n${note}` : ''}`,
+Co najmniej jedna kobieta i jeden mężczyzna, imiona na różne litery. Ktoś jest kluczem do prawdy, ktoś przeszkadza, ktoś bawi. Jeśli przygoda zaczyna się w karczmie, zajeździe albo sklepie, w obsadzie jest osoba, która je prowadzi.${note ? `\n${note}` : ''}`,
   ];
   return [system(s, 'obsada'), { role: 'user', content: user.filter(Boolean).join('\n\n') }];
 }
@@ -232,10 +237,10 @@ Wzór tonu (inna postać, z innej przygody): humor poborcy Ambrela: „Wszystko 
 Pola:
 - aliases: 2–4 słowa, którymi ludzie przy stole mogą ją nazwać (imię, nazwisko, przezwisko, funkcja małą literą).
 - appearance: 2 zdania wyglądu z jednym charakterystycznym rekwizytem.
-- personality: 1–2 zdania charakteru, z tym, co pod spodem.
-- humor: czym ta postać bawi, z jednym przykładowym zdaniem w cudzysłowie „…”.
-- knows: 1–3 rzeczy, które wie i może powiedzieć bohaterom.
-- secrets: 1–2 sekrety związane z ukrytą prawdą.
+- personality: 1–2 zdania: czego chce i co robi pod presją (skąpiec w pożarze liczy straty), zamiast samych przymiotników.
+- humor: czym ta postać bawi, z jednym przykładowym zdaniem w jej własnym stylu, w cudzysłowie „…”.
+- knows: 1–3 rzeczy, które wie i może powiedzieć bohaterom, i skąd to wie (świadek słyszał huk, ale nie zna zaklęcia).
+- secrets: 1–2 fakty związane z ukrytą prawdą, które zna, ale zataja.
 - attitude: nastawienie do obcych od -3 (wroga) do 3 (życzliwa).
 - register: głos: low (niski), mid albo high (wysoki).
 - portraitPrompt: po angielsku, opis portretu: wiek, płeć, lud, twarz, włosy, ubiór, rekwizyt, wyraz twarzy, tło. Bez imion i bez stylu malarskiego.`,
@@ -258,16 +263,16 @@ export function adventureLocationsMessages(
     `Obsada:\n${castBlock(cast)}`,
     place ? `## Miejsce\n${snippet(place, 1400)}` : '',
     `## Bestiariusz (id: nazwa, opis)\n${bestiary.map((b) => `- ${b.id}: ${b.name}. ${b.about}`).join('\n')}`,
-    `Krok 4: 3–5 miejsc przygody (izba karczmy, przystań, cmentarz, piwnica), połączonych drogami. Pola każdego miejsca:
+    `Krok 4: 3–5 miejsc przygody (${s.gm.places}), połączonych drogami. Pola każdego miejsca:
 - key: krótki identyfikator małymi literami, bez polskich znaków i spacji (izba, stajnia, latarnia).
 - name: nazwa miejsca.
-- description: 2–3 zdania: co widać, słychać i czuć.
+- description: 2–3 zdania: co widać, słychać i czuć, i którędy prowadzi droga do sąsiedniego miejsca („Z izby schody prowadzą w dół do piwnicy”).
 - mood: kilka słów nastroju. timeOfDay: pora dnia. weather: pogoda.
 - features: 2–6 rzeczy, które można obejrzeć albo użyć.
-- exits: klucze miejsc, do których stąd prowadzi droga.
+- exits: klucze miejsc, do których stąd prowadzi droga bezpośrednio. Zwykłe przejścia wpisz w obu miejscach.
 - threats: id istot z bestiariusza, które mogą tu zaatakować; tylko z listy, puste, gdy żadna nie pasuje.
 - ambience: jedno z: ${ambience.join(', ')}. music: jedno z: ${music.join(', ')}.
-- safe: true tam, gdzie można bezpiecznie odpocząć (karczma, dom). hidden: true dla sekretnego miejsca (najwyżej jedno, nigdy pierwsze).
+- safe: true tam, gdzie można bezpiecznie odpocząć (${s.gm.safePlaces}). hidden: true dla sekretnego miejsca (najwyżej jedno, nigdy pierwsze).
 - imagePrompt: po angielsku, opis obrazu miejsca: co widać, światło, pogoda. Bez imion i bez stylu malarskiego.
 start: klucz miejsca, w którym zaczyna się opowieść.`,
   ];
@@ -283,9 +288,11 @@ export function adventureChaptersMessages(s: AdventureSetting, concept: Adventur
     section('Wiedza, z której korzysta przygoda', drawsOn, 500),
     `Krok 5: dokładnie 3 rozdziały, po jednym na każdy cel. Pola:
 - title: krótki tytuł rozdziału (1–3 słowa, bez numeru).
-- goal: cel rozdziału w 1–2 zdaniach: co bohaterowie mają osiągnąć, z nastrojem (w pierwszym dużo humoru, groza tylko w drobiazgach; w ostatnim wybór, który kosztuje).
-- beats: 3–5 scen albo zdarzeń, które Mistrz Gry może wprowadzić; z imionami postaci i nazwami miejsc.
-- secrets: 1–3 sekrety tego rozdziału: co jest prawdą i jak bohaterowie mogą to odkryć.`,
+- goal: cel rozdziału w 1–2 zdaniach, jako zdarzenie, po którym poznać sukces („Kupiec odebrał skrzynię”, nie „Pomóc kupcowi”). To notatka dla Mistrza Gry i może zawierać sekrety.
+- objective: ten sam cel tak, jak widzą go gracze na ekranie: jedno krótkie zdanie w trybie rozkazującym, do drugiej osoby („Odprowadź kupca do przeprawy i odbierz zapłatę”), tylko z tym, co bohaterowie wiedzą na początku rozdziału, bez sekretów i bez rozwiązania zagadki.
+- beats: 3–5 scen albo zdarzeń, które Mistrz Gry może wprowadzić: kto, gdzie i co robi, z imionami postaci i nazwami miejsc. Przy zapłacie podaj kwotę i walutę; obietnica zapłaty to jeszcze nie wypłata.
+- secrets: 1–3 sekrety tego rozdziału: co jest prawdą i jakim tropem bohaterowie mogą do tego dojść.
+Nastrój: w pierwszym rozdziale dużo humoru, groza tylko w drobiazgach; w ostatnim wybór, który kosztuje.`,
   ];
   return [system(s, 'rozdziały'), { role: 'user', content: user.filter(Boolean).join('\n\n') }];
 }
@@ -299,10 +306,10 @@ export function adventureFramingMessages(s: AdventureSetting, concept: Adventure
     `Rozdziały:\n${chapters.chapters.map((c, i) => `${i + 1}. ${c.title}: ${c.goal}`).join('\n')}`,
     `Krok 6, rama opowieści. Pola:
 - description: 2–3 zdania opisu przygody na kartę w bibliotece, dla graczy, bez zdradzania prawdy, jak „Jednostrzał na jeden wieczór. Karczma na przełęczy, poborca, milcząca zakonnica i gość, którego nikt nie pamięta.”
-- opening: polecenie dla Mistrza Gry, jak otworzyć pierwszą scenę (5–8 zdań): co opisać, kto co robi i mówi, jaki szczegół zostawić niepodkreślony. Zakończ zdaniem „Potem zapytaj bohaterów, co robią.”
+- opening: polecenie dla Mistrza Gry, jak otworzyć pierwszą scenę (5–8 zdań): pokaż miejsce przez konkretny szczegół; jeśli jest gospodarz, zacznij od tego, czym jest zajęty; wprowadzaj ludzi pojedynczo i do poznania imienia nazywaj ich określeniem z cudzysłowu w obsadzie; niech postać sama się odezwie, zamiast streszczać jej słowa; nie decyduj za bohaterów; zostaw jeden drobny trop bez komentarza. Zakończ zdaniem „Potem zapytaj bohaterów, co robią.”
 - bondQuestion: pytanie do graczy, co łączy ich bohaterów i po co tu są, jak „Co was łączy i po co, na litość wszystkich Ech, przechodzicie przez Fenrhaug w środku zimy?”
 - gmSecrets: 3–6 akapitów tylko dla Mistrza Gry: cała prawda z imionami i id postaci, motywy ludów i stronnictw, 2–3 możliwe rozwiązania i ich cena, najlepszy moment na wielką scenę.
-- startNpcs: id postaci obecnych w pierwszej scenie (z obsady).
+- startNpcs: id postaci obecnych w pierwszej scenie (z obsady), razem z gospodarzem, jeśli jest na miejscu.
 - coverPrompt: po angielsku, opis okładki przygody: miejsce i jedna wymowna scena, szeroki kadr, bez imion i bez stylu malarskiego.`,
   ];
   return [system(s, 'rama opowieści'), { role: 'user', content: user.filter(Boolean).join('\n\n') }];

@@ -39,6 +39,10 @@ export class Seat {
   @Column({ name: 'voice_sample', type: 'jsonb', nullable: true })
   voiceSample: { cloneId: string; chars: number } | null;
 
+  /** The hero stepped out of the story for now (their player went home): the GM, the fights and the turns leave them out until the table brings them back. */
+  @Column({ default: false })
+  away: boolean;
+
   @Column({ name: 'character_id', type: 'uuid', nullable: true })
   characterId: string | null;
 

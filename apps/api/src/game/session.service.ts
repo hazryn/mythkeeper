@@ -1,16 +1,19 @@
-import { BeforeApplicationShutdown, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BeforeApplicationShutdown, Injectable, Logger, NotFoundException, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, MoreThan, Not, Repository } from 'typeorm';
-import { ATTRIBUTE_KEYS, OFFENSIVE_SCHOOLS, purchaseBlocked, purchaseCost, heardNames, nameLabel, nameLines, roleCaption, healerUsesLeft, heroCondition, knownPlaces, placeHistory, standingLabel, EXTRA_SPEAKER, gameDate, type VoiceColor, storyDay, journey, type GameDate, type LoreEntry, type StandingView, potionCount, woundLabel, xpToNext, levelProgress, type CampaignState, type CampaignSummary, type CharacterSheet, type LoadedWorld, type EncounterView, type Enemy, type HeroItem, type HeroUpgrade, type HeroSpell, type HeroView, type Spell, learnableSpells, knownSpells, carriedElixirs, type MapView, type WorldMapView, type Npc, type Purchase, type Ruleset, type SeatNo, type SeatView, type TranscriptLine, type VoiceSetting } from '@mythkeeper/engine';
-import { withExtras, withPlaces } from './cast';
+import { In, Like, MoreThan, Not, Repository } from 'typeorm';
+import { SOUND_CUES, audioCueRules, loadAudioPack, type SoundCue, itemStack, overusedTics, ATTRIBUTE_KEYS, HEALER_ABILITY, isOffensiveSchool, purchaseBlocked, purchaseCost, heardNames, nameLabel, nameLines, roleCaption, healerUsesLeft, heroCondition, knownPlaces, placeHistory, standingLabel, EXTRA_SPEAKER, gameDate, type VoiceColor, storyDay, journey, type GameDate, type LoreEntry, type StandingView, potionCount, woundLabel, xpToNext, levelProgress, type CampaignState, type CampaignSummary, type CampaignPack, type GoalView, type CharacterSheet, type LoadedWorld, type EncounterView, type Enemy, type HeroItem, type HeroUpgrade, type HeroSpell, type HeroView, type Spell, learnableSpells, knownSpells, carriedElixirs, type MapView, type WorldMapView, type Npc, type Purchase, type Ruleset, type SeatNo, type SeatView, type TableTerms, type TranscriptLine, type VoiceSetting } from '@mythkeeper/engine';
+import { castFor } from './cast';
+import { PortraitJobs, SceneJobs } from './painting-jobs';
 import { ContentService, PackBundle } from '../content/content.service';
 import { Campaign, Character, GameEvent, JournalEntry, NpcState, Seat, TranscriptEntry } from '../entities';
-import { relative } from 'node:path';
+import { existsSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import { config } from '../config';
 import type { GameContext } from '../llm/prompts';
 import { Broadcaster } from './broadcaster.service';
 import { ItemArtService } from './item-art.service';
-import { gmWiki } from './wiki-gm';
+import { GM_WIKI_MEANT, GM_WIKI_PAGES, gmWiki, WIKI_MEANT_LINES, wikiMatchPages } from './wiki-gm';
+import { VoiceClient } from '../voice/voice.client';
 import { creatorView } from './creator.view';
 
 /** A seat whose hero is in the story: made and accepted by its player (one still being changed by voice stays out of the scene, the fights and the GM's eyes). */
@@ -28,8 +31,9 @@ export function standingView(lore: LoreEntry[], standing: Record<string, number>
     .sort((a, b) => b.value - a.value);
 }
 
+/** A hero who is in the story now: made, accepted by their player and not stepped out. */
 export function inStory(s: Seat): boolean {
-  return !!s.character && s.creator?.ready !== false;
+  return !!s.character && s.creator?.ready !== false && !s.away;
 }
 
 /** Every raise the hero's points could buy, with its price and what stands in the way. */
@@ -55,7 +59,29 @@ export interface Loaded {
   bundle: PackBundle;
 }
 
-const RECENT_LINES = 12;
+/** The last exchanges in the GM's context: at least this many lines, and the window only grows until RECENT_STEP more have come, then jumps forward. A window that slid by every line would change the GM prompt from its start every turn, and the model would read it all again (see contextLayers). */
+const RECENT_LINES = 10;
+const RECENT_STEP = 20;
+/** The lines the wiki is chosen from: what was just said, not the whole window. */
+const WIKI_LINES = 12;
+
+/**
+ * The heroes' goals as the table and the GM see them: the chapter's main goal from the pack first, then what the story added. With a chapter goal in place, a goal the scribe called main is a side one: the chapter goal is the one main line. Once the story reaches it (the books strike it out, the chapter may go on), it stays among the reached goals and the story's own main goals lead again.
+ */
+export function tableGoals(campaign: Pick<Campaign, 'chapterId' | 'goals' | 'completedAt'>, pack: CampaignPack): GoalView[] {
+  const chapter = pack.chapters.find((c) => c.id === campaign.chapterId) ?? pack.chapters[0];
+  const goal = campaign.completedAt ? undefined : chapter?.objective;
+  const objective = goal && !(campaign.goals ?? []).some((g) => g.done && g.text === goal) ? goal : undefined;
+  const story = (campaign.goals ?? []).map((g) => (objective && !g.done && g.kind === 'main' ? { ...g, kind: 'side' as const } : g));
+  return objective ? [{ id: 0, kind: 'main', text: objective, done: false, doneAt: null }, ...story] : story;
+}
+
+/** How many of the latest lines the GM sees when the transcript has `count`: from RECENT_LINES up to RECENT_LINES + RECENT_STEP - 1, so the first line shown stays put for RECENT_STEP lines. */
+export function recentShown(count: number): number {
+  return count <= RECENT_LINES ? count : RECENT_LINES + ((count - RECENT_LINES) % RECENT_STEP);
+}
+/** The GM's own latest lines searched for stock gestures it keeps repeating. */
+const TICS_LINES = 40;
 /** Milestones in the GM's context: the whole spine of a long campaign, a line each. */
 const MILESTONES = 16;
 
@@ -66,9 +92,31 @@ export const RECAP_AFTER_MS = 30 * 60 * 1000;
 /** How long a restart waits for the tables to finish their current work. */
 const SHUTDOWN_GRACE_MS = 120_000;
 
+/** A deed of the heroes as the scribe recorded it, with the place and the day it happened. */
+export interface DeedRecord {
+  text: string;
+  witnesses: string[];
+  loud: number;
+  place: string | null;
+  day: number | null;
+}
+
+/** How many of the latest deeds are read, and how many reach the GM at most. */
+const DEEDS_READ = 30;
+const DEEDS_SHOWN = 6;
+
+/** The heroes' deeds that matter in this scene: done right here, seen by someone who is here now, or loud enough to have travelled (a burnt inn is talked about in the next town). The newest last. */
+export function rememberedDeeds(all: DeedRecord[], here: string | null, present: readonly string[]): GameContext['deeds'] {
+  return all
+    .map((d) => ({ text: d.text, here: !!here && d.place === here, witnesses: d.witnesses.filter((w) => present.includes(w)), rumour: d.loud >= 2 && d.place !== here }))
+    .filter((d) => d.here || d.witnesses.length || d.rumour)
+    .slice(-DEEDS_SHOWN);
+}
+
 @Injectable()
-export class SessionService implements BeforeApplicationShutdown {
+export class SessionService implements BeforeApplicationShutdown, OnApplicationBootstrap {
   private readonly log = new Logger(SessionService.name);
+  private readonly cuesByDir = new Map<string, { available: ReadonlySet<string>; rules: readonly SoundCue[] }>();
   private readonly queues = new Map<string, Promise<unknown>>();
   /** Work that runs beside the queues (portraits, scene art): a restart waits for it too. */
   private readonly background = new Set<Promise<unknown>>();
@@ -84,6 +132,9 @@ export class SessionService implements BeforeApplicationShutdown {
     private readonly content: ContentService,
     private readonly bus: Broadcaster,
     private readonly itemArt: ItemArtService,
+    private readonly portraitJobs: PortraitJobs,
+    private readonly sceneJobs: SceneJobs,
+    private readonly voice: VoiceClient,
   ) {
     this.itemArt.onReady((ids) => ids.forEach((id) => void this.broadcast(id)));
   }
@@ -93,7 +144,10 @@ export class SessionService implements BeforeApplicationShutdown {
     const prev = this.queues.get(campaignId) ?? Promise.resolve();
     this.busy.set(campaignId, (this.busy.get(campaignId) ?? 0) + 1);
     const run = prev.then(job, job).finally(() => {
-      this.busy.set(campaignId, (this.busy.get(campaignId) ?? 1) - 1);
+      const left = (this.busy.get(campaignId) ?? 1) - 1;
+      this.busy.set(campaignId, left);
+      // The last state the phones got may have been sent mid-job (the creator's question goes out before it is read aloud), so they would keep showing a busy table; an idle table tells them once more.
+      if (left === 0) void this.broadcast(campaignId);
     });
     this.queues.set(
       campaignId,
@@ -108,6 +162,11 @@ export class SessionService implements BeforeApplicationShutdown {
     this.background.add(held);
     void held.finally(() => this.background.delete(held));
     return work;
+  }
+
+  /** The voice service embeds each world's pages once, a few seconds of CPU: done now rather than in the first turn, which would go without them. */
+  onApplicationBootstrap(): void {
+    for (const w of this.content.worlds()) void this.voice.wikiPrepare(wikiMatchPages(this.content.world(w.id).lore));
   }
 
   /** A restart (a deploy, a code change in dev) lets the tables finish what they are doing first: a turn or a hero half made is not lost. Bounded, so a hung model cannot hold the restart forever. */
@@ -139,7 +198,7 @@ export class SessionService implements BeforeApplicationShutdown {
     if (!campaign) throw new NotFoundException('campaign not found');
     const seats = await this.seats.find({ where: { campaignId: id }, order: { seatNo: 'ASC' } });
     // The people the GM brought into this story stand in its cast beside the pack's own.
-    const l = { campaign, seats, bundle: withPlaces(withExtras(this.content.bundle(campaign.packId), campaign.extras), campaign.places) };
+    const l = { campaign, seats, bundle: castFor(this.content.bundle(campaign.packId), campaign) };
     if (!campaign.knownNames) await this.recallNames(l);
     // Heroes made before spells and side schools know their path's starting spells and side school; the sheet keeps them from the next save on.
     for (const s of seats) {
@@ -207,30 +266,48 @@ export class SessionService implements BeforeApplicationShutdown {
     return { count: rows.filter((r) => r.payload.kind === 'GAME_ACTION').length, found: !!last, last: last?.payload ?? null };
   }
 
-  async context(l: Loaded): Promise<GameContext> {
-    const [recent, journal, milestones, states, chapter, places] = await Promise.all([
-      this.transcript.find({ where: { campaignId: l.campaign.id, channel: 'play' }, order: { id: 'DESC' }, take: RECENT_LINES }),
+  /** Has the voice service read the newest lines for the wiki pages they mean, while the turn does other work (the interpreter needs no wiki): the narration's context then finds them ready. */
+  warmWiki(l: Loaded): void {
+    void this.transcript
+      .find({ where: { campaignId: l.campaign.id, channel: 'play' }, order: { id: 'DESC' }, take: WIKI_MEANT_LINES, select: { id: true, text: true } })
+      .then((rows) => this.voice.wikiMatch(wikiMatchPages(l.bundle.world.lore), rows.reverse().map((r) => r.text), GM_WIKI_PAGES + GM_WIKI_MEANT))
+      .catch((e: Error) => this.log.warn(`wiki warm-up failed: ${e.message}`));
+  }
+
+  /** `wiki: false` leaves out the pages meant by the last lines, for a prompt that has no wiki (the interpreter): it does not wait for the voice service. */
+  async context(l: Loaded, opts: { wiki?: boolean } = {}): Promise<GameContext> {
+    const [lastLines, lineCount, journal, milestones, states, chapter, places, deeds, told] = await Promise.all([
+      this.transcript.find({ where: { campaignId: l.campaign.id, channel: 'play' }, order: { id: 'DESC' }, take: RECENT_LINES + RECENT_STEP - 1 }),
+      this.transcript.count({ where: { campaignId: l.campaign.id, channel: 'play' } }),
       this.journal.find({ where: { campaignId: l.campaign.id, kind: Not(In(['chapter', 'milestone'])) }, order: { id: 'DESC' }, take: 10 }),
       this.journal.find({ where: { campaignId: l.campaign.id, kind: 'milestone' }, order: { id: 'DESC' }, take: MILESTONES }),
       this.npcStates.find({ where: { campaignId: l.campaign.id } }),
       this.actionsSince(l.campaign.id, 'chapter'),
       this.places(l),
+      this.gameEvents.find({ where: { campaignId: l.campaign.id, type: 'deed' }, order: { id: 'DESC' }, take: DEEDS_READ }),
+      this.transcript.find({ where: { campaignId: l.campaign.id, channel: 'play', speaker: Not(Like('seat:%')) }, order: { id: 'DESC' }, take: TICS_LINES, select: { id: true, text: true } }),
     ]);
+    const recent = lastLines.slice(0, recentShown(lineCount)).reverse();
+    const said = recent.slice(-WIKI_LINES).map((r) => r.text);
+    // Room for the pages named and the ones meant: the voice service returns the best first, gmWiki drops those already named.
+    const meant = opts.wiki === false ? [] : await this.voice.wikiMatch(wikiMatchPages(l.bundle.world.lore), said.slice(-WIKI_MEANT_LINES), GM_WIKI_PAGES + GM_WIKI_MEANT);
     return {
       bundle: l.bundle,
+      sounds: this.placeSounds(l),
       tone: l.campaign.tone,
       chapterId: l.campaign.chapterId,
       location: this.content.location(l.bundle, l.campaign.locationId) ?? null,
       npcsPresent: this.npcsPresent(l),
-      npcAttitudes: Object.fromEntries(states.map((s) => [s.npcId, { attitude: s.attitude, met: s.met }])),
+      companions: (l.campaign.companions ?? []).filter((n) => l.campaign.npcsPresent.includes(n)),
+      npcAttitudes: Object.fromEntries(states.map((s) => [s.npcId, { attitude: s.attitude, met: s.met, bonds: s.bonds ?? {} }])),
       heroes: l.seats.filter(inStory).map((s) => ({ seatNo: s.seatNo, sheet: s.character!.sheet, playerName: s.playerName })),
       bond: l.campaign.bond,
       summary: l.campaign.summary,
       knownNames: l.campaign.knownNames ?? {},
       journal: journal.reverse().map((j) => j.text),
-      goals: (l.campaign.goals ?? []).filter((g) => !g.done).map(({ id, kind, text }) => ({ id, kind, text })),
+      goals: tableGoals(l.campaign, l.bundle.campaign.pack).filter((g) => !g.done).map(({ id, kind, text }) => ({ id, kind, text })),
       milestones: milestones.reverse().map((j) => j.text),
-      recent: recent.reverse().map((r) => ({ speakerName: r.speakerName, text: r.text })),
+      recent: recent.map((r) => ({ speakerName: r.speakerName, text: r.text })),
       encounter: l.campaign.encounter,
       threats: this.threats(l),
       legacy: l.campaign.legacy ?? [],
@@ -242,7 +319,9 @@ export class SessionService implements BeforeApplicationShutdown {
       places,
       factions: l.bundle.world.lore.filter((p) => p.kind === 'faction').map((p) => `${p.id} (${p.title})`),
       // The world's wiki for what is in play: where the story is, the heroes' peoples and what was just named.
-      wiki: gmWiki(l, recent.map((r) => r.text)),
+      wiki: gmWiki(l, said, meant.map((m) => m.id)),
+      tics: overusedTics(told.map((t) => t.text)),
+      deeds: rememberedDeeds(deeds.reverse().map((d) => d.payload as unknown as DeedRecord), l.campaign.locationId, l.campaign.npcsPresent ?? []),
     };
   }
 
@@ -256,6 +335,8 @@ export class SessionService implements BeforeApplicationShutdown {
       been = new Set(moves.map((m) => String(m.payload.to)));
     }
     const near = new Set(locations.find((x) => x.id === here)?.exits ?? []);
+    // A place the story made up on the road (a town a day's walk away) is not on the adventure's map: from there only its neighbours are a step away, not the inn back in the village.
+    if ((l.campaign.places ?? []).some((p) => p.id === here)) return locations.filter((x) => x.id === here || near.has(x.id) || x.exits.includes(here)).map((x) => x.id);
     return locations.filter((x) => !x.hidden || x.id === here || been.has(x.id) || near.has(x.id) || x.exits.includes(here)).map((x) => x.id);
   }
 
@@ -276,6 +357,40 @@ export class SessionService implements BeforeApplicationShutdown {
         return { uid: f.uid, name: f.name, portrait: this.content.assetUrl(l.bundle.world.dir, kind?.portrait), condition: f.gone ? 'wycofał się' : woundLabel(f.hp, f.hpMax), hpPct: Math.round((Math.max(0, f.hp) / f.hpMax) * 100), down: f.hp <= 0, gone: f.gone };
       }),
     };
+  }
+
+  /** Where the world's music, ambience and sound effects are served from. */
+  audioBase(l: Loaded): string {
+    return `/media/content/${relative(config.contentDir, l.bundle.world.dir)}/audio`;
+  }
+
+  /** Ambience and music the world has recordings for (audio/amb-*.ogg, audio/music-*.ogg), for places the story makes up; the title and fight music are not for places. */
+  placeSounds(l: Loaded): { ambience: string[]; music: string[] } {
+    const dir = join(l.bundle.world.dir, 'audio');
+    const files = existsSync(dir) ? readdirSync(dir) : [];
+    const of = (prefix: string) => files.filter((f) => f.startsWith(prefix) && f.endsWith('.ogg')).map((f) => f.slice(prefix.length, -4));
+    return { ambience: [...new Set(['silence', ...of('amb-')])], music: of('music-').filter((m) => m !== 'title' && m !== 'combat') };
+  }
+
+  /**
+   * The narration cues the world has sound files for (audio/sfx-<cue>.ogg) and the words that call them, read once per world. A world whose audio.yaml gives a cue its own words is heard by its pack (audioCueRules); otherwise the built-in Polish words of SOUND_CUES apply, as in Eryndor.
+   */
+  soundCues(l: Loaded): { available: ReadonlySet<string>; rules: readonly SoundCue[] } {
+    const dir = join(l.bundle.world.dir, 'audio');
+    let cues = this.cuesByDir.get(dir);
+    if (!cues) {
+      const files = existsSync(dir) ? readdirSync(dir) : [];
+      let rules: readonly SoundCue[] = SOUND_CUES;
+      try {
+        const pack = loadAudioPack(l.bundle.world.dir);
+        if (pack?.tracks.some((t) => t.cue && t.words?.length)) rules = audioCueRules(pack);
+      } catch (e) {
+        this.log.warn(`cue words of ${dir} not read (${(e as Error).message}), using the built-in ones`);
+      }
+      cues = { available: new Set(rules.map((c) => c.cue).filter((c) => files.includes(`sfx-${c}.ogg`))), rules };
+      this.cuesByDir.set(dir, cues);
+    }
+    return cues;
   }
 
   /** Speaker id to display name and portrait (narrator, NPC ids, seat:N). */
@@ -350,8 +465,8 @@ export class SessionService implements BeforeApplicationShutdown {
       xpToNext: xpToNext(c.sheet),
       levelProgress: levelProgress(c.sheet),
       potions: potionCount(c.sheet),
-      healerUses: c.sheet.abilities.some((a) => a.id === 'rece-uzdrowiciela') ? healerUsesLeft(c.sheet) : null,
-      offensiveMagic: c.sheet.schools.some((s) => s in OFFENSIVE_SCHOOLS),
+      healerUses: c.sheet.abilities.some((a) => a.id === HEALER_ABILITY) ? healerUsesLeft(c.sheet) : null,
+      offensiveMagic: c.sheet.schools.some((s) => isOffensiveSchool(r, s)),
       profile: { concept: p.concept, backstory: p.backstory, appearance: p.appearance, personality: p.personality, fear: p.fear, goal: p.goal, pronouns: p.pronouns },
       items: this.items(l, c.sheet),
       points: c.sheet.points ?? 0,
@@ -362,17 +477,20 @@ export class SessionService implements BeforeApplicationShutdown {
   }
 
   private items(l: Loaded, sheet: CharacterSheet): HeroItem[] {
-    const art = (name: string) => this.itemArt.url(l.campaign.id, l.bundle.ruleset.id, name, l.bundle.world.world.summary);
+    const art = (name: string) => this.itemArt.url(l.campaign.id, l.bundle.ruleset.id, name, l.bundle.world.world.summary, l.bundle.world.world.gm.itemStyle);
     const weapons: HeroItem[] = sheet.weapons.map((w) => ({ name: w.name, kind: 'weapon', detail: `${w.damage}${w.ranged ? ', z dystansu' : ''}`, image: art(w.name) }));
+    // One row per kind of thing with how many the hero carries next to it ("Bukłak z wodą ×3"), and the picture shows one of them.
+    const potions = l.bundle.ruleset.terms.potionsGen.toLowerCase();
     const gear: HeroItem[] = sheet.equipment
-      .filter((e) => !sheet.weapons.some((w) => e.startsWith(w.name)) && !/mikstur/i.test(e))
-      .map((e) => ({ name: e, kind: ARMOR_RE.test(e) ? 'armor' : 'gear', detail: null, image: art(e) }));
+      .map(itemStack)
+      .filter(({ name }) => !sheet.weapons.some((w) => name.startsWith(w.name)) && !name.toLowerCase().includes(potions))
+      .map(({ name, count }) => ({ name, kind: ARMOR_RE.test(name) ? 'armor' : 'gear', detail: count > 1 ? `×${count}` : null, image: art(name) }));
     const r = l.bundle.ruleset;
     // Elixirs from the ruleset's list; a ruleset without one still counts the plain healing potions.
     const bottles: HeroItem[] = r.elixirs.length
       ? carriedElixirs(r, sheet).map(({ elixir, count }) => ({ name: elixir.name, kind: 'potion', detail: `×${count}`, image: art(elixir.name), about: elixir.effect }))
       : potionCount(sheet)
-        ? [{ name: 'Mikstura lecznicza', kind: 'potion', detail: `×${potionCount(sheet)}`, image: art('Mikstura lecznicza') }]
+        ? [{ name: r.terms.potionTitle, kind: 'potion', detail: `×${potionCount(sheet)}`, image: art(r.terms.potionTitle) }]
         : [];
     // Descriptions written earlier for any table come along; elixirs carry their effect from the ruleset.
     return [...weapons, ...gear, ...bottles].map((i) => (i.about ? i : { ...i, about: this.itemArt.knownAbout(r.id, i.name) ?? undefined }));
@@ -385,7 +503,7 @@ export class SessionService implements BeforeApplicationShutdown {
     const item = sheet ? this.items(l, sheet).find((i) => i.name === name) : undefined;
     if (!item) throw new NotFoundException('Bohater nie ma takiego przedmiotu.');
     if (item.about) return { about: item.about };
-    const kind = { weapon: 'broń', armor: 'pancerz', potion: 'eliksir', gear: 'wyposażenie' }[item.kind];
+    const kind = { weapon: 'broń', armor: 'pancerz', potion: l.bundle.ruleset.terms.elixir, gear: 'wyposażenie' }[item.kind];
     return { about: await this.itemArt.about(l.bundle.ruleset.id, item.name, kind, item.detail, l.bundle.world.world.summary) };
   }
 
@@ -484,12 +602,14 @@ export class SessionService implements BeforeApplicationShutdown {
       campaign.completedAt ? this.campaigns.findOne({ where: { sequelOf: id }, select: { id: true } }) : Promise.resolve(null),
     ]);
     const stateOf = new Map(states.map((s) => [s.npcId, s]));
+    const painting = this.portraitJobs.painting(campaign.id);
     const loc = this.content.location(bundle, campaign.locationId);
     const chapter = bundle.campaign.pack.chapters.find((c) => c.id === campaign.chapterId) ?? null;
     const seats: SeatView[] = l.seats.map((s) => ({
       seatNo: s.seatNo,
       playerName: s.playerName,
       connected: this.bus.isPresent(id, s.seatNo),
+      away: s.away,
       creator: s.creator ? creatorView(bundle, this.content, s.creator) : null,
       hero: this.hero(l, s),
     }));
@@ -502,6 +622,9 @@ export class SessionService implements BeforeApplicationShutdown {
       packId: campaign.packId,
       rulesetId: bundle.ruleset.id,
       worldId: bundle.world.world.id,
+      worldName: bundle.world.world.name,
+      worldTitle: bundle.world.world.title,
+      terms: tableTerms(bundle.ruleset),
       journeys: campaign.completedAt ? this.journeys(l) : {},
       date: today(l),
       standing: standingView(bundle.world.lore, campaign.standing ?? {}),
@@ -512,11 +635,12 @@ export class SessionService implements BeforeApplicationShutdown {
       tone: campaign.tone,
       chapter: chapter ? { id: chapter.id, title: chapter.title } : null,
       location: loc
-        ? { id: loc.id, name: loc.name, image: this.sceneImage(l, loc.id) ?? this.content.assetUrl(bundle.campaign.dir, loc.image), mood: loc.mood, ambience: loc.ambience, music: campaign.encounter ? 'combat' : loc.music, timeOfDay: loc.timeOfDay, weather: loc.weather, changes: campaign.placeNotes?.[loc.id] ?? [] }
+        ? { id: loc.id, name: loc.name, image: this.sceneImage(l, loc.id) ?? this.content.assetUrl(bundle.campaign.dir, loc.image), mood: loc.mood, ambience: loc.ambience, music: campaign.encounter ? 'combat' : loc.music, timeOfDay: loc.timeOfDay, weather: loc.weather, changes: campaign.placeNotes?.[loc.id] ?? [], imagePending: this.sceneJobs.painting(campaign.id).has(loc.id) }
         : null,
       map: this.mapView(l, moves.map((m) => (m.payload as { to?: string }).to ?? '').filter(Boolean)),
       worldMap: this.worldMapView(l),
       npcsPresent: campaign.npcsPresent,
+      companions: (campaign.companions ?? []).filter((n) => campaign.npcsPresent.includes(n)),
       npcs: bundle.campaign.npcs.map((n) => ({
         id: n.id,
         name: this.npcLabel(l, n),
@@ -524,7 +648,9 @@ export class SessionService implements BeforeApplicationShutdown {
         role: n.role,
         caption: roleCaption(n.role),
         portrait: this.content.assetUrl(bundle.campaign.dir, n.portrait),
+        portraitPending: painting.has(n.id),
         attitude: stateOf.get(n.id)?.attitude ?? n.attitude,
+        bonds: stateOf.get(n.id)?.bonds ?? {},
         met: stateOf.get(n.id)?.met ?? false,
       })),
       seats,
@@ -535,12 +661,12 @@ export class SessionService implements BeforeApplicationShutdown {
       suggestions: campaign.suggestions,
       journal: journal.map((j) => ({ id: Number(j.id), seat: j.seat, kind: j.kind, text: j.text, createdAt: j.createdAt.toISOString() })),
       // Open goals first, the main ones before the side ones; then the reached ones, newest first.
-      goals: [...(campaign.goals ?? [])].sort((a, b) => Number(a.done) - Number(b.done) || (a.done ? (b.doneAt ?? '').localeCompare(a.doneAt ?? '') : Number(a.kind === 'side') - Number(b.kind === 'side') || a.id - b.id)),
+      goals: tableGoals(campaign, bundle.campaign.pack).sort((a, b) => Number(a.done) - Number(b.done) || (a.done ? (b.doneAt ?? '').localeCompare(a.doneAt ?? '') : Number(a.kind === 'side') - Number(b.kind === 'side') || a.id - b.id)),
       transcript: transcript.reverse().map((t) => this.line(l, t)),
       busy: this.isBusy(id),
       publicOrigin: config.publicOrigin,
       liveClones: config.liveClones,
-      audioBase: `/media/content/${relative(config.contentDir, bundle.world.dir)}/audio`,
+      audioBase: this.audioBase(l),
       encounter: this.encounterView(l),
       // A finished story needs no reminder: the end card is what the table sees.
       recapDue: campaign.phase === 'playing' && !campaign.completedAt && (await this.recapDue(id)),
@@ -576,7 +702,7 @@ export class SessionService implements BeforeApplicationShutdown {
 
   async summaries(): Promise<CampaignSummary[]> {
     const all = await this.campaigns.find({ order: { updatedAt: 'DESC' }, take: 50 });
-    const seats = all.length ? await this.seats.find({ where: { campaignId: In(all.map((c) => c.id)) } }) : [];
+    const seats = all.length ? await this.seats.find({ where: { campaignId: In(all.map((c) => c.id)) }, order: { seatNo: 'ASC' } }) : [];
     return all.flatMap((c) => {
       let bundle: PackBundle;
       try {
@@ -609,3 +735,9 @@ export function defaultVoices(bundle: PackBundle): Record<string, VoiceSetting> 
 }
 
 export type { Character };
+
+/** The ruleset's words the screens show. */
+function tableTerms(r: Ruleset): TableTerms {
+  const t = r.terms;
+  return { currency: t.currency, magicTitle: t.magicTitle, strainShort: t.strainShort, strainShortGen: t.strainShortGen, spell: t.spell, spellGen: t.spellGen, spellPlural: t.spellPlural, spellsGen: t.spellsGen, cast: t.cast, tiers: t.tiers, potionInstr: t.potionInstr, healerInstr: t.healerInstr, healerLabel: t.healerLabel, spellHint: t.spellHint, strain: t.strain, elixir: t.elixir, potionShort: t.potionShort, school: t.school, schoolGen: t.schoolGen };
+}

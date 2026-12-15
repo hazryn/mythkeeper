@@ -10,6 +10,11 @@ export class ContentController {
     return this.content.packs();
   }
 
+  @Get('worlds')
+  worlds() {
+    return this.content.worlds();
+  }
+
   @Get('rulesets/:id')
   ruleset(@Param('id') id: string) {
     const r = this.content.ruleset(id);

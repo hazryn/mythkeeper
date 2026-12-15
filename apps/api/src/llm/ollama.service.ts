@@ -20,8 +20,10 @@ export interface ChatOptions {
 
 export class LlmError extends Error {}
 
-/** Must be identical in every request (warm-up included), otherwise Ollama reloads the model. */
-const NUM_CTX = 12288;
+/** Must be identical in every request (warm-up included, scripts/ledger/eval.mts too), otherwise Ollama reloads the model. 16384 still fits wholly on the 2080 Ti (10.4 of 11 GB, checked 15.12.2026): at 12288 a long adventure's GM prompt (12.1k tokens) left the narrator room for one sentence. */
+const NUM_CTX = 16384;
+/** Room an answer needs: a prompt closer to the window than this is logged as a warning. */
+const ANSWER_ROOM = 2000;
 
 /** The only place that talks to Ollama. Everything else depends on this class, so tests replace it with a fake. */
 interface OllamaChunk {
@@ -125,6 +127,26 @@ export class OllamaService {
   private stats(kind: string, m: OllamaChunk) {
     const s = (ns?: number) => `${((ns ?? 0) / 1e9).toFixed(2)}s`;
     this.log.log(`${kind}: prompt ${m.prompt_eval_count ?? 0} tok in ${s(m.prompt_eval_duration)}, output ${m.eval_count ?? 0} tok in ${s(m.eval_duration)}, load ${s(m.load_duration)}`);
+    const used = (m.prompt_eval_count ?? 0) + (m.eval_count ?? 0);
+    // An answer cut by the window looks like one cut at maxTokens, only far shorter: the narrator said one sentence and fell silent.
+    if (used >= NUM_CTX - 8) this.log.warn(`${kind}: the context window (${NUM_CTX}) filled up, the answer was cut by the window, not by maxTokens`);
+    else if ((m.prompt_eval_count ?? 0) > NUM_CTX - ANSWER_ROOM) this.log.warn(`${kind}: prompt ${m.prompt_eval_count} tok leaves less than ${ANSWER_ROOM} for the answer (window ${NUM_CTX})`);
+  }
+
+  /** Reads each system prompt and writes one token, so Ollama saves a checkpoint near its end: a later prompt that starts the same way resumes from there instead of reading everything again (see contextLayers). Stops quietly when the signal fires: the next turn needs the GPU more. */
+  async prime(systems: string[], signal?: AbortSignal): Promise<void> {
+    for (const system of systems) {
+      if (signal?.aborted) return;
+      try {
+        await this.gpu.shared(async () => {
+          const res = await this.post('/api/chat', this.body([{ role: 'system', content: system }, { role: 'user', content: '.' }], { temperature: 0, maxTokens: 1 }, { stream: false }), signal);
+          this.stats('prime', (await res.json()) as OllamaChunk);
+        });
+      } catch (e) {
+        if ((e as Error).name !== 'AbortError') this.log.warn(`prime failed: ${(e as Error).message}`);
+        return;
+      }
+    }
   }
 
   /** Frees VRAM before an image job on the same GPU. Call it only while holding the exclusive GPU lease. */

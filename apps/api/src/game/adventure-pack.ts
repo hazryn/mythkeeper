@@ -218,7 +218,7 @@ export function assemblePack(p: PackParts): LoadedCampaign {
     bondQuestion: p.framing.bondQuestion,
     chapters: p.chapters.chapters.map((c, i) => {
       const title = chapterTitle(c.title, i);
-      return { id: uniqueId(title.replace(/^[IVX\d]+\.\s*/, ''), chapterIds, `rozdzial-${i + 1}`, 24), title, goal: c.goal, beats: c.beats, secrets: c.secrets };
+      return { id: uniqueId(title.replace(/^[IVX\d]+\.\s*/, ''), chapterIds, `rozdzial-${i + 1}`, 24), title, goal: c.goal, objective: c.objective, beats: c.beats, secrets: c.secrets };
     }),
     gmSecrets: [p.concept.truth, ...p.framing.gmSecrets],
     generated: true,

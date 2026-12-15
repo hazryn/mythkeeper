@@ -6,7 +6,7 @@ import { CHAPTER_XP, gainXp, nearDuplicate, type SeatNo } from '@mythkeeper/engi
 import { Campaign, Character, GameEvent, JournalEntry } from '../entities';
 import { Broadcaster } from './broadcaster.service';
 import { NarratorService } from './narrator.service';
-import { Loaded, SessionService } from './session.service';
+import { Loaded, SessionService, inStory } from './session.service';
 
 /** Player actions needed between two milestones, so a chatty model cannot hand out a level per sentence. */
 export const MILESTONE_GAP = 3;
@@ -72,9 +72,9 @@ export class ProgressService {
   /** Gives every hero experience and announces each level gained. */
   async award(l: Loaded, xp: number, reason: string): Promise<void> {
     const ruleset = l.bundle.ruleset;
-    for (const seat of l.seats) {
-      const c = seat.character;
-      if (!c) continue;
+    // Only the heroes in the story now earn what it gives; one who stepped out catches up on coming back.
+    for (const seat of l.seats.filter(inStory)) {
+      const c = seat.character!;
       const ups = gainXp(ruleset, c.sheet, xp);
       await this.characters.update(c.id, { sheet: c.sheet });
       for (const up of ups) {
@@ -129,11 +129,14 @@ export class ProgressService {
       this.bus.toCampaign(l.campaign.id, 'journal.added', { id: Number(entry.id), seat: 'all', kind: 'milestone', text: entry.text, createdAt: entry.createdAt.toISOString() });
       return 'end';
     }
+    // The chapter goals the heroes reached stay on the screens a while, struck out, before the next chapter's goal takes the lead.
+    const reachedGoals = closed.filter((c) => c.objective && !(l.campaign.goals ?? []).some((g) => g.done && g.text === c.objective)).map((c, i) => ({ id: Math.max(0, ...(l.campaign.goals ?? []).map((g) => g.id)) + 1 + i, kind: 'main' as const, text: c.objective!, done: true, doneAt: new Date().toISOString() }));
     l.campaign.chapterId = next.id;
-    await this.campaigns.update(l.campaign.id, { chapterId: next.id });
+    if (reachedGoals.length) l.campaign.goals = [...(l.campaign.goals ?? []), ...reachedGoals];
+    await this.campaigns.update(l.campaign.id, { chapterId: next.id, ...(reachedGoals.length ? { goals: l.campaign.goals } : {}) });
     await this.chapterEntry(l, next.title);
     const number = upTo + 2;
-    this.bus.toCampaign(l.campaign.id, 'chapter.started', { number, title: next.title, goal: next.goal });
+    this.bus.toCampaign(l.campaign.id, 'chapter.started', { number, title: next.title, objective: next.objective ?? null });
     await this.session.broadcast(l.campaign.id);
     const spoken = `Tu kończy się rozdział ${ORDINALS[index] ?? String(index + 1)}. Rozdział ${ORDINALS[number - 1] ?? String(number)}: ${bareTitle(next.title)}.`;
     try {

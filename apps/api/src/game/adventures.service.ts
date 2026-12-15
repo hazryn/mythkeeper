@@ -221,7 +221,7 @@ export class AdventuresService implements OnModuleInit {
   private async write(job: AdventureJobView, world: LoadedWorld, place: AdventurePlace, idea: string | null, draft: string): Promise<LoadedCampaign> {
     this.stage(job, 'reading');
     const lore = gatherLore(world, place);
-    const setting: AdventureSetting = { worldName: world.world.name, worldSummary: world.world.summary, place: { name: place.name, regionName: place.regionName, about: place.about } };
+    const setting: AdventureSetting = { worldName: world.world.name, worldSummary: world.world.summary, place: { name: place.name, regionName: place.regionName, about: place.about }, gm: world.world.gm };
     const calendar = world.world.calendar;
 
     this.stage(job, 'concept');
@@ -237,7 +237,7 @@ export class AdventuresService implements OnModuleInit {
     this.stage(job, 'cast');
     let outline = (await this.ask(adventureCastSchema, adventureCastMessages(setting, concept, peopleLines, factions), 1200)).npcs;
     if (outline.some((n) => soundsPolish(`${n.given} ${n.family}`))) {
-      const again = await this.ask(adventureCastSchema, adventureCastMessages(setting, concept, peopleLines, factions, 'Uwaga: poprzednio część imion brzmiała po polsku. Wszystkie imiona i nazwiska mają brzmieć jak z fantasy, bez polskich liter.'), 1200);
+      const again = await this.ask(adventureCastSchema, adventureCastMessages(setting, concept, peopleLines, factions, `Uwaga: poprzednio część imion brzmiała po polsku. Wszystkie imiona i nazwiska mają brzmieć ${world.world.gm.namesLike}, bez polskich liter.`), 1200);
       outline = again.npcs;
     }
     const members = castIds(outline.map((n) => (soundsPolish(`${n.given} ${n.family}`) ? { ...n, given: asciiName(n.given), family: asciiName(n.family) } : n)));

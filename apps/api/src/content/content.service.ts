@@ -1,5 +1,5 @@
 import { Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
-import { ContentLibrary, LoadedWorld, Ruleset, loadLibrary, loadWorldCampaign, type CampaignPackSummary, type LoadedCampaignPack, type Npc, type Location } from '@mythkeeper/engine';
+import { ContentLibrary, LoadedWorld, Ruleset, loadLibrary, loadWorldCampaign, type CampaignPackSummary, type LoadedCampaignPack, type WorldSummary, type Npc, type Location } from '@mythkeeper/engine';
 import { relative } from 'node:path';
 import { config } from '../config';
 
@@ -63,6 +63,15 @@ export class ContentService implements OnModuleInit {
         evenings: c.pack.evenings,
         generated: c.pack.generated ?? false,
       };
+    });
+  }
+
+  /** The worlds of the library, for the home page's switch: each with the cover of its first story. */
+  worlds(): WorldSummary[] {
+    const packs = this.packs();
+    return [...this.lib.worlds.values()].map(({ world }) => {
+      const mine = packs.filter((p) => p.worldId === world.id);
+      return { id: world.id, name: world.name, title: world.title, tagline: world.tagline ?? null, cover: mine.find((p) => !p.generated)?.cover ?? mine[0]?.cover ?? null, stories: mine.length };
     });
   }
 

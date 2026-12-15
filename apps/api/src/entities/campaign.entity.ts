@@ -10,6 +10,14 @@ export interface StoredGoal {
   text: string;
   done: boolean;
   doneAt: string | null;
+  /** Closed because the story made it impossible, not reached. */
+  lost?: boolean;
+}
+
+/** A cast member's changed look: in Polish for the GM, and the portrait painted for it (null while it is being painted or when painting failed). */
+export interface CastLook {
+  look: string;
+  portrait: string | null;
 }
 
 @Entity('campaigns')
@@ -39,6 +47,10 @@ export class Campaign {
 
   @Column({ name: 'npcs_present', type: 'text', array: true, default: '{}' })
   npcsPresent: string[];
+
+  /** NPC ids of those who travel with the heroes: they go along from place to place until the story parts them. */
+  @Column({ type: 'text', array: true, default: '{}' })
+  companions: string[];
 
   @Column({ type: 'text', nullable: true })
   bond: string | null;
@@ -73,6 +85,10 @@ export class Campaign {
   /** People the GM brought into this story who joined its cast (a name, a role, a look, a voice, a portrait), in the pack's NPC shape. */
   @Column({ type: 'jsonb', default: [] })
   extras: Npc[];
+
+  /** How people of the cast look now, by NPC id, when the story changed them (the boy fading away, a wound, new clothes): the look the GM is told and the portrait repainted from the old one. */
+  @Column({ type: 'jsonb', default: {} })
+  looks: Record<string, CastLook>;
 
   /** Places the heroes reached that the adventure does not have, in the pack's location shape; their pictures are painted during play into scene_art.base. */
   @Column({ type: 'jsonb', default: [] })

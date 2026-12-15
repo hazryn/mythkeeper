@@ -34,6 +34,8 @@ export const config = {
   /** ComfyUI with Flux Kontext on a GPU of its own (the laptop): the scene picture follows what happens. Unset: the scenes keep their painted backgrounds. */
   comfyEditUrl: process.env.COMFY_EDIT_URL || null,
   storageDir: path(process.env.STORAGE_DIR, 'storage'),
+  /** Where every question about a turn's consequences is kept with its answer (logs/scribe/<campaign>.jsonl), to replay a wrong move later; empty turns it off, and tests run without it. */
+  scribeLog: process.env.SCRIBE_LOG ?? (process.env.NODE_ENV === 'test' ? '' : path(undefined, 'logs/scribe')),
   publicOrigin: process.env.PUBLIC_ORIGIN || `https://${lanIp()}:5065`,
 };
 export type AppConfig = typeof config;

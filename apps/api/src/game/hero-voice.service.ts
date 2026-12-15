@@ -33,10 +33,11 @@ export class HeroVoiceService {
   ) {}
 
   /** Offers a recording the table accepted (transcribed, not crosstalk) as the seat's voice sample. Works beside the story; a failure only leaves the hero with the stand-in voice. */
-  offer(campaignId: string, seatNo: SeatNo, audio: { buffer: Buffer; mimetype: string }, text: string, recordedUntil: number): void {
+  offer(campaignId: string, seatNo: SeatNo, audio: { buffer: Buffer; mimetype: string }, text: string, recordedUntil: number, seconds?: number): void {
     if (text.length < MIN_PART_CHARS) return;
-    // The TV reading aloud while the player spoke would end up in the clone (the hero would take the narrator's voice): only a recording made in silence counts. Its length is estimated from the words, with a margin.
-    const recordedFrom = recordedUntil - (text.length / CHARS_PER_SECOND) * 1000 - 2000;
+    // The TV reading aloud while the player spoke would end up in the clone (the hero would take the narrator's voice): only a recording made in silence counts. Its length is the recording's own (a player who holds the button and thinks records long silences); without it, an estimate from the words. Either way with a margin.
+    const length = seconds !== undefined ? seconds * 1000 : (text.length / CHARS_PER_SECOND) * 1000;
+    const recordedFrom = recordedUntil - Math.max(length, (text.length / CHARS_PER_SECOND) * 1000) - 2000;
     if (!this.bus.wasSilent(campaignId, recordedFrom)) {
       this.log.log(`seat ${seatNo} recording not used for the voice: the table was speaking`);
       return;

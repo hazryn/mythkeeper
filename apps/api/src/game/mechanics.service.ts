@@ -31,7 +31,7 @@ import {
   startEncounter,
   woundLabel,
   HEALER_ABILITY,
-  OFFENSIVE_SCHOOLS,
+  isOffensiveSchool,
   type AttackRoll,
   type CheckResult,
   type Edge,
@@ -46,9 +46,12 @@ import {
   giveElixir,
   settleTrade,
   purse,
-  HEALING_ELIXIR,
-  SPELL_TIER_LABEL,
   type Elixir,
+  type Ruleset,
+  itemEntry,
+  itemStack,
+  names,
+  yesOf,
 } from '@mythkeeper/engine';
 import { Not } from 'typeorm';
 import { Campaign, Character, GameEvent, Seat, TranscriptEntry } from '../entities';
@@ -63,11 +66,19 @@ export interface Resolution {
 }
 
 const MAX_FOES = 4;
-const POTION_RE = /mikstur|eliksir|napar|wywar/i;
+
+/** Words that mean the ruleset's healing potion ("mikstur|eliksir|napar|wywar" in d20 Mythkeeper), as a pattern. */
+const potionRe = (r: Ruleset) => new RegExp(r.terms.potionWords, 'iu');
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /**
  * The rules side of a player's action: skill checks, attacks, foes' turns, healing, rest and Echo strain. Every number comes from the engine; the GM only gets the facts to narrate. Changes are saved before the narration starts, so the GM narrates the state after the roll, but the screens get them only once the narration has been heard (Broadcaster.conceal): the roll's outcome is the narrator's to tell.
  */
+/** Whether a "thing" the scribe reports is money: coins, a purse, a pouch of them. */
+export function isMoney(name: string): boolean {
+  return /(?<!\p{L})(monet|sakiewk|mieszek|mieszk|pieniąd|pieniędz|grosz|banknot|kredyt|portfel|gotówk|koron[aey]?\s+(?:srebrn|miedzian|złot))/iu.test(name);
+}
+
 @Injectable()
 export class MechanicsService {
   constructor(
@@ -90,7 +101,9 @@ export class MechanicsService {
     if (!hero) return out;
     const sheet = hero.sheet;
     const name = hero.name;
-    const helper = l.seats.some((s) => s.seatNo !== seatNo && s.character && s.character.sheet.hp > 0);
+    const t = l.bundle.ruleset.terms;
+    const healing = t.healingElixir;
+    const helper = l.seats.some((s) => s.seatNo !== seatNo && inStory(s) && s.character!.sheet.hp > 0);
     const edge: Edge = interp.helped && helper ? 1 : 0;
     const touched = new Set<Seat>();
     let acted = true;
@@ -103,7 +116,7 @@ export class MechanicsService {
       return out;
     }
     if (sheet.hp <= 0) {
-      out.effects.push(`${name} jest na krawędzi: leży bez sił i nie może działać, najwyżej szepnąć kilka słów. Ktoś musi go podnieść (test Medycyny albo mikstura).`);
+      out.effects.push(`${name} jest na krawędzi: leży bez sił i nie może działać, najwyżej szepnąć kilka słów. Ktoś musi go podnieść (test Medycyny albo ${t.potionShort}).`);
       acted = false;
     } else if (interp.action === 'ATTACK' && !enc && !(await this.attackStartsFight(l, turnId, interp.target, text))) {
       // Nothing to fight: the engine deals no wounds, so the GM must not invent a kill either.
@@ -126,41 +139,41 @@ export class MechanicsService {
       const cost = spell ? spell.strain : 1;
       const strain = cost ? addStrain(sheet, cost) : null;
       touched.add(seat);
-      const school = sheet.schools.find((s) => OFFENSIVE_SCHOOLS[s]);
+      const school = sheet.schools.find((s) => isOffensiveSchool(r, s));
       const strikes = spell ? !!spell.damage : !!school;
       if (enc && strikes && activeFoes(enc).length) {
         const foe = findFoe(enc, interp.target, text)!;
-        const roll = spellAttack(sheet, spell ? spell.name : `czar szkoły ${OFFENSIVE_SCHOOLS[school!]}`, foe, edge, rng, spell?.damage);
+        const roll = spellAttack(sheet, spell ? spell.name : `${t.spell} ${t.schoolGen} ${r.schools.find((x) => x.id === school)?.name ?? school}`, foe, edge, rng, spell?.damage);
         await this.announceAttack(l, turnId, seatNo, name, roll);
         out.effects.push(this.attackFact(roll));
       } else if (spell?.heal) {
         const target = this.healTarget(l, seatNo, interp.target, text);
-        out.effects.push(await this.mend(l, turnId, seat, target, rollDice(spell.heal, rng).total + Math.max(0, sheet.attributes.wit), `czar „${spell.name}”`));
+        out.effects.push(await this.mend(l, turnId, seat, target, rollDice(spell.heal, rng).total + Math.max(0, sheet.attributes.wit), `${t.spell} „${spell.name}”`));
         touched.add(target);
       } else if (spell) {
         const schoolName = r.schools.find((s) => s.id === spell.school)?.name ?? spell.school;
-        out.effects.push(`${name} rzuca ${SPELL_TIER_LABEL[spell.tier]} „${spell.name}” (szkoła ${schoolName}). Działanie: ${spell.effect}`);
+        out.effects.push(`${name} ${t.cast.they} ${t.tiers[spell.tier]} „${spell.name}” (${t.school} ${schoolName}). Działanie: ${spell.effect}`);
         if (spell.dc) out.check = await this.skillCheck(l, turnId, seatNo, name, { ...interp, skill: 'arcana', difficulty: spell.dc }, edge, rng);
       } else {
         out.check = await this.skillCheck(l, turnId, seatNo, name, { ...interp, skill: 'arcana', difficulty: Math.max(interp.difficulty, 12) }, edge, rng);
-        out.effects.push(`To czar improwizowany, spoza tych, które ${name} zna. Nawet udany daje skromny efekt w granicach szkół: ${allSchools(sheet).map((s) => r.schools.find((x) => x.id === s)?.name ?? s).join(', ')}.`);
+        out.effects.push(`To ${t.spell} improwizowany, spoza tych, które ${name} zna. Nawet udany daje skromny efekt w granicach ${t.schoolsGen}: ${allSchools(sheet).map((s) => r.schools.find((x) => x.id === s)?.name ?? s).join(', ')}.`);
       }
       if (strain) {
-        out.effects.push(`Czar kosztuje ${name} Napięcie Echa (teraz ${strain.strain} z ${sheet.echoMax}).`);
-        if (strain.price) out.effects.push(`Napięcie Echa ${name} przekroczyło granicę: magia bierze swoją cenę. Opisz ją: luka w pamięci, przyciągnięte Echo albo dziwna anomalia.`);
+        out.effects.push(`${cap(t.spell)} kosztuje ${name} ${t.strain} (teraz ${strain.strain} z ${sheet.echoMax}).`);
+        if (strain.price) out.effects.push(`${t.strain} ${name} przekroczyło granicę: ${t.strainPrice}`);
       }
     } else if ((interp.action === 'USE_ITEM' || interp.action === 'HEAL') && this.elixirMeant(l, interp.item, text)) {
       const elixir = this.elixirMeant(l, interp.item, text)!;
-      if (elixirCount(sheet, elixir.id) <= 0) {
-        out.effects.push(`${name} szuka eliksiru „${elixir.name}”, ale go nie ma. Nic się nie dzieje.`);
+      if (elixirCount(sheet, elixir.id, healing) <= 0) {
+        out.effects.push(`${name} szuka ${t.elixirGen} „${elixir.name}”, ale go nie ma. Nic się nie dzieje.`);
         acted = false;
       } else {
-        const left = giveElixir(sheet, elixir.id, -1);
+        const left = giveElixir(sheet, elixir.id, -1, healing);
         touched.add(seat);
-        out.effects.push(`${name} wypija eliksir „${elixir.name}” (zostało ${left}). Działanie: ${elixir.effect}`);
-        if (elixir.heal) out.effects.push(await this.mend(l, turnId, seat, seat, rollDice(elixir.heal, rng).total, `eliksir „${elixir.name}”`));
+        out.effects.push(`${name} ${t.drinks} ${t.elixir} „${elixir.name}” (zostało ${left}). Działanie: ${elixir.effect}`);
+        if (elixir.heal) out.effects.push(await this.mend(l, turnId, seat, seat, rollDice(elixir.heal, rng).total, `${t.elixir} „${elixir.name}”`));
       }
-    } else if (interp.action === 'HEAL' || (interp.action === 'USE_ITEM' && POTION_RE.test(text))) {
+    } else if (interp.action === 'HEAL' || (interp.action === 'USE_ITEM' && potionRe(l.bundle.ruleset).test(text))) {
       const target = this.healTarget(l, seatNo, interp.target, text);
       out.effects.push(...(await this.heal(l, turnId, seat, target, text, rng)));
       touched.add(seat).add(target);
@@ -412,7 +425,7 @@ export class MechanicsService {
 
   /** An elixir other than the plain healing potion the player names: by the interpreter's id, or by its name in what was said. */
   private elixirMeant(l: Loaded, id: string | null, text: string): Elixir | null {
-    const all = l.bundle.ruleset.elixirs.filter((e) => e.id !== HEALING_ELIXIR);
+    const all = l.bundle.ruleset.elixirs.filter((e) => e.id !== l.bundle.ruleset.terms.healingElixir);
     return all.find((e) => e.id === id) ?? all.find((e) => mentions(text, e.name)) ?? null;
   }
 
@@ -432,25 +445,26 @@ export class MechanicsService {
     const healer = healerSeat.character!;
     const patient = target.character!;
     const who = patient.id === healer.id ? 'siebie' : patient.name;
-    const wantsPotion = POTION_RE.test(text);
+    const t = l.bundle.ruleset.terms;
+    const wantsPotion = potionRe(l.bundle.ruleset).test(text);
     if (patient.sheet.hp >= patient.sheet.hpMax) return [`${patient.name} jest cały i zdrowy: nie ma czego leczyć, nic nie zostaje zużyte.`];
     let amount = 0;
     let source = '';
     if (!wantsPotion && healerUsesLeft(healer.sheet) > 0) {
       amount = rollDie(6, rng) + Math.max(0, healer.sheet.attributes.per);
       healer.sheet.spent = { ...(healer.sheet.spent ?? {}), [HEALER_ABILITY]: (healer.sheet.spent?.[HEALER_ABILITY] ?? 0) + 1 };
-      source = `Ręce uzdrowiciela (zostało ${healerUsesLeft(healer.sheet)} na dziś)`;
+      source = `${healer.sheet.abilities.find((a) => a.id === HEALER_ABILITY)?.name ?? 'Ręce uzdrowiciela'} (zostało ${healerUsesLeft(healer.sheet)} na dziś)`;
     } else if (potionCount(healer.sheet) > 0) {
       amount = rollDice(POTION_HEAL, rng).total;
       healer.sheet.potions = potionCount(healer.sheet) - 1;
-      source = `mikstura lecznicza (zostało ${healer.sheet.potions})`;
+      source = `${t.potion} (zostało ${healer.sheet.potions})`;
     } else if (patient.sheet.hp <= 0) {
       const check = await this.skillCheck(l, turnId, healerSeat.seatNo as SeatNo, healer.name, { skill: 'medicine', difficulty: 10 }, 0, rng);
       if (!check.result.success) return [`${healer.name} próbuje ocucić ${patient.name}, ale się nie udaje.`];
       amount = 1;
       source = 'opatrunek i trzeźwiące klepnięcie w policzek';
     } else {
-      return [`${healer.name} nie ma mikstur ani mocy leczenia: może najwyżej zawiązać szmatę na ranie. Zdrowie się nie zmienia.`];
+      return [`${healer.name} nie ma ${t.potionsGen} ani mocy leczenia: może najwyżej zawiązać szmatę na ranie. Zdrowie się nie zmienia.`];
     }
     const { before, after } = heal(patient.sheet, amount);
     this.changed(l, target.seatNo as SeatNo, patient.name, after - before, after, patient.sheet.hpMax, 'leczenie');
@@ -461,8 +475,9 @@ export class MechanicsService {
 
   private rest(l: Loaded, rng: Rng): string[] {
     const loc = this.isSafe(l);
+    const t = l.bundle.ruleset.terms;
     const facts: string[] = [];
-    for (const s of l.seats) {
+    for (const s of l.seats.filter(inStory)) {
       const c = s.character;
       if (!c) continue;
       const before = c.sheet.hp;
@@ -471,7 +486,7 @@ export class MechanicsService {
       else shortRest(c.sheet, rng);
       if (c.sheet.hp !== before) this.changed(l, s.seatNo as SeatNo, c.name, c.sheet.hp - before, c.sheet.hp, c.sheet.hpMax, 'odpoczynek');
     }
-    facts.push(loc ? 'Bohaterowie odpoczywają w bezpiecznym miejscu: wracają do pełni sił, Napięcie Echa opada, zdolności dzienne się odnawiają. Opisz upływ czasu.' : 'Bohaterowie odpoczywają w niebezpiecznym miejscu: to tylko krótki odpoczynek, odzyskują część sił, a zdolności dzienne się nie odnawiają. Opisz niespokojny sen; noc może przynieść kłopoty.');
+    facts.push(loc ? `Bohaterowie odpoczywają w bezpiecznym miejscu: wracają do pełni sił, ${t.strain} opada, zdolności dzienne się odnawiają. Opisz upływ czasu.` : 'Bohaterowie odpoczywają w niebezpiecznym miejscu: to tylko krótki odpoczynek, odzyskują część sił, a zdolności dzienne się nie odnawiają. Opisz niespokojny sen; noc może przynieść kłopoty.');
     return facts;
   }
 
@@ -485,12 +500,16 @@ export class MechanicsService {
     this.bus.toCampaign(l.campaign.id, 'hero.changed', { seatNo, heroName, delta, hp, hpMax, reason });
   }
 
-  /** Elixirs the scribe saw a hero get (or lose) in the story: counted on the sheet, and the player hears of it on the phone. Unknown ids and heroes not in the story are ignored. */
   /**
-   * What changed hands in an exchange, per hero: coins and elixirs settle together, so a purchase the purse cannot cover brings no elixir either. Each hero hears on the phone what happened.
+   * What changed hands in an exchange, per hero: coins and elixirs settle together, so a purchase the purse cannot cover brings no elixir either; a thing the other hero holds changes hands only on their player's yes (handOvers). Each hero hears on the phone what happened. Unknown elixir ids and heroes not in the story are ignored.
    */
-  async settleTrades(l: Loaded, turnId: string, gifts: { seat: '1' | '2'; id: string; count: number }[], coins: { seat: '1' | '2'; delta: number; reason: string }[], items: { seat: '1' | '2'; name: string; gone: boolean }[] = []): Promise<void> {
-    items = [...items, ...handOvers(l, items)];
+  async settleTrades(l: Loaded, turnId: string, gifts: { seat: '1' | '2'; id: string; count: number }[], coins: { seat: '1' | '2'; delta: number; reason: string }[], items: Thing[] = [], turn: Speaker | null = null): Promise<void> {
+    const owners = handOvers(l, items, turn, new Set(coins.filter((c) => c.delta < 0).map((c) => c.seat)));
+    items = owners.items;
+    for (const r of owners.refused) {
+      const text = `„${r.name}” ma ${r.holder}. Rzecz przechodzi do ciebie dopiero wtedy, gdy gracz tej postaci sam ją odda.`;
+      this.bus.toSeat(l.campaign.id, Number(r.seat) as SeatNo, 'private.message', { seatNo: Number(r.seat) as SeatNo, text });
+    }
     const touched = new Set<Seat>();
     for (const seat of l.seats.filter(inStory)) {
       const mine = String(seat.seatNo);
@@ -499,18 +518,22 @@ export class MechanicsService {
         return g.seat === mine && elixir && g.count ? [{ id: elixir.id, count: g.count }] : [];
       });
       const deltas = coins.filter((c) => c.seat === mine && c.delta).map((c) => c.delta);
-      const things = items.filter((i) => i.seat === mine && i.name.trim());
+      // A purse of coins is money, not a thing for the pack: the coins count in crowns, and the purse with them would count them twice ("Woreczek z monetami i korzeniami" next to the coins and the root).
+      const things = items.filter((i) => i.seat === mine && i.name.trim() && !isMoney(i.name));
       if (!elixirs.length && !deltas.length && !things.length) continue;
       const sheet = seat.character!.sheet;
-      const thingLines = packItems(sheet, things);
+      const t = l.bundle.ruleset.terms;
+      const done = settleTrade(sheet, deltas, elixirs, t.healingElixir);
+      const sk = t.currencyShort;
+      // A purchase the purse cannot cover brings nothing home: the waterskins stay on the trader's counter.
+      const thingLines = done.paid ? packItems(sheet, things) : [];
       if (thingLines.length) touched.add(seat);
-      const done = settleTrade(sheet, deltas, elixirs);
       const lines: string[] = [];
       if (!done.paid) {
-        lines.push(`Sakiewka nie wystarcza: brakuje ${done.short} sk, więc do zakupu nie dochodzi. Masz ${purse(sheet)} sk.`);
+        lines.push(`${t.purse} nie wystarcza: brakuje ${done.short} ${sk}, więc do zakupu nie dochodzi. Masz ${purse(sheet)} ${sk}.`);
       } else {
         touched.add(seat);
-        if (done.coins) lines.push(done.coins > 0 ? `Do sakiewki wpada ${done.coins} sk. Masz teraz ${purse(sheet)} sk.` : `Z sakiewki ubywa ${-done.coins} sk. Zostało ${purse(sheet)} sk.`);
+        if (done.coins) lines.push(done.coins > 0 ? `Do ${t.purseGen} wpada ${done.coins} ${sk}. Masz teraz ${purse(sheet)} ${sk}.` : `Z ${t.purseGen} ubywa ${-done.coins} ${sk}. Zostało ${purse(sheet)} ${sk}.`);
         for (const e of done.elixirs) {
           const name = l.bundle.ruleset.elixirs.find((x) => x.id === e.id)!.name;
           lines.push(e.count > 0 ? `Do torby trafia: ${name}${e.count > 1 ? ` ×${e.count}` : ''}. Masz teraz ${e.left}.` : `Z torby znika: ${name}. Zostało ${e.left}.`);
@@ -527,6 +550,11 @@ export class MechanicsService {
     if (touched.size) await this.save(l, touched);
   }
 
+  /** Saves the sheets of these heroes (changed elsewhere, e.g. their name declined) and tells the table. */
+  async keepSheets(l: Loaded, seats: Seat[]): Promise<void> {
+    if (seats.length) await this.save(l, new Set(seats));
+  }
+
   private async save(l: Loaded, touched: Set<Seat>): Promise<void> {
     for (const s of touched) if (s.character) await this.characters.update(s.character.id, { sheet: s.character.sheet });
     if (l.campaign.encounter) await this.campaigns.update(l.campaign.id, { encounter: l.campaign.encounter });
@@ -534,20 +562,34 @@ export class MechanicsService {
   }
 }
 
-/** Puts things a hero got into their pack and takes out those they gave away, lost or used up (matched loosely: "list od Vorna" finds "List od Vorna z pieczęcią"). Returns what to tell the player. */
-/** A thing found in the story has one owner: when a hero takes it from the other ("Dobrosława wyrywa kryształ Zbyszkowi"), it leaves the other's pack even if the scribe only wrote down the new owner. Gear a hero started with is theirs, and two of a kind stay two. */
-export function handOvers(l: Loaded, items: { seat: '1' | '2'; name: string; gone: boolean }[]): { seat: '1' | '2'; name: string; gone: boolean }[] {
-  const out: { seat: '1' | '2'; name: string; gone: boolean }[] = [];
-  for (const got of items.filter((i) => !i.gone && i.name.trim())) {
+type Thing = { seat: '1' | '2'; name: string; gone: boolean; count?: number };
+/** Who spoke this turn and what they said. */
+type Speaker = { seat: '1' | '2'; said: string };
+
+/**
+ * A thing found in the story has one owner, and a hero never loses it without their own player's yes. When one hero gets what the other holds, it changes hands only if the holder's player spoke this turn and their yes names it ("Oddaję mu kryształ"): then it leaves the holder's pack even if the books wrote down only the new owner. Without that yes ("Wyrywam mu kryształ") it stays where it is, both the gain and any loss of it the books wrote down, and the one who wanted it hears whose it is. A thing bought this turn is a new one from the seller, gear a hero started with is theirs, and two of a kind stay two.
+ */
+export function handOvers(l: Loaded, items: Thing[], turn: Speaker | null, paid: ReadonlySet<string>): { items: Thing[]; refused: { seat: '1' | '2'; name: string; holder: string }[] } {
+  const out = [...items];
+  const refused: { seat: '1' | '2'; name: string; holder: string }[] = [];
+  for (const got of items.filter((i) => !i.gone && i.name.trim() && !paid.has(i.seat))) {
     for (const other of l.seats.filter((s) => inStory(s) && String(s.seatNo) !== got.seat)) {
       const sheet = other.character!.sheet;
       const starting = l.bundle.ruleset.archetypes.find((a) => a.id === sheet.archetype)?.equipment ?? [];
-      const held = sheet.equipment.find((e) => sameThing(e, got.name) && !starting.some((x) => sameThing(x, e)));
+      const held = sheet.equipment.map((e) => itemStack(e).name).find((e) => sameThing(e, got.name) && !starting.some((x) => sameThing(x, e)));
+      if (!held) continue;
       const seat = String(other.seatNo) as '1' | '2';
-      if (held && !items.some((i) => i.seat === seat && i.gone && sameThing(i.name, held))) out.push({ seat, name: held, gone: true });
+      const lost = (i: Thing) => i.seat === seat && i.gone && sameThing(i.name, held);
+      if (turn?.seat === seat && names(yesOf(turn.said), held)) {
+        if (!out.some(lost)) out.push({ seat, name: held, gone: true, count: got.count ?? 1 });
+        continue;
+      }
+      for (const drop of [got, ...out.filter(lost)]) out.splice(out.indexOf(drop), 1);
+      refused.push({ seat: got.seat, name: held, holder: sheet.name });
+      break;
     }
   }
-  return out;
+  return { items: out, refused };
 }
 
 const thingKey = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
@@ -557,20 +599,26 @@ function sameThing(a: string, b: string): boolean {
   return x === y || x.startsWith(y) || y.startsWith(x);
 }
 
-export function packItems(sheet: { equipment: string[] }, things: { name: string; gone: boolean }[]): string[] {
-  const norm = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').replace(/\s+/g, ' ').trim();
+/** Puts things into a hero's pack and takes them out, so many at a time: a second waterskin makes "Bukłak z wodą ×2", one drunk dry leaves one. Returns what the player hears. */
+export function packItems(sheet: { equipment: string[] }, things: { name: string; gone: boolean; count?: number }[]): string[] {
   const lines: string[] = [];
   for (const t of things) {
-    const name = t.name.trim().replace(/[.!]+$/, '');
-    const n = norm(name);
-    const at = sheet.equipment.findIndex((e) => norm(e) === n || norm(e).startsWith(n) || n.startsWith(norm(e)));
+    const name = itemStack(t.name.trim().replace(/[.!]+$/, '')).name;
+    const count = Math.max(1, t.count ?? itemStack(t.name).count);
+    const at = sheet.equipment.findIndex((e) => sameThing(itemStack(e).name, name));
+    const held = at < 0 ? null : itemStack(sheet.equipment[at]!);
     if (t.gone) {
-      if (at < 0) continue;
-      lines.push(`Z torby znika: ${sheet.equipment[at]}.`);
-      sheet.equipment.splice(at, 1);
-    } else if (at < 0) {
-      sheet.equipment.push(name);
-      lines.push(`Do torby trafia: ${name}.`);
+      if (!held) continue;
+      const left = held.count - count;
+      lines.push(`Z torby znika: ${itemEntry(held.name, Math.min(count, held.count))}.`);
+      if (left > 0) sheet.equipment[at] = itemEntry(held.name, left);
+      else sheet.equipment.splice(at, 1);
+    } else if (held) {
+      sheet.equipment[at] = itemEntry(held.name, held.count + count);
+      lines.push(`Do torby trafia: ${itemEntry(held.name, count)}. Masz teraz ${held.count + count}.`);
+    } else {
+      sheet.equipment.push(itemEntry(name, count));
+      lines.push(`Do torby trafia: ${itemEntry(name, count)}.`);
     }
   }
   return lines;

@@ -11,7 +11,7 @@ import { ImagesService } from '../images/images.service';
 import { MediaService } from '../media/media.service';
 import { Broadcaster } from './broadcaster.service';
 import { ContentService } from '../content/content.service';
-import { CONCEPT_EXAMPLES, CONFIRM_NO, CONFIRM_YES, HERO_READY, SURPRISE, creatorOptions, emptyDraft } from './creator.view';
+import { CONFIRM_NO, CONFIRM_YES, HERO_READY, SURPRISE, conceptExamples, creatorOptions, emptyDraft } from './creator.view';
 import { NarratorService } from './narrator.service';
 import { Loaded, SessionService } from './session.service';
 
@@ -149,7 +149,7 @@ export class CreatorService {
     if (input.option === SURPRISE || (!input.option && SURPRISE_SAID.test(norm(said)))) {
       // Two players who both tap "surprise me" would otherwise often get the same favourite name of the model.
       const taken = l.seats.filter((s) => s.creator !== state).map((s) => s.character?.name ?? s.creator?.draft.name).filter((n): n is string => !!n);
-      const picked = await this.llm.json(creatorDraftSchema, creatorSurpriseMessages(r, stage, state.draft, l.bundle.world.world.name, taken), { temperature: 1.0 }).catch((e) => {
+      const picked = await this.llm.json(creatorDraftSchema, creatorSurpriseMessages(r, stage, state.draft, l.bundle.world.world, taken), { temperature: 1.0 }).catch((e) => {
         this.log.warn(`surprise failed: ${(e as Error).message}`);
         return this.randomPick(l, stage);
       });
@@ -202,7 +202,7 @@ export class CreatorService {
     if (stage === 'ancestry') return { ancestry: pick(r.ancestries).id };
     if (stage === 'strength') return { strength: pick(r.attributes).key };
     if (stage === 'details') return { appearance: 'Blizna przez brew i za duży płaszcz po kimś, kogo już nie ma', fear: 'Głębokiej wody' };
-    return this.fromConceptExample(pick(CONCEPT_EXAMPLES));
+    return this.fromConceptExample(pick(conceptExamples(l.bundle)));
   }
 
   /** Accepts only values valid for the ruleset; keeps what was known before when the model returns null. */
@@ -269,7 +269,7 @@ export class CreatorService {
         personality: '',
         fear: d.fear ?? '',
         goal: 'Przetrwać to, co przyniesie noc.',
-        portraitPrompt: `portrait of a fantasy adventurer, ${d.appearance ?? ''}`,
+        portraitPrompt: `portrait of a ${world.world.gm.hero}, ${d.appearance ?? ''}`,
         reveal: `Oto ${d.name}.`,
       };
     }

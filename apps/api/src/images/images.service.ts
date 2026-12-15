@@ -61,6 +61,19 @@ export class ImagesService {
 
   /** Redraws a scene picture with one change, on the ComfyUI with Kontext (config.comfyEditUrl), one job at a time. Never on the GM's own card: that would stop the game for a minute. */
   edit(picture: Buffer, instruction: string): Promise<Buffer> {
+    return this.editWith(picture, `${instruction.trim()} Do not change, replace or transform anything already in the picture: every person, animal and object there stays exactly as it is, and anything new is added beside them, small in the scene and seen from a distance, never a close-up or a portrait. Keep the place, the lighting, the camera angle and the painted style exactly the same.`);
+  }
+
+  /** Repaints a portrait with what the story changed in the person (fading away, a wound, a hood off), on the same ComfyUI with Kontext: the same face, framing and style. */
+  editPortrait(picture: Buffer, instruction: string): Promise<Buffer> {
+    return this.editWith(picture, `${instruction.trim()} It is the same person: keep the face, the identity, the head and shoulders framing, the camera angle, the background and the painted style exactly the same; change only what this instruction says.`);
+  }
+
+  get canEdit(): boolean {
+    return !!config.comfyEditUrl;
+  }
+
+  private editWith(picture: Buffer, prompt: string): Promise<Buffer> {
     const host = config.comfyEditUrl;
     if (!host) return Promise.reject(new ImageError('no ComfyUI for scene pictures (COMFY_EDIT_URL)'));
     const job = this.editChain.then(async () => {
@@ -70,7 +83,7 @@ export class ImagesService {
       const up = await fetch(`${host}/upload/image`, { method: 'POST', body: form, signal: AbortSignal.timeout(30_000) });
       if (!up.ok) throw new ImageError(`upload to ComfyUI failed: ${up.status}`);
       const { name } = (await up.json()) as { name: string };
-      return this.run(host, kontextGraph(name, `${instruction.trim()} Do not change, replace or transform anything already in the picture: every person, animal and object there stays exactly as it is, and anything new is added beside them, small in the scene and seen from a distance, never a close-up or a portrait. Keep the place, the lighting, the camera angle and the painted style exactly the same.`, randomInt(1, 2 ** 31)));
+      return this.run(host, kontextGraph(name, prompt, randomInt(1, 2 ** 31)));
     });
     this.editChain = job.catch(() => undefined);
     return job;

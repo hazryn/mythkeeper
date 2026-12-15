@@ -10,7 +10,8 @@ import { ImagesService } from '../images/images.service';
 import { MediaService } from '../media/media.service';
 
 const ITEM_SIZE = 512;
-const ITEM_STYLE = 'Painted fantasy inventory icon: the single object centred on a dark, softly lit charcoal background, seen whole at a slight angle, warm rim light, rich oil-paint texture, muted earthy colours, no text, no frame, no people, no hands.';
+/** The icon style when the world names none (its `gm.itemStyle`). */
+export const ITEM_STYLE = 'Painted fantasy inventory icon: the single object centred on a dark, softly lit charcoal background, seen whole at a slight angle, warm rim light, rich oil-paint texture, muted earthy colours, no text, no frame, no people, no hands.';
 const pictureSchema = z.object({ prompt: z.string() });
 const aboutSchema = z.object({ about: z.string().min(10).max(400) });
 
@@ -28,7 +29,7 @@ export function itemSlug(item: string): string {
 @Injectable()
 export class ItemArtService {
   private readonly log = new Logger(ItemArtService.name);
-  private readonly queue: { rel: string; item: string; world: string }[] = [];
+  private readonly queue: { rel: string; item: string; world: string; style: string }[] = [];
   private readonly waiting = new Map<string, Set<string>>();
   private running = false;
   private ready: (campaignIds: string[]) => void = () => undefined;
@@ -77,8 +78,8 @@ export class ItemArtService {
     this.ready = fn;
   }
 
-  /** The picture's URL when it exists; otherwise null, and it gets painted (described in English first) for this campaign. */
-  url(campaignId: string, rulesetId: string, item: string, worldSummary: string): string | null {
+  /** The picture's URL when it exists; otherwise null, and it gets painted (described in English first, in the world's icon style) for this campaign. */
+  url(campaignId: string, rulesetId: string, item: string, worldSummary: string, style: string = ITEM_STYLE): string | null {
     const rel = `items/${rulesetId}/${itemSlug(item)}.png`;
     if (existsSync(join(config.storageDir, rel))) return `/media/storage/${rel}`;
     if (!this.images.hasRemote) return null;
@@ -88,7 +89,7 @@ export class ItemArtService {
       return null;
     }
     this.waiting.set(rel, new Set([campaignId]));
-    this.queue.push({ rel, item, world: worldSummary });
+    this.queue.push({ rel, item, world: worldSummary, style });
     if (!this.running) void this.drain();
     return null;
   }
@@ -101,7 +102,7 @@ export class ItemArtService {
         try {
           // The image model reads English only; the world's own style paints landscapes, so the icons get their own.
           const { prompt } = await this.llm.json(pictureSchema, itemPictureMessages(job.item, job.world), { temperature: 0.4, maxTokens: 120 });
-          await this.media.save(job.rel, await this.images.render(`${prompt} ${ITEM_STYLE}`, ITEM_SIZE, ITEM_SIZE));
+          await this.media.save(job.rel, await this.images.render(`${prompt} ${job.style}`, ITEM_SIZE, ITEM_SIZE));
           this.ready([...campaigns]);
         } catch (e) {
           this.log.warn(`item picture ${job.rel} not painted: ${(e as Error).message}`);
