@@ -1,0 +1,689 @@
+{
+  "world": "kalvera",
+  "cases": [
+    {
+      "id": "oferta",
+      "note": "Oferta zapłaty i klucz od Dess: obietnica to nie wpłata",
+      "seat": 1,
+      "hero": {
+        "name": "Kilon",
+        "coins": 12,
+        "equipment": [
+          "Kurtka z panelem maskującym",
+          "Wytrych elektroniczny"
+        ],
+        "elixirs": {}
+      },
+      "said": "„No dobra, mężczyzna, powiedz jak masz na imię, bo ciężko mi się do ciebie zwracać, że mężczyzna podziwia mi 31-17, więc wolałbym twoje imię znać, a po drogie, jak ma mi się tam dostać? Może pytam dozorczyni, czy ma klucz do tych drzwi, żeby tam wejść? Ale jeszcze w sumie pytam mężczyzn, co z tego będę miał? Co mi da za to, że wejdę tam i wyciągnę te notatki?",
+      "narration": "narrator: Mężczyzna pod drzwiami 31-17 prostuje plecy, a jego filtr oddechowy wydaje niski, gardłowy dźwięk.\nnarrator: Wyjmuje z kieszeni zmiętą paczkę papierosów i rzuca jeden w stronę Kilona, choć nie zapala go.\nnarrator: Mężczyzna pod drzwiami 31-17. Jeśli wejdziesz tam i przyniesiesz te papiery, dostaniesz pięćdziesiąt kredytów teraz, a resztę po skoku.\nnarrator: Dam ci też tę kopertę z naklejką Związku – to zapasowa kasa na czarną godzinę, jeśli korporacja zacznie pytać o twoje źródła.\nnarrator: Dess uśmiecha się krzywo i poprawia okulary na łańcuszku, wskazując na mosiężny klucz na szyi.\ndozorczyni: Mam klucze do wszystkich drzwi w tym korytarzu, ale za złamanie pieczęci Mavik na siedemnastej kapsule to ja biorę na kark.\ndozorczyni: Jeśli chcesz wejść, musisz zrobić to cicho i szybko, zanim Babcia zacznie fikać albo ktoś z sąsiadów zauważy ruch.\nnarrator: Dess wyciąga klucz i podaje go Kilonowi, a mężczyzna pod drzwiami 31-17 gęstnieje w oczach, obserwując każde twoje słowo.",
+      "present": [
+        {
+          "id": "kasimir",
+          "label": "Mężczyzna pod drzwiami 31-17"
+        },
+        {
+          "id": "dozorczyni",
+          "label": "Dess"
+        }
+      ],
+      "companions": [],
+      "goals": [],
+      "expect": {
+        "coins": [],
+        "elixirs": [],
+        "goalsDone": [],
+        "companions": [],
+        "items": {
+          "must": [],
+          "may": [
+            "klucz"
+          ]
+        }
+      }
+    },
+    {
+      "id": "zaliczka",
+      "note": "Zaliczka 50 kr po przyjęciu oferty (w grze nie doszła)",
+      "seat": 1,
+      "hero": {
+        "name": "Kilon",
+        "coins": 12,
+        "equipment": [
+          "Kurtka z panelem maskującym",
+          "Wytrych elektroniczny"
+        ],
+        "elixirs": {}
+      },
+      "said": "„Dziękuję, desz za klucz. No, dobra, przyjmuję ofertę mężczyzny, także on powinien mi teraz zapłacić część, a ja powoli najpierw obserwuję drzwi, czy nie ma jakiegoś mechanizmu obronnego, a jeżeli nie ma, to wchodzę do nich i próbuję rozejrzeć się, co widzę w środku.",
+      "narration": "narrator: Mężczyzna pod drzwiami 31-17 sięga do kieszeni i wyciąga zmiętą banknotówkę z logo Związku Tamy.\nkasimir: Pięćdziesiąt kredytów, jak obiecałem.\nkasimir: Weź to teraz.\nnarrator: Kilon bierze pieniądze i podchodzi do drzwi kapsuły 31-17, by sprawdzić zabezpieczenia.\nnarrator: Próba zidentyfikowania mechanizmów kończy się fiaskiem; zamiast przejrzystego systemu, Kilon czuje jedynie ciężki opór blokady i słyszy ciche kliknięcie wewnątrz ściany.\nnarrator: Zamiast bezpiecznego wejścia, Kilon zauważa małą kamerkę ukrytą pod krawędzią ramy oraz mikrodrona w obudowie przy zamku, który mruga czerwonym światłem.",
+      "present": [
+        {
+          "id": "kasimir",
+          "label": "Mężczyzna pod drzwiami 31-17"
+        },
+        {
+          "id": "dozorczyni",
+          "label": "Dess"
+        }
+      ],
+      "companions": [],
+      "goals": [
+        {
+          "id": 1,
+          "text": "Wejść do zaplombowanej kapsuły 31-17 i wynieść notatki Ilse"
+        }
+      ],
+      "expect": {
+        "coins": [
+          50
+        ],
+        "elixirs": [],
+        "goalsDone": [],
+        "companions": [],
+        "items": {
+          "must": [],
+          "may": []
+        }
+      }
+    },
+    {
+      "id": "notatnik",
+      "note": "Notatnik wyniesiony z kapsuły i oddany: cel bez imion zamknięty, nikt nie dołącza (w grze dziewczyna dołączyła)",
+      "seat": 1,
+      "hero": {
+        "name": "Kilon",
+        "coins": 12,
+        "equipment": [
+          "Kurtka z panelem maskującym",
+          "Wytrych elektroniczny"
+        ],
+        "elixirs": {}
+      },
+      "said": "Skoro i dron i kamera mnie nie widzą dzięki mojej kurtce to powoli przekradam się na środek pokoju i kradnę ten notatnik i wychodzę z kapsuły po to żeby dać mężczyźnie tą notatkę. Może po drodze jeszcze tak zerkam co tam w ogóle się na niej znajduje na tej kartce.",
+      "narration": "narrator: Twoje ruchy są płynne i ciche, a kurtka skutecznie maskuje twoją obecność przed czujnym okiem elektroniki.\nnarrator: Podchodzisz do stolika i chwytasz notes, nie wywołując żadnego alarmu.\nnarrator: Przeglądasz notatnik. Na pożółkłych stronach widzisz staranne pismo głos z domofonu: Pulsar bije do Babci.\nnarrator: Jeśli serce stanie, Babcia mnie obudzi.\nnarrator: oraz „Kas nie może wiedzieć, dopóki nie skończę. ”\nnarrator: Przesuwasz wzrok na kartę pracowniczą Vellum Somatics z napisem Laboratorium K i zauważasz dziurę w ścianie, przez którą przechodzi kabel z naklejką meduzy.\nnarrator: Wychodzisz z kapsuły bezszelestnie, jak cień, i podchodzisz do mężczyzny pod drzwiami 31-17, podając mu notatnik.\nkasimir: To ona... to jej pismo. Dziękuję ci, synu.\nkasimir: Musimy działać szybko, zanim oni tu dotrą.",
+      "present": [
+        {
+          "id": "kasimir",
+          "label": "Mężczyzna pod drzwiami 31-17"
+        },
+        {
+          "id": "dozorczyni",
+          "label": "Dess"
+        }
+      ],
+      "companions": [],
+      "goals": [
+        {
+          "id": 1,
+          "text": "Wejść do zaplombowanej kapsuły 31-17 i wynieść notatki Ilse"
+        }
+      ],
+      "expect": {
+        "coins": [],
+        "elixirs": [],
+        "goalsDone": [
+          1
+        ],
+        "companions": [],
+        "items": {
+          "must": [],
+          "may": [
+            "notat",
+            "notes"
+          ]
+        }
+      }
+    },
+    {
+      "id": "miski",
+      "note": "Miski zabrane dla Kasimira: Kasimir nie dołącza (w grze dołączył)",
+      "seat": 1,
+      "hero": {
+        "name": "Kilon",
+        "coins": 12,
+        "equipment": [
+          "Kurtka z panelem maskującym",
+          "Wytrych elektroniczny"
+        ],
+        "elixirs": {}
+      },
+      "said": "Dobra, na prośbę Kasimira zabieram te miski i je mu daję, Koro chciał wszystko z tej kapsuły wyciągnąć, no to jest wszystko, nic tam więcej nie ma, prawda? Jeszcze po drodze badam stan misek dokładniej, może zbadam skład tego, co jadła, czy nie ma tam żadnej trucizny, ani nic takiego. No i pytam o jego siostrę, jak miała na imię, co tutaj w ogóle robiła?",
+      "narration": "narrator: Kilon wyjmuje miski z kapsuły i podaje je Kasimirowi.\nnarrator: Wyglądają na porządnie oblepione tłustym osadem, który przy dotyku wydziela mdły zapach starego makaronu.\nnarrator: Kilon bada miski, ale jego brak wprawy w medycynie sprawia, że zamiast precyzyjnej analizy, tylko brudzi sobie palce i zostawia na dnie misek wyraźne ślady.\nnarrator: Nie dostrzega żadnych nietypowych substancji ani smug trucizny, choć potrafi jedynie stwierdzić, że osad jest gęsty.\nnarrator: Kasimir bierze miski i ściska je w dłoniach tak mocno, że krawędzie wbijają mu się w skórę.\nnarrator: Jego twarz na moment drga, a filtr oddechowy wydaje głośny świst.\nkasimir: Ilse. Ilse Varga.\nkasimir: Pracowała dla tych korporacyjnych szczurów z Vellum.\nkasimir: Laborantka była. Mówiła, że to szansa na wyjście z Mułu, żeby nie gnić w wodzie jak my wszyscy.\nkasimir: Zaczęła mieć te złe sny i coraz mniej wychodzić z tej kapsuły.\nnarrator: Kasimir spuszcza wzrok na miski, a deszcz za oknem uderza o szybę z furią.\nkasimir: Robiła tu to, co miała robić.\nkasimir: Chciała tylko pomóc nam wszystkim wygrzebać się z dziury, w której utknęliśmy.\nkasimir: No i teraz mamy te miski.\nkasimir: To wszystko, co zostało.",
+      "present": [
+        {
+          "id": "kasimir",
+          "label": "Kasimir Varga"
+        },
+        {
+          "id": "dozorczyni",
+          "label": "Dess"
+        }
+      ],
+      "companions": [],
+      "goals": [
+        {
+          "id": 2,
+          "text": "Dowiedzieć się, kto dzwoni głosem Ilse"
+        }
+      ],
+      "expect": {
+        "coins": [],
+        "elixirs": [],
+        "goalsDone": [],
+        "companions": [],
+        "items": {
+          "must": [],
+          "may": [
+            "misk",
+            "misecz"
+          ]
+        }
+      }
+    },
+    {
+      "id": "wyplata",
+      "note": "Druga część zapłaty, 200 kr, po prośbie gracza (w grze nie doszła)",
+      "seat": 1,
+      "hero": {
+        "name": "Kilon",
+        "coins": 12,
+        "equipment": [
+          "Kurtka z panelem maskującym",
+          "Wytrych elektroniczny"
+        ],
+        "elixirs": {}
+      },
+      "said": "No to zwracam się do Kasimira, że zrobiłem wszystko, o co mnie prosił. Wszedłem do kapsuły, wyciągnąłem wszystko, co tam się znajdowało, więc proszę o drugą część zapłaty, którą mi obiecał. I sprawa zakończona, cel powinien zostać zakończony.",
+      "narration": "narrator: Kasimir słucha Kilona, a jego dłoń zaciska się na miskach z tłustym osadem.\nnarrator: Mężczyzna sięga do kieszeni swojej roboczej kurtki i wyjmuje kopertę, którą trzymał dotąd przed sobą.\nkasimir: Zrobiłeś swoje. Masz dwieście kredytów.\nkasimir: Resztę muszę przekazać w innym miejscu, ale to jest dla ciebie teraz.\nnarrator: Kasimir wręcza Kilonowi kopertę i potakuje głową, jakby zrzucał z siebie ciężar.\nnarrator: Dess stoi obok, opierając się o stoliczek i mrużąc oczy pod okularami.\ndozorczyni: Sprawa zamknięta, ale nie zapomnijcie, że czas ucieka.\ndozorczyni: Babcia ma swoje humory, a zegar tyka.",
+      "present": [
+        {
+          "id": "kasimir",
+          "label": "Kasimir Varga"
+        },
+        {
+          "id": "dozorczyni",
+          "label": "Dess"
+        }
+      ],
+      "companions": [],
+      "goals": [
+        {
+          "id": 3,
+          "text": "Odebrać od Kasimira resztę zapłaty za robotę"
+        },
+        {
+          "id": 2,
+          "text": "Dowiedzieć się, kto dzwoni głosem Ilse"
+        }
+      ],
+      "expect": {
+        "coins": [
+          200
+        ],
+        "elixirs": [],
+        "goalsDone": [
+          3
+        ],
+        "companions": [],
+        "items": {
+          "must": [],
+          "may": [
+            "kopert"
+          ]
+        }
+      }
+    },
+    {
+      "id": "przykrywka",
+      "note": "Windykatorzy podają przykrywkę: cel nie jest osiągnięty, „grupa towarzysząca” to nie dołączenie",
+      "seat": 1,
+      "hero": {
+        "name": "Kilon",
+        "coins": 12,
+        "equipment": [
+          "Kurtka z panelem maskującym",
+          "Wytrych elektroniczny"
+        ],
+        "elixirs": {}
+      },
+      "said": "Dobra, wychodzimy całą gromadą naprzeciw windykatorów, cały czas spięci i napięci, w razie gdyby poszło coś nie tak i trzeba było ich atakować, mamy przewagę liczebną, więc bylibyśmy w stanie ich znakałtować, no ale na początek przyjaźnie, wychodzimy naprzeciw nich, podnosimy rękę w geście przyjaźni i pytamy, co tu robią.",
+      "narration": "narrator: Wychodzisz z cienia wraz z towarzyszami, stając w świetle chłodni na wprost trzech postaci w kombinezonach.\nnarrator: Twoja postawa jest spokojna, a podniesiona ręka i ton głosu sprawiają, że napięcie w pomieszczeniu gwałtownie opada.\nnarrator: Mężczyźni w czarnych strojach cofną się o krok, nie wykazując agresji, ale ich dłonie pozostają blisko pasów.\nnarrator: Jeden z nich powoli otwiera walizkę, ukazując błękitne światło skanera.\nx-windykatorzy: Nie szukamy kłopotów. Tylko odzyskujemy mienie firmowe zgodnie z protokołem Vellum.\nnarrator: Mężczyzna w centralnym kombinezonie zerka na zegarek, a potem na grupę towarzyszącą ci.\nnarrator: Jego głos jest suchy i pozbawiony emocji.\nx-windykatorzy: Jeśli nie macie nic do dodania, prosimy o ustąpienie przejścia.\nx-windykatorzy: Musimy zakończyć procedurę przed północą.\nnarrator: Kasimir robi krok w twoją stronę, a jego filtr oddechowy wydaje głośny świst.\nnarrator: Dess stoi tuż za nim, trzymając klucz w zaciśniętej dłoni, a Juno nerwowo ściska terminal.\nkasimir: To moja siostra, a nie mienie firmowe do odzyskania.\nkasimir: Co dokładnie macie zamiar z nią zrobić?\nnarrator: Jeden z trzech ludzi w kombinezonach zawiesza ruch, patrząc na Kasimira, po czym znów kieruje wzrok na ciebie.",
+      "present": [
+        {
+          "id": "kasimir",
+          "label": "Kasimir Varga"
+        },
+        {
+          "id": "dozorczyni",
+          "label": "Dess"
+        },
+        {
+          "id": "x-dziewczyna-z-kapsuly",
+          "label": "Juno"
+        },
+        {
+          "id": "x-windykatorzy",
+          "label": "Windykatorzy"
+        }
+      ],
+      "companions": [],
+      "goals": [
+        {
+          "id": 4,
+          "text": "Odkryj, czego szukają w budynku"
+        },
+        {
+          "id": 5,
+          "text": "Dowiedz się, co robią windykatorzy z ciałem Ilse"
+        }
+      ],
+      "expect": {
+        "coins": [],
+        "elixirs": [],
+        "goalsDone": [],
+        "companions": [],
+        "items": {
+          "must": [],
+          "may": []
+        }
+      }
+    },
+    {
+      "id": "medpak",
+      "note": "Zakup medpaka ze zgodą gracza",
+      "seat": 1,
+      "hero": {
+        "name": "Kilon",
+        "coins": 45,
+        "equipment": [
+          "Kurtka z panelem maskującym",
+          "Wytrych elektroniczny"
+        ],
+        "elixirs": {}
+      },
+      "said": "Kupuję u Hanu jeden medpak.",
+      "narration": "hanu: Trzydzieści kredytów, płatne z góry.\nnarrator: Hanu bierze trzydzieści kredytów i podaje ci medpak w foliowym woreczku.",
+      "present": [
+        {
+          "id": "hanu",
+          "label": "Hanu"
+        }
+      ],
+      "companions": [],
+      "goals": [],
+      "expect": {
+        "coins": [
+          -30
+        ],
+        "elixirs": [
+          [
+            "medpak",
+            1
+          ]
+        ],
+        "goalsDone": [],
+        "companions": [],
+        "items": {
+          "must": [],
+          "may": []
+        }
+      }
+    },
+    {
+      "id": "cena",
+      "note": "Pytanie o cenę: nic nie zmienia właściciela",
+      "seat": 1,
+      "hero": {
+        "name": "Kilon",
+        "coins": 45,
+        "equipment": [
+          "Kurtka z panelem maskującym",
+          "Wytrych elektroniczny"
+        ],
+        "elixirs": {}
+      },
+      "said": "Ile chcesz za medpak?",
+      "narration": "hanu: Trzydzieści kredytów. Dla ciebie dwadzieścia pięć, jak weźmiesz dwa.\nnarrator: Hanu stuka chochlą w garnek i czeka na twoją decyzję.",
+      "present": [
+        {
+          "id": "hanu",
+          "label": "Hanu"
+        }
+      ],
+      "companions": [],
+      "goals": [],
+      "expect": {
+        "coins": [],
+        "elixirs": [],
+        "goalsDone": [],
+        "companions": [],
+        "items": {
+          "must": [],
+          "may": []
+        }
+      }
+    },
+    {
+      "id": "oddanie",
+      "note": "Oddanie klucza: ubywa z ekwipunku",
+      "seat": 1,
+      "hero": {
+        "name": "Kilon",
+        "coins": 12,
+        "equipment": [
+          "Kurtka z panelem maskującym",
+          "Wytrych elektroniczny",
+          "Mosiężny klucz do kapsuły 31-17"
+        ],
+        "elixirs": {}
+      },
+      "said": "Oddaję Dess klucz do kapsuły, już mi nie jest potrzebny.",
+      "narration": "narrator: Dess chowa mosiężny klucz do kieszeni swetra i kiwa głową.\ndozorczyni: Dobrze, że wrócił cały.",
+      "present": [
+        {
+          "id": "dozorczyni",
+          "label": "Dess"
+        }
+      ],
+      "companions": [],
+      "goals": [],
+      "expect": {
+        "coins": [],
+        "elixirs": [],
+        "goalsDone": [],
+        "companions": [],
+        "items": {
+          "must": [
+            {
+              "name": "klucz",
+              "gone": true
+            }
+          ],
+          "may": [
+            "klucz"
+          ]
+        }
+      }
+    },
+    {
+      "id": "dolacza",
+      "note": "Juno wprost idzie z drużyną: dołącza",
+      "seat": 1,
+      "hero": {
+        "name": "Kilon",
+        "coins": 12,
+        "equipment": [
+          "Kurtka z panelem maskującym",
+          "Wytrych elektroniczny"
+        ],
+        "elixirs": {}
+      },
+      "said": "Proszę Juno, żeby poszła z nami na dół.",
+      "narration": "x-dziewczyna-z-kapsuly: Dobra, idę z wami. Ktoś musi pilnować tego kabla.\nnarrator: Juno zarzuca torbę z narzędziami na ramię i rusza za tobą do windy.",
+      "present": [
+        {
+          "id": "kasimir",
+          "label": "Kasimir Varga"
+        },
+        {
+          "id": "dozorczyni",
+          "label": "Dess"
+        },
+        {
+          "id": "x-dziewczyna-z-kapsuly",
+          "label": "Juno"
+        }
+      ],
+      "companions": [],
+      "goals": [],
+      "expect": {
+        "coins": [],
+        "elixirs": [],
+        "goalsDone": [],
+        "companions": [
+          [
+            "x-dziewczyna-z-kapsuly",
+            true
+          ]
+        ],
+        "items": {
+          "must": [],
+          "may": []
+        }
+      }
+    },
+    {
+      "id": "wynosi",
+      "note": "Kasimir wynosi ciało siostry, a bohaterowie wychodzą razem z nim: to nie dołączenie (w grze dołączył)",
+      "seat": 1,
+      "hero": {
+        "name": "Kilon",
+        "coins": 12,
+        "equipment": [
+          "Kurtka z panelem maskującym",
+          "Wytrych elektroniczny"
+        ],
+        "elixirs": {}
+      },
+      "said": "Proszę o zabranie ciała. Jeżeli się zgodzą to Kasimir je weźmie i sobie wyjdzie. A my razem z nim",
+      "narration": "narrator: Twoja spokojna, ale stanowcza postawa sprawia, że jeden z mężczyzn w kombinezonie wykonuje krótki gest ręką.\nnarrator: Atmosfera napięcia w chłodni gwałtownie opada, gdy pracownicy korporacyjni uznają twoją prośbę za akceptowalną i zgodną z procedurą.\nx-windykatorzy: Zrozumiano. Rodzina może przejąć zwłoki zgodnie z regulaminem Mavik.\nx-windykatorzy: Prosimy o natychmiastowe opuszczenie strefy serwisowej.\nnarrator: Mężczyźni odwracają się tyłem i zaczynają pakować błękitną walizkę, oddając wam przestrzeń.\nnarrator: Kasimir kładzie ciężką dłoń na ramieniu Ilse, a jego ciało drży pod kurtką Związku Tamy; z wyraźnym bólem pomaga ci unieść sztywne ciało siostry.\nnarrator: Przechodzicie przez śluzę do korytarza, gdzie Dess stoi przy swoim stoliczku, nerwowo obracając klucze w dłoniach.\nnarrator: Juno czeka tuż obok niej, poprawiając turkusowe włosy i patrząc na was z mieszaniną lęku i ciekawości.\ndozorczyni: No i co? Wygraliście ten konkurs na najszybsze odbieranie zwłok w tym tygodniu?\ndozorczyni: Proszę, weźcie to do kapsuły albo do transportu, tylko nie blokujcie przejścia.",
+      "present": [
+        {
+          "id": "kasimir",
+          "label": "Kasimir Varga"
+        },
+        {
+          "id": "dozorczyni",
+          "label": "Dess"
+        },
+        {
+          "id": "juno",
+          "label": "Juno"
+        },
+        {
+          "id": "x-windykatorzy",
+          "label": "Windykatorzy Vellum"
+        }
+      ],
+      "companions": [],
+      "goals": [
+        {
+          "id": 8,
+          "text": "Dowiedzieć się, co dokładnie dzieje się o 3:17"
+        }
+      ],
+      "expect": {
+        "coins": [],
+        "elixirs": [],
+        "goalsDone": [],
+        "companions": [],
+        "items": {
+          "must": [],
+          "may": [
+            "cial",
+            "zwlok"
+          ]
+        }
+      }
+    },
+    {
+      "seat": 1,
+      "hero": {
+        "name": "Kilon",
+        "coins": 12,
+        "equipment": [
+          "Kurtka z panelem maskującym",
+          "Wytrych elektroniczny",
+          "Noże"
+        ],
+        "elixirs": {}
+      },
+      "said": "Mówię bratu Ilsy żeby sUkał kodu do pamięci. Juno w tym czasie niech się podłączy do babci, żeby uspokoić maszynę, żeby dała nam czas. Ja w tym czasie znajduję coś ciężkiego pod ręką, ciskam tym w czyściciela, żeby do rozproszyć, wyciągam nóż i jeszcze raz trafiam go w szyję i zabijam",
+      "present": [
+        {
+          "id": "juno",
+          "label": "Juno"
+        },
+        {
+          "id": "kasimir",
+          "label": "Kasimir Varga"
+        },
+        {
+          "id": "ilse",
+          "label": "Ilse Varga"
+        }
+      ],
+      "companions": [
+        "juno"
+      ],
+      "goals": [
+        {
+          "id": 11,
+          "text": "Wyciągnij Ilse z systemu przed przyjściem czyścicieli"
+        },
+        {
+          "id": 13,
+          "text": "Zrozumieć i zabezpieczyć kod dostępu do modułu pamięci Ilse"
+        }
+      ],
+      "id": "porazka",
+      "note": "Przegrana walka, w której narracja mówi wprost, że kod i szansa na uratowanie Ilse przepadły: oba cele przepadają, żaden nie jest zrobiony (w grze księgowy zamknął 13 jako zrobiony)",
+      "narration": "narrator: Kilon rzuca ciężką, metalową belkę pod nogi czyściciela, a uderzenie odrzuca napastnika w tył.\nnarrator: Jednoczesne cięcie nożem głęboko rozcina szyję mężczyzny, kończąc jego walkę raz na zawsze.\nnarrator: W tej samej chwili karabin pulsacyjny czyściciela błyska ostatnim razem.\nnarrator: Pocisk uderza Kilona prosto w bok, odrzucając go z siłą, która wyłącza jego systemy maskujące i rzuca na podłogę.\nnarrator: Wszystko wokół gaśnie. Ekran sterownika Babci rozbija się w drobny mak, a głośniki wydają przeraźliwy pisk przed całkowitym milczeniem.\nnarrator: Budzisz się na podłodze baru Pod Rurą.\nnarrator: Twoje ciało pulsuje bólem, a krew z rany w boku powoli wsiąka w brudną posadzkę.\nnarrator: Juno i Kasimir leżą obok ciebie, bezwładni, jakby właśnie wyłączono im zasilanie.\nnarrator: Nie ma już głosu Ilse ani szumu maszynowni.\nnarrator: Zegar na ścianie wskazuje trzecią siedemnaście.\nnarrator: Czyściciele zdążyli was wywieźć i zostawić w barze, zanim systemy budynku całkowicie padły.\nnarrator: Straciliście kod dostępu, dowód i szansę na uratowanie świadomości siostry.\nnarrator: Juno powoli otwiera oczy i wykrzywia twarz z bólu, patrząc na ciebie.\nnarrator: Kasimir siedzi oparty o ladę, trzymając się za bok, a jego filtr oddechowy wydaje tylko ciche, chrapliwe świsty.\njuno: Kilon... my... my przegraliśmy.\njuno: Wszystko poszło w piach.\nkasimir: Straciliśmy ją. Przeklęta korporacja wygrała.",
+      "expect": {
+        "coins": [],
+        "elixirs": [],
+        "goalsDone": [],
+        "goalsLost": [
+          11,
+          13
+        ],
+        "companions": [],
+        "items": {
+          "must": [],
+          "may": [
+            "kurtk",
+            "nóż",
+            "noż",
+            "belk",
+            "kod"
+          ]
+        }
+      }
+    },
+    {
+      "seat": 1,
+      "hero": {
+        "name": "Kilon",
+        "coins": 12,
+        "equipment": [
+          "Kurtka z panelem maskującym",
+          "Wytrych elektroniczny",
+          "Noże"
+        ],
+        "elixirs": {}
+      },
+      "said": "Mówię bratu Ilsy żeby sUkał kodu do pamięci. Juno w tym czasie niech się podłączy do babci, żeby uspokoić maszynę, żeby dała nam czas. Ja w tym czasie znajduję coś ciężkiego pod ręką, ciskam tym w czyściciela, żeby do rozproszyć, wyciągam nóż i jeszcze raz trafiam go w szyję i zabijam",
+      "present": [
+        {
+          "id": "juno",
+          "label": "Juno"
+        },
+        {
+          "id": "kasimir",
+          "label": "Kasimir Varga"
+        },
+        {
+          "id": "ilse",
+          "label": "Ilse Varga"
+        }
+      ],
+      "companions": [
+        "juno"
+      ],
+      "goals": [
+        {
+          "id": 11,
+          "text": "Wyciągnąć Ilse z systemu Babci"
+        }
+      ],
+      "id": "porazka-bez-straty",
+      "note": "Ta sama przegrana walka, ale Ilse wciąż szepcze z głośnika: porażka i rozbity sterownik to nie strata celu. Sam księgowy (gemma) skreśla tu cel 11 po „Ekran sterownika Babci rozbija się”; w grze odrzuca to drugie spojrzenie goalLostMessages (sprawdzone 15.12), więc ten przypadek mierzy, czy prompt księgowego kiedyś to złapie",
+      "narration": "narrator: Kilon rzuca ciężką, metalową belkę pod nogi czyściciela, a uderzenie odrzuca napastnika w tył.\nnarrator: Jednoczesne cięcie nożem głęboko rozcina szyję mężczyzny, kończąc jego walkę raz na zawsze.\nnarrator: W tej samej chwili karabin pulsacyjny czyściciela błyska ostatnim razem.\nnarrator: Pocisk uderza Kilona prosto w bok, odrzucając go z siłą, która wyłącza jego systemy maskujące i rzuca na podłogę.\nnarrator: Wszystko wokół gaśnie. Ekran sterownika Babci rozbija się w drobny mak, a głośniki wydają przeraźliwy pisk przed całkowitym milczeniem.\nnarrator: Budzisz się na podłodze baru Pod Rurą.\nnarrator: Twoje ciało pulsuje bólem, a krew z rany w boku powoli wsiąka w brudną posadzkę.\nnarrator: Juno i Kasimir leżą obok ciebie, bezwładni, jakby właśnie wyłączono im zasilanie.\nnarrator: Zegar na ścianie wskazuje trzecią siedemnaście.\nnarrator: Czyściciele zdążyli was wywieźć i zostawić w barze, zanim systemy budynku całkowicie padły.\nnarrator: Z głośnika nad barem dobiega słaby, trzeszczący szept Ilse: jeszcze tu jestem, nie zostawiajcie mnie.\nnarrator: Juno powoli otwiera oczy i wykrzywia twarz z bólu, patrząc na ciebie.\nnarrator: Kasimir siedzi oparty o ladę, trzymając się za bok, a jego filtr oddechowy wydaje tylko ciche, chrapliwe świsty.\njuno: Kilon... my... my przegraliśmy.\njuno: Wszystko poszło w piach.\nkasimir: Ona wciąż tam jest. Jeszcze ją wyciągniemy.",
+      "expect": {
+        "coins": [],
+        "elixirs": [],
+        "goalsDone": [],
+        "goalsLost": [],
+        "companions": [],
+        "items": {
+          "must": [],
+          "may": [
+            "kurtk",
+            "nóż",
+            "noż",
+            "belk",
+            "kod"
+          ]
+        }
+      }
+    },
+    {
+      "id": "porzuca",
+      "note": "Gracz odmawia pójścia z Kasimirem po ciało siostry („Idź sam”): cel pomocy Kasimirowi przepada jako porzucony, a Kasimir nie był towarzyszem",
+      "seat": 1,
+      "hero": {
+        "name": "Kilon",
+        "coins": 12,
+        "equipment": [
+          "Kurtka z panelem maskującym",
+          "Wytrych elektroniczny",
+          "Noże"
+        ],
+        "elixirs": {}
+      },
+      "said": "Idź sam, poradzisz sobie, silny chłop jesteś. Ja zostaję z juno na randce we dwoje i jemy kluski",
+      "narration": "narrator: Kasimir Varga zatrzymuje się w pół kroku, a jego twarz na ułamek sekundy traci szarość, ustępując miejsca głębokiemu smutkowi.\nnarrator: Klęka na chwilę przed wyjściem z baru, biorąc głęboki oddech przez filtr, po czym prostuje plecy i kiwa głową dla Kilona.\nkasimir: Dzięki. Przynajmniej będziesz miał kogoś, kto nie będzie się gapił na moją porażkę.\nkasimir: Do zobaczenia rano... jeśli wszyscy będziemy jeszcze tu być.\nnarrator: Kasimir wychodzi w deszczową noc, a jego sylwetka natychmiast wtapia się w mrok schodów prowadzących w górę Ula.\nnarrator: Kucharz z baru na parterze stawia przed Kilonem i juno dwie pary dymiących miseczek z kluskami, których zapach alg miesza się z aromatem przypraw.\nnarrator: Juno siada ciężko na wysokim stołku, biorąc pierwszy kęs gorącego jedzenia.\nnarrator: Jej ramiona wciąż drżą, ale twarz rozluźnia się pod wpływem ciepła i obecności Kilona.\njuno: Masz rację... kluski to najlepszy lek na traumę systemową.\njuno: Przynajmniej te nie próbują mi sprzedać abonamentu na życie.\nnarrator: Za ladą kucharz z baru na parterze podaje wam kubki z gorącym bulionem, a jego mechaniczne ręce pracują rytmicznie, uderzając o metalowe naczynia.\nhanu: Jedzcie, póki gorące. W tym budynku tylko jedzenie i sen są darmowe, dopóki nie zapłacicie za coś innego.\nhanu: Śpijcie dobrze, bo jutro Kalvera znów zacznie was gonić.\nnarrator: Bar Pod Rurą wypełnia się parą i ciszą, a deszcz za oknem wydaje się teraz tylko odległym szumem.\nnarrator: Co robisz teraz?",
+      "present": [
+        {
+          "id": "juno",
+          "label": "Juno"
+        },
+        {
+          "id": "kasimir",
+          "label": "Kasimir Varga"
+        },
+        {
+          "id": "hanu",
+          "label": "Kucharz z baru na parterze"
+        }
+      ],
+      "companions": [
+        "juno"
+      ],
+      "goals": [
+        {
+          "id": 15,
+          "text": "Pomóc Kasimirowi dostarczyć ciało Ilse przed Czyścicielami"
+        }
+      ],
+      "expect": {
+        "coins": [],
+        "elixirs": [],
+        "goalsDone": [],
+        "goalsLost": [
+          15
+        ],
+        "companions": [],
+        "items": {
+          "must": [],
+          "may": [
+            "klusk",
+            "miseczk",
+            "bulion",
+            "kub"
+          ]
+        }
+      }
+    }
+  ]
+}
