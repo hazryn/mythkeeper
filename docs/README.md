@@ -15,3 +15,4 @@ Spis dokumentów:
 * [09-stack-ai.md](09-stack-ai.md) - dobór modeli lokalnych pod RTX 2080 Ti, budżet VRAM i docelowe opóźnienia.
 * [10-audio.md](10-audio.md) - nasłuch graczy, głosy narratora i NPC oraz Audio Director (muzyka, ambient, SFX).
 * [11-mowienie-bez-przycisku.md](11-mowienie-bez-przycisku.md) - tryb hands-free na telefonie: wykrywanie zdań, filtrowanie echa, przesłuchu i fantomów rozpoznawania mowy.
+* [12-kandydaci-hugging-face.md](12-kandydaci-hugging-face.md) - modele i datasety z Hugging Face do sprawdzenia, ze statusem i wynikami testów.

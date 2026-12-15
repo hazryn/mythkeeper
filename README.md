@@ -1,6 +1,6 @@
 # Mythkeeper
 
-A tabletop RPG for two players at one table, with an AI Game Master that runs entirely on a home PC. The TV is the table: scene art, subtitles, dice, music and the map. Each phone is a character sheet with push-to-talk: players say what they do, the GM answers out loud in a cast of voices. No cloud, no accounts, no API keys: Gemma via Ollama plays the GM, Whisper listens, Piper and Chatterbox speak, Z-Image in ComfyUI paints the portraits.
+A tabletop RPG for two players at one table, with an AI Game Master that runs entirely on a home PC. The TV is the table: scene art, subtitles, dice, music and the map. Each phone is a character sheet with push-to-talk: players say what they do, the GM answers out loud in a cast of voices. No cloud, no accounts, no API keys: Gemma via Ollama plays the GM, Canary listens, Piper and Chatterbox speak, Z-Image in ComfyUI paints the portraits.
 
 A hobby project, built as an experiment in how far one consumer GPU (an RTX 2080 Ti with 11 GB) can carry a live, spoken, illustrated game. The game itself, its rules, world and voices are in Polish; the code and this README are in English.
 
@@ -19,7 +19,7 @@ A hobby project, built as an experiment in how far one consumer GPU (an RTX 2080
 
 ## What it does
 
-- **Spoken turns.** A player holds the button (or just talks, in the hands-free mode), Whisper writes it down, the GM interprets the action, the engine rolls the dice, the GM narrates the result as a stream, and the narration is spoken sentence by sentence while it is still being written.
+- **Spoken turns.** A player holds the button (or just talks, in the hands-free mode), Canary writes it down (with the heroes' and places' names put back), the GM interprets the action, the engine rolls the dice, the GM narrates the result as a stream, and the narration is spoken sentence by sentence while it is still being written.
 - **Rules belong to the engine, the story to the model.** The d20 rules (checks, combat, magic, elixirs, coins, levels) are deterministic code. The language model proposes what happens; the engine decides what the dice and the rules allow, and a scribe step turns the narration back into state changes (wounds, coins, items, faction standing, days passed).
 - **A world with a memory.** Eryndor has a wiki the players unlock as they meet people and places, a calendar with feasts, factions that remember favours, places that remember clues and promises, and journeys on a great map with fog of war.
 - **Campaigns are content, not code.** A campaign is a folder of YAML and Markdown with art and audio. The engine knows nothing about any particular story.
@@ -34,7 +34,7 @@ Gemma 12B takes about 8.6 GB of the 11. A portrait takes the GPU alone for about
 - `packages/engine`: rules (d20 checks, character builder), content schemas and loader, narration stream parser, shared API types.
 - `apps/api`: game server (NestJS, Socket.IO, Postgres). Character creator interview, turns (interpret, roll, narrate, aftermath), voices, portraits, the GPU gate.
 - `apps/web`: Nuxt. `/table/:id` for the TV, `/play/:id/:seat` for phones, `/wiki/:world` for the world wiki, `/voices` for the voice workshop.
-- `services/voice`: FastAPI. faster-whisper, Piper, the Chatterbox client and server (`chatterbox/`), audio clean-up, and the script that builds the voice library.
+- `services/voice`: FastAPI. Speech to text (NVIDIA Canary 1B v2 through onnx-asr, faster-whisper as the fallback), the wiki pages a line is about (Polish embeddings and a reranker), Piper, the Chatterbox client and server (`chatterbox/`), audio clean-up, and the script that builds the voice library.
 - `content/`: rulesets, worlds and campaign packs (YAML, Markdown, art, audio).
 - `docs/`: design documents (in Polish): vision, architecture, the GM protocol, UX, rules, tone, the AI stack.
 - `prototypes/voice-lab`: the first benchmark of local models for the GM and the voice loop.
@@ -51,13 +51,15 @@ Gemma 12B takes about 8.6 GB of the 11. A portrait takes the GPU alone for about
 
 ## Run it
 
-Requirements: Linux, an NVIDIA GPU with 11 GB or more, Docker, Node 24 with pnpm 11, uv, ffmpeg, [Ollama](https://ollama.com) with `gemma4:12b`, [ComfyUI](https://github.com/comfyanonymous/ComfyUI) on :8188 with Z-Image Turbo (portraits; without it the game keeps the painted art).
+Requirements: Linux, an NVIDIA GPU with 11 GB or more, Docker, Node 24 with pnpm 11, uv, ffmpeg, the hunspell Polish dictionary (`hunspell-pl`), [Ollama](https://ollama.com) with `gemma4:12b`, [ComfyUI](https://github.com/comfyanonymous/ComfyUI) on :8188 with Z-Image Turbo (portraits; without it the game keeps the painted art).
 
 Voices (all paths can be changed in `.env`):
 
 - **Piper** (required): download the Polish voices `pl_PL-darkman-medium`, `pl_PL-gosia-medium` and `pl_PL-mc_speech-medium` (the `.onnx` and `.onnx.json` files) from [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices) into `models/piper/`. Check each voice's licence on its model card.
 - **Chatterbox** (optional, voice clones): `cd services/voice/chatterbox && python3.12 -m venv .venv && .venv/bin/pip install -r requirements.txt`. The voice service starts it on demand.
 - **Voice library** (optional, ready-made clone samples): `services/voice/scripts/build_voice_library.py` builds about a hundred Polish reference voices from VoxPopuli (CC0) and Multilingual LibriSpeech (CC BY 4.0) into `data/voices/library/`.
+
+The GM's knowledge of the world (optional): `cd services/voice && uv run --with "optimum[onnxruntime]>=1.23" --with transformers python scripts/export_wiki_models.py` exports two small Polish models (sentence embeddings and a reranker, Apache-2.0, about 250 MB) to `models/wiki/`. With them the GM gets the wiki page a player describes without naming it ("the wolf people from the mountains"); without them, only pages named outright.
 
 ```bash
 cp .env.example .env   # once
@@ -91,4 +93,4 @@ The code is licensed under the [GNU Affero General Public License 3.0](LICENSE) 
 
 Everything in `content/` (world, rules, campaigns, art, music, sound) is under [CC BY-NC-SA 4.0](content/LICENSE.md): free to share and adapt for non-commercial use, with credit, under the same licence.
 
-The models the game talks to (Gemma, Whisper, Piper voices, Chatterbox, Z-Image) are not part of this repository and come with their own licences.
+The models the game talks to (Gemma, Canary, Whisper, Piper voices, Chatterbox, Z-Image, the MMLW embeddings and Polish reranker) are not part of this repository and come with their own licences.

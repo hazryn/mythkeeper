@@ -15,7 +15,7 @@ Ograniczenia Turinga (z raportu o lokalnych modelach z Hugging Face): brak bf16,
 | TTS | Piper PL: `darkman`, `gosia`, `mc_speech` (katalog z głosami Piper); serwer Chatterbox Multilingual (port 8890, klonowanie głosu PL); F5-TTS w osobnym laboratorium TTS |
 | Muzyka i SFX | `strudel-render`, ACE-Step przez kolejkę GPU, Stable Audio 3 small-sfx |
 | Kolejka GPU | `gpu-queue`: RabbitMQ na serwerze domowym, workery na głównym komputerze i na laptopie z drugim GPU |
-| STT | faster-whisper `large-v3-turbo` na CPU (w `services/voice` Mythkeepera) |
+| STT | NVIDIA Canary 1B v2 (onnx-asr) na CPU, faster-whisper `large-v3-turbo` jako zapas (w `services/voice` Mythkeepera, od 2026-12-15; pomiar w [12-kandydaci-hugging-face.md](12-kandydaci-hugging-face.md)) |
 
 ## Kandydaci na V1
 
@@ -38,10 +38,11 @@ Uwaga: ChatGPT proponował SD 1.5 / SDXL. Według raportu Z-Image Turbo i FLUX.2
 | Co | VRAM | Uwagi |
 |----|------|-------|
 | Pulpit i ComfyUI w spoczynku | ok. 1,5 GB | stałe |
-| `gemma4:12b`, `num_ctx` 8192 | 8,6 GB | 56 tok/s; `num_ctx` musi być identyczny w każdym zapytaniu (także rozgrzewce), inaczej Ollama przeładowuje model |
+| `gemma4:12b`, `num_ctx` 16384 | 10,4 GB z całą resztą na RTX 2080 Ti (15.12.2026), w całości na GPU | 56 tok/s; `num_ctx` musi być identyczny w każdym zapytaniu (także rozgrzewce), inaczej Ollama przeładowuje model |
 | Z-Image Turbo (portret 832x1040) | ok. 7 GB | 10 s na render; ComfyUI trzyma modele po zadaniu, więc po każdym renderze `POST /free` |
 | Chatterbox Multilingual (klon) | 3,9 GB | 1,7 s na krótką kwestię, ok. 16 s z ładowaniem modelu |
-| Whisper `large-v3-turbo` | 0 GB | na CPU (int8, 16 wątków): ok. 4 s na wypowiedź |
+| Wyszukiwanie stron wiki (mmlw-retrieval-roberta-base + polish-reranker-base-ranknet, ONNX int8) | 0 GB | na CPU (4 wątki): ok. 0,2 s na kwestię, ok. 400 MB RAM |
+| Canary 1B v2 (STT) | 0 GB | na CPU (16 wątków): ok. 0,6 s na krótką kwestię, 1,7 s na 10 s mowy; Whisper `large-v3-turbo` int8 dla porównania ok. 5 s |
 
 Wnioski:
 
