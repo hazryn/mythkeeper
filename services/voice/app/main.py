@@ -1,6 +1,8 @@
 """Mythkeeper voice service (port 5062). Called only by the API, never by browsers."""
 
 import logging
+import threading
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -8,11 +10,13 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
-from .audio import AudioError, apply_color, apply_style, decode_pcm16k, join_clone_samples, prepare_clone_sample
+from .audio import AudioError, QuietRecording, apply_color, apply_style, decode_pcm16k, join_clone_samples, prepare_clone_sample
 from .config import Settings, settings
-from .stt import Transcriber
+from .names import Dictionary, NameFixer
+from .stt import Engine, make_engine
 from .tts import ChatterboxClient, PiperEngine, TtsError
 from .voices import CLONE_PREFIX, clone_path, list_voices, parse_voice_id, sample_path
+from .wiki import WikiMatcher
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 log = logging.getLogger("voice")
@@ -32,6 +36,17 @@ class TtsBody(BaseModel):
     color: str | None = Field(None, max_length=20)
 
 
+class WikiPage(BaseModel):
+    id: str = Field(min_length=1, max_length=120)
+    text: str = Field(min_length=1, max_length=4000)
+
+
+class WikiMatchBody(BaseModel):
+    pages: list[WikiPage] = Field(max_length=2000)
+    lines: list[str] = Field(max_length=12)
+    limit: int = Field(2, ge=1, le=10)
+
+
 def _piper_fallback(voice: str | None) -> str | None:
     if not voice:
         return None
@@ -43,7 +58,11 @@ def _piper_fallback(voice: str | None) -> str | None:
 
 
 def create_app(
-    cfg: Settings = settings, transcriber: Transcriber | None = None, piper: PiperEngine | None = None, chatterbox: ChatterboxClient | None = None
+    cfg: Settings = settings,
+    transcriber: Engine | None = None,
+    piper: PiperEngine | None = None,
+    chatterbox: ChatterboxClient | None = None,
+    wiki: WikiMatcher | None = None,
 ) -> FastAPI:
     clones = chatterbox or ChatterboxClient(
         cfg.chatterbox_url,
@@ -54,17 +73,25 @@ def create_app(
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        # The first player's line should not wait for the model to load.
+        warmup = getattr(stt, "warmup", None)
+        if warmup:
+            threading.Thread(target=warmup, name="stt-warmup", daemon=True).start()
+        if pages.available:
+            threading.Thread(target=pages.warmup, name="wiki-warmup", daemon=True).start()
         yield
         clones.stop()
 
     app = FastAPI(title="Mythkeeper voice", lifespan=lifespan)
-    stt = transcriber or Transcriber(cfg.whisper_model, cfg.whisper_device, cfg.whisper_compute, cfg.whisper_threads)
+    stt = transcriber or make_engine(cfg.stt_engine, cfg.canary_model, cfg.whisper_model, cfg.whisper_device, cfg.whisper_compute, cfg.stt_threads)
+    names = NameFixer(Dictionary(cfg.hunspell_dict))
+    pages = wiki or WikiMatcher(cfg.wiki_models_dir, cfg.wiki_threads)
     piper_engine = piper or PiperEngine(cfg.piper_dir)
     app.state.stt, app.state.piper, app.state.chatterbox = stt, piper_engine, clones
 
     @app.get("/health")
     def health():
-        return {"ok": True, "whisper": {"model": stt.model_name, "loaded": stt.loaded}, "chatterbox": clones.healthy() is not None}
+        return {"ok": True, "stt": {"model": stt.model_name, "loaded": stt.loaded}, "chatterbox": clones.healthy() is not None, "wiki": {"available": pages.available, "loaded": pages.loaded}}
 
     @app.post("/stt")
     def transcribe(file: UploadFile = File(...), hint: str = Form("")):
@@ -77,7 +104,17 @@ def create_app(
             raise HTTPException(422, f"cannot decode audio: {e}") from e
         if len(pcm) < 16000 * 0.3:
             return {"text": "", "audioSeconds": round(len(pcm) / 16000, 2), "ms": 0, "model": stt.model_name}
-        return stt.transcribe(pcm, hint[:500])
+        heard = stt.transcribe(pcm, hint[:500])
+        # Whisper only reads the hint's first tokens; the name fix gets the whole list.
+        heard["text"] = names.fix(heard["text"], hint[:4000])
+        return heard
+
+    @app.post("/wiki/match")
+    def wiki_match(body: WikiMatchBody):
+        """The wiki pages the last lines are about, found by meaning: an empty list when the models are not there."""
+        t = time.perf_counter()
+        found = pages.match([(p.id, p.text) for p in body.pages], body.lines, body.limit)
+        return {"pages": found, "ms": round((time.perf_counter() - t) * 1000)}
 
     @app.get("/voices")
     def voices():
@@ -93,9 +130,19 @@ def create_app(
         tmp = target.with_suffix(".tmp.wav")
         parts = [target.with_suffix(f".part{i}.wav") for i in range(len(file))]
         try:
+            kept: list[Path] = []
             for upload, part in zip(file, parts):
-                prepare_clone_sample(upload.file.read(), part, cfg.max_clone_seconds)
-            seconds = join_clone_samples(parts, tmp, cfg.max_clone_seconds)
+                try:
+                    prepare_clone_sample(upload.file.read(), part, cfg.max_clone_seconds)
+                    kept.append(part)
+                except QuietRecording as e:
+                    # One of a player's recordings caught only the room: the others still make the voice.
+                    if len(file) == 1:
+                        raise
+                    log.info("clone %s: one recording left out, %s", name, e)
+            if not kept:
+                raise AudioError("every recording was too quiet")
+            seconds = join_clone_samples(kept, tmp, cfg.max_clone_seconds)
         except AudioError as e:
             tmp.unlink(missing_ok=True)
             raise HTTPException(422, f"cannot process recording: {e}") from e

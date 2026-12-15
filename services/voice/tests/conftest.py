@@ -90,7 +90,8 @@ def dirs(tmp_path):
 @pytest.fixture
 def client(dirs):
     piper, clones, library = dirs
-    cfg = Settings(piper_dir=piper, clone_dir=clones, library_dir=library)
+    # No wiki models: the matcher stays off unless a test brings its own.
+    cfg = Settings(piper_dir=piper, clone_dir=clones, library_dir=library, wiki_models_dir=piper / "no-wiki-models")
     app = create_app(cfg, transcriber=FakeTranscriber(), chatterbox=FakeChatterbox())
     with TestClient(app) as c:
         c.app_state = app.state

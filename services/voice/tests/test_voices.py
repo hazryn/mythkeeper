@@ -94,3 +94,49 @@ def test_delete_only_own_clones(client, dirs):
     assert client.delete("/voices/clone:mk-test").status_code == 200
     assert not (clones / "mk-test.wav").exists()
     assert client.delete("/voices/clone:mk-test").status_code == 404
+
+
+def _with_pause(seconds_each: float, pause: float, rate: int = 24000) -> bytes:
+    """Two stretches of voice with silence between them, as a WAV."""
+    import io
+    import wave
+
+    voiced = tone_wav(seconds_each, rate=rate)
+    silent = tone_wav(pause, rate=rate, voiced=False)
+    frames = b"".join(wave.open(io.BytesIO(w)).readframes(10**9) for w in (voiced, silent, voiced))
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(frames)
+    return buf.getvalue()
+
+
+@needs_ffmpeg
+def test_upload_clone_shortens_long_pauses(client):
+    # 3 s of voice, 2.5 s of silence, 3 s of voice: the reference keeps the voice and only a short breath between.
+    r = client.post("/voices", data={"name": "pauza"}, files={"file": ("sample.wav", _with_pause(3, 2.5), "audio/wav")})
+    assert r.status_code == 200, r.text
+    assert 6 <= r.json()["seconds"] <= 6.6
+
+
+@needs_ffmpeg
+def test_upload_clone_leaves_out_a_recording_of_the_room(client):
+    import numpy as np
+
+    quiet = np.frombuffer(tone_wav(4)[44:], dtype=np.int16) // 100  # about -50 dB: the room, not the player
+    import io
+    import wave
+
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(24000)
+        w.writeframes(quiet.astype(np.int16).tobytes())
+    room = buf.getvalue()
+    assert client.post("/voices", data={"name": "pokoj"}, files={"file": ("a.wav", room, "audio/wav")}).status_code == 422
+    r = client.post("/voices", data={"name": "gracz"}, files=[("file", ("a.wav", room, "audio/wav")), ("file", ("b.wav", tone_wav(8), "audio/wav"))])
+    assert r.status_code == 200, r.text
+    assert 7 <= r.json()["seconds"] <= 8.2

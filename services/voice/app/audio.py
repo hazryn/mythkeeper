@@ -41,12 +41,36 @@ def duration_seconds(path: Path) -> float:
         raise AudioError("cannot read audio duration") from e
 
 
+class QuietRecording(AudioError):
+    """A recording whose loudest moment is far below speech close to a phone: the room, the TV across it or a covered microphone, not the player."""
+
+
+# A player speaking into a phone peaks well above this; a recording that never gets there is the room, and normalising it would make its noise the voice.
+MIN_PEAK_DB = -30.0
+
+
+def peak_db(path: str) -> float:
+    proc = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-i", path, "-af", "volumedetect", "-f", "null", "-"], capture_output=True, text=True, timeout=120)
+    for line in proc.stderr.splitlines():
+        if "max_volume:" in line:
+            try:
+                return float(line.split("max_volume:")[1].split("dB")[0])
+            except ValueError:
+                break
+    raise AudioError("cannot measure the recording's level")
+
+
 def prepare_clone_sample(data: bytes, target: Path, max_seconds: float) -> float:
-    """Convert an uploaded recording into a clean 24 kHz mono WAV reference: trim silence at both ends, normalise loudness, cap the length."""
+    """Convert an uploaded recording into a clean 24 kHz mono WAV reference: trim silence at both ends, normalise loudness, shorten the pauses inside (Chatterbox copies a reference's long pauses and murmurs into every line it speaks), cap the length. A recording too quiet to hold the player's voice raises QuietRecording."""
     trim = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.1,areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.2,areverse"
+    # After normalising, every pause longer than 0.3 s inside the recording shrinks to 0.2 s.
+    pauses = "silenceremove=stop_periods=-1:stop_duration=0.3:stop_threshold=-40dB:stop_silence=0.2"
     with tempfile.NamedTemporaryFile(suffix=".bin") as src:
         src.write(data)
         src.flush()
+        peak = peak_db(src.name)
+        if peak < MIN_PEAK_DB:
+            raise QuietRecording(f"recording too quiet (peak {peak:.1f} dB)")
         target.parent.mkdir(parents=True, exist_ok=True)
         _run(
             [
@@ -54,7 +78,7 @@ def prepare_clone_sample(data: bytes, target: Path, max_seconds: float) -> float
                 "-i",
                 src.name,
                 "-af",
-                f"{trim},aresample=24000,loudnorm=I=-18:TP=-2",
+                f"{trim},aresample=24000,loudnorm=I=-18:TP=-2,{pauses}",
                 "-t",
                 str(max_seconds),
                 "-ac",
