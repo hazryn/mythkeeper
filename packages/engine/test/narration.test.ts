@@ -41,6 +41,15 @@ describe('parseNarration', () => {
     ]);
   });
 
+  it('takes a label with a door number as the speaker, but not a clock time at the start of prose', () => {
+    const out = parseNarration('MĘŻCZYZNA POD DRZWIAMI 31-17: Przyszliście?\nO 3:17 dzwonią wszystkie domofony na piętrze.\nNARRATOR: Na kartce stoi: NIE ODBIERAĆ O 3:17.', { aliases });
+    expect(out).toEqual([
+      { speaker: 'extra:Mężczyzna pod drzwiami 31-17', text: 'Przyszliście?' },
+      { speaker: 'narrator', text: 'O 3:17 dzwonią wszystkie domofony na piętrze.' },
+      { speaker: 'narrator', text: 'Na kartce stoi: Nie odbierać O 3:17.' },
+    ]);
+  });
+
   it('merges very short sentences of the same speaker', () => {
     const out = parseNarration('NARRATOR: Cisza. Nikt nie wstaje. Mira przestaje się uśmiechać.', { aliases });
     expect(out).toEqual([{ speaker: 'narrator', text: 'Cisza. Nikt nie wstaje. Mira przestaje się uśmiechać.' }]);

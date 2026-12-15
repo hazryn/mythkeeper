@@ -62,6 +62,29 @@ export interface CharacterSheet {
   mastered?: string[];
   /** Uses of daily abilities spent since the last rest, by ability id. */
   spent?: Record<string, number>;
+  /** The hero's name declined (Gwidona, Gwidonowi, Gwidonie...), worked out once, so the GM does not invent forms like "Gwidonemu". */
+  nameForms?: NameForms;
+}
+
+/** A name in the Polish cases other than the nominative. */
+export interface NameForms {
+  gen: string;
+  dat: string;
+  acc: string;
+  ins: string;
+  loc: string;
+  voc: string;
+}
+
+/** An entry of the pack with how many of it: "Bukłak z wodą ×3" is three waterskins, a plain name is one. */
+export function itemStack(entry: string): { name: string; count: number } {
+  const m = /^(.*?)\s*×\s*(\d+)$/u.exec(entry.trim());
+  return m ? { name: m[1]!, count: Number(m[2]) } : { name: entry.trim(), count: 1 };
+}
+
+/** The pack entry for so many of one thing: the name alone for one, "Bukłak z wodą ×3" for more. */
+export function itemEntry(name: string, count: number): string {
+  return count > 1 ? `${name} ×${count}` : name;
 }
 
 export class CharacterBuildError extends Error {}
@@ -151,7 +174,7 @@ export function buildCharacter(ruleset: Ruleset, rawChoice: CharacterChoice): Ch
     spells: archetype.spells,
     elixirs: {},
     profile: choice.profile,
-    potions: potionCount({ equipment: archetype.equipment }),
+    potions: archetype.potions ?? potionCount({ equipment: archetype.equipment }),
     spent: {},
   };
 }

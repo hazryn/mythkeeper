@@ -10,7 +10,7 @@ import { knownPlaces } from '../src/content';
 describe('content library', () => {
   it('loads the shipped ruleset, world and campaign without problems', () => {
     const lib = loadLibrary(CONTENT_ROOT);
-    expect([...lib.rulesets.keys()]).toEqual(['d20-mythkeeper']);
+    expect([...lib.rulesets.keys()]).toEqual(['d20-kalvera', 'd20-mythkeeper']);
     const world = lib.worlds.get('eryndor')!;
     expect(world.lore.length).toBeGreaterThan(5);
     expect(world.lore.some((l) => l.access === 'gm')).toBe(true);
@@ -25,12 +25,40 @@ describe('content library', () => {
 
   it('puts every shipped campaign on the great map of its world, and the map files exist', () => {
     const lib = loadLibrary(CONTENT_ROOT);
-    const world = lib.worlds.get('eryndor')!;
-    const map = world.world.map!;
-    expect(map.places.length).toBeGreaterThan(10);
-    for (const c of lib.campaigns.values()) expect(map.places.map((p) => p.id)).toContain(c.pack.worldPlace);
-    for (const level of map.levels) expect(existsSync(join(world.dir, level.file))).toBe(true);
-    for (let row = 0; row < map.tiles!.rows; row++) for (let col = 0; col < map.tiles!.cols; col++) expect(existsSync(join(world.dir, map.tiles!.pattern.replace('{row}', String(row)).replace('{col}', String(col))))).toBe(true);
+    for (const world of lib.worlds.values()) {
+      const map = world.world.map!;
+      expect(map.places.length).toBeGreaterThan(10);
+      for (const c of lib.campaigns.values()) if (c.worldId === world.world.id) expect(map.places.map((p) => p.id)).toContain(c.pack.worldPlace);
+      for (const level of map.levels) expect(existsSync(join(world.dir, level.file))).toBe(true);
+      const tiles = map.tiles;
+      if (tiles) for (let row = 0; row < tiles.rows; row++) for (let col = 0; col < tiles.cols; col++) expect(existsSync(join(world.dir, tiles.pattern.replace('{row}', String(row)).replace('{col}', String(col))))).toBe(true);
+    }
+  });
+
+  it('loads Kalvera: its own ruleset words, GM wording, wiki pages for every map place and people, and a starting adventure', () => {
+    const lib = loadLibrary(CONTENT_ROOT);
+    const world = lib.worlds.get('kalvera')!;
+    const ruleset = lib.rulesets.get('d20-kalvera')!;
+    expect(world.world.ruleset).toBe('d20-kalvera');
+    expect(ruleset.terms.currencyShort).toBe('kr');
+    expect(ruleset.elixirs.map((e) => e.id)).toContain(ruleset.terms.healingElixir);
+    expect(world.world.gm.rules.length).toBeGreaterThan(0);
+    const pages = new Set(world.lore.map((p) => p.id));
+    for (const p of world.world.map!.places) expect(pages).toContain(p.id);
+    for (const r of world.world.map!.regions) expect(pages).toContain(r.id);
+    for (const a of ruleset.ancestries) expect(pages).toContain(a.id);
+    expect(pages).toContain(ruleset.terms.elixirPage.id);
+    const camp = lib.campaigns.get('abonament-po-smierci')!;
+    expect(camp.worldId).toBe('kalvera');
+    expect(camp.locations.map((l) => l.id)).toContain(camp.pack.startLocation);
+    expect(camp.locations.flatMap((l) => l.threats).every((t) => world.bestiary.some((e) => e.id === t))).toBe(true);
+  });
+
+  it('keeps the Eryndor wording of the Art of Echo in the d20 Mythkeeper terms', () => {
+    const lib = loadLibrary(CONTENT_ROOT);
+    const t = lib.rulesets.get('d20-mythkeeper')!.terms;
+    expect([t.currency, t.currencyShort, t.strain, t.healingElixir, t.elixirPage.id]).toEqual(['srebrnych koron', 'sk', 'Napięcie Echa', 'mikstura-lecznicza', 'eliksiry']);
+    expect(lib.worlds.get('eryndor')!.world.gm.namesLike).toBe('jak z fantasy');
   });
 
   it('rejects a location threat missing from the world bestiary', () => {

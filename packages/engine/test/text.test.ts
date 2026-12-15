@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { echoOf, fold, nearDuplicate, phantomSpeech, unrevealedNames } from '../src/text';
+import { asksName, echoOf, echoes, reportsSpeech, selfName, fold, nearDuplicate, overusedTics, phantomSpeech, unrevealedNames } from '../src/text';
 
 describe('text', () => {
   it('folds Polish letters', () => {
@@ -62,5 +62,61 @@ describe('unrevealedNames', () => {
   });
   it('ignores names the players know and capitalised words that are no secret', () => {
     expect(unrevealedNames('Siostra Milena podnosi tabliczkę w Stajni.', hidden, 'Siostra Milena siedzi przy kominku.')).toEqual([]);
+  });
+});
+
+describe('nearWord', () => {
+  it('takes a misspelt label for the same word', async () => {
+    const { nearWord } = await import('../src/text');
+    expect(nearWord('Mężyczna', 'Mężczyzna')).toBe(true);
+    expect(nearWord('Starzec', 'starzec')).toBe(true);
+    expect(nearWord('Mężczyzna', 'Kobieta')).toBe(false);
+    expect(nearWord('Olav', 'Olaf')).toBe(true);
+    expect(nearWord('Skard', 'Olav')).toBe(false);
+  });
+
+  it('finds the stock gestures the narration keeps repeating, in any declined form', () => {
+    const lines = ['Chłopak mówi drżącym głosem.', 'Jego palce drżą na pergaminie.', 'Kupiec gwałtownie się odwraca.', 'Drżące dłonie zaciskają się na kuflu.', 'Ogień trzaska w kominku.'];
+    expect(overusedTics(lines)).toEqual([{ label: 'drżenie (drżące dłonie, drżący głos)', lines: 3 }]);
+    expect(overusedTics(lines, 1).map((t) => t.lines)).toEqual([3, 1, 1]);
+    expect(overusedTics(['Ogień trzaska.', 'Wiatr wyje.'])).toEqual([]);
+  });
+
+  it('tells a player who reports what their hero says from one who says it, thinks or looks', () => {
+    for (const told of [
+      'Odchodzę do Eliana, uciskam mu dłoń po raz kolejny i mówię, że możemy wyruszać w tej chwili',
+      'Dziękuję handlarzom, pytam ich o imiona i się z nimi żegnam',
+      'Podchodzę do handlarzy, witam się z nimi i mówię, że chcę kupić zapasy na podróż',
+      'Opowiadam im, co zobaczyłem w piwnicy',
+      'Gwidon mówi strażnikowi, żeby się odsunął',
+    ])
+      expect(reportsSpeech(told), told).toBe(true);
+    for (const own of [
+      'A czy macie jeszcze coś do picia, jakąś wodę w butelkach do kupna?',
+      'Jak to co? Myślę, że powinieneś iść do kart, no i rozesłać ten transport.',
+      'Nie muszę Ci się tłumaczyć w jaki sposób to zrobiłem, ale te szpary są już załatane',
+      'Dobra, trzeba się rozliczyć z Valeriusem',
+      'Zastanawiam się, czy to dobry pomysł',
+      'Patrzę w stronę okna',
+    ])
+      expect(reportsSpeech(own), own).toBe(false);
+  });
+
+  it('knows a hero line that only repeats the player', () => {
+    const said = 'Jak to co? Myślę, że powinieneś iść do kart, no i rozesłać ten transport. W czym chciałem jeszcze wam tutaj pomóc? Załatałem te dziury.';
+    expect(echoes('Załatałem te dziury.', said)).toBe(true);
+    expect(echoes('Jak to co? Myślę, że powinieneś iść do kart, no i rozesłać ten transport.', said)).toBe(true);
+    expect(echoes('Możemy ruszać w tej chwili, chłopcze.', 'mówię, że możemy wyruszać w tej chwili')).toBe(false);
+  });
+  it('hears a person give their own name', () => {
+    expect(asksName('Jak masz na imię?')).toBe(true);
+    expect(asksName('Dokąd jedziesz?')).toBe(false);
+    expect(selfName('Jaromir z Zakrzynia. I nie pytaj o drogę, bo jej już nie ma.', true)).toBe('Jaromir');
+    expect(selfName('Jaromir z Zakrzynia.', false)).toBeNull();
+    expect(selfName('Nazywam się Kostek i nic więcej ci nie powiem.', false)).toBe('Kostek');
+    expect(selfName('Mów mi Wilk.', false)).toBe('Wilk');
+    expect(selfName('Nieważne.', true)).toBeNull();
+    expect(selfName('Nie twoja sprawa.', true)).toBeNull();
+    expect(selfName('Jestem tylko woźnicą.', true)).toBeNull();
   });
 });

@@ -1,9 +1,10 @@
+import type { NpcBonds } from './bonds';
 import type { GameDate } from './calendar';
 import type { Journey } from './journey';
 /**
  * Contract between the API and the web app: REST DTOs and Socket.IO events on the `/game` namespace. Only types live here, so the web app can import them without pulling runtime code.
  */
-import type { AttributeKey, SpellTier } from './ruleset';
+import type { AttributeKey, RulesetTerms, SpellTier } from './ruleset';
 import type { CharacterSheet } from './character';
 import type { Outcome } from './check';
 import type { Tone, WikiKind } from './content';
@@ -12,6 +13,21 @@ import type { WikiBlock } from './wiki';
 export type CampaignPhase = 'lobby' | 'creation' | 'bond' | 'playing';
 export type SeatNo = 1 | 2;
 export type Role = 'table' | 'player';
+
+/** A world on the home page's switch: its name, title, one line and a picture to stand for it. */
+export interface WorldSummary {
+  id: string;
+  name: string;
+  title: string;
+  tagline: string | null;
+  /** The cover of its first story, for the background. */
+  cover: string | null;
+  /** How many stories of the library happen there. */
+  stories: number;
+}
+
+/** The ruleset's words the screens show: money, the strain pool, spells and the healing potion (rulesetTermsSchema). */
+export type TableTerms = Pick<RulesetTerms, 'currency' | 'magicTitle' | 'strainShort' | 'strainShortGen' | 'spell' | 'spellGen' | 'spellPlural' | 'spellsGen' | 'cast' | 'tiers' | 'potionInstr' | 'healerInstr' | 'healerLabel' | 'spellHint' | 'potionShort' | 'strain' | 'elixir' | 'school' | 'schoolGen'>;
 
 export interface CampaignPackSummary {
   id: string;
@@ -178,6 +194,8 @@ export interface SeatView {
   seatNo: SeatNo;
   playerName: string | null;
   connected: boolean;
+  /** The hero stepped out of the story for now: the GM leaves them out until the table brings them back. */
+  away: boolean;
   creator: CreatorView | null;
   hero: HeroView | null;
 }
@@ -192,7 +210,12 @@ export interface NpcView {
   /** The role cut to a caption under the portrait ("Karczmarka"), so the table remembers who is who. */
   caption: string;
   portrait: string | null;
+  /** Their portrait is being painted (a newcomer) or repainted (the story changed how they look): the screens show a loader on it. */
+  portraitPending: boolean;
+  /** Toward the whole party. */
   attitude: number;
+  /** Toward one hero, by seat, where it differs from the party (a lover, an enemy). */
+  bonds: NpcBonds;
   met: boolean;
 }
 
@@ -264,6 +287,8 @@ export interface LocationView {
   weather: string;
   /** What the heroes changed here and left behind. */
   changes: string[];
+  /** The place's picture is being drawn anew (what just happened in it) or painted for the first time. */
+  imagePending: boolean;
 }
 
 export interface TranscriptLine {
@@ -311,6 +336,8 @@ export interface GoalView {
   done: boolean;
   /** When it was reached, ISO, or null while open. */
   doneAt: string | null;
+  /** Closed because the story made it impossible (the chance gone, the person dead), not reached: shown struck out, not ticked. */
+  lost?: boolean;
 }
 
 export interface CampaignState {
@@ -319,6 +346,11 @@ export interface CampaignState {
   rulesetId: string;
   /** The world the story is in: its wiki and great map. */
   worldId: string;
+  /** The world's short name and the title of its chronicles ("Eryndor", "Kroniki Eryndoru"). */
+  worldName: string;
+  worldTitle: string;
+  /** The ruleset's words for the screens. */
+  terms: TableTerms;
   /** The table's standing with the world's factions. */
   standing: StandingView[];
   /** Today in the world's calendar, or null when the world counts no days. */
@@ -337,6 +369,8 @@ export interface CampaignState {
   /** The great map of the world, under fog where the heroes have not been. */
   worldMap: WorldMapView | null;
   npcsPresent: string[];
+  /** Those of the present who travel with the heroes (a guide, a friend on the way home): the table shows them by the heroes, not among the people of the place. */
+  companions: string[];
   npcs: NpcView[];
   seats: SeatView[];
   bondQuestion: string;
@@ -442,6 +476,8 @@ export interface NarrationSegmentEvent {
   portrait: string | null;
   text: string;
   audioUrl: string | null;
+  /** A sound the narrator's line mentions (the bell over the door), played as the line starts; null for none. */
+  sfx?: string | null;
 }
 
 /** Server to client events. */
@@ -454,6 +490,8 @@ export interface ServerEvents {
   'dice.rolled': (e: DiceRoll) => void;
   'narration.segment': (e: NarrationSegmentEvent) => void;
   'narration.done': (e: { turnId: string }) => void;
+  /** The TV has started to read this line aloud: phones show it now, together with the TV's subtitles. */
+  'narration.shown': (e: { turnId: string; seq: number }) => void;
   suggestions: (e: { seatNo: SeatNo; items: string[] }) => void;
   'private.message': (e: { seatNo: SeatNo; text: string }) => void;
   'journal.added': (e: JournalLine) => void;
@@ -463,7 +501,8 @@ export interface ServerEvents {
   'combat.ended': (e: { turnId: string; how: 'victory' | 'over' | 'defeat' }) => void;
   'hero.changed': (e: HeroChange) => void;
   'hero.levelup': (e: { seatNo: SeatNo; heroName: string; level: number; hpGain: number; points: number; reason: string }) => void;
-  'chapter.started': (e: { number: number; title: string; goal: string }) => void;
+  /** `objective` is the chapter's main goal as the players see it, or null when the pack has none (the GM's own chapter goal holds secrets and never goes to the screens). */
+  'chapter.started': (e: { number: number; title: string; objective: string | null }) => void;
   /** Time moved on in the story: the new day and the feast it falls on, if any. */
   'day.changed': (e: { label: string; feast: string | null }) => void;
   'campaign.completed': (e: { title: string; epilogue: string; fates: { hero: string; text: string }[] }) => void;
@@ -480,4 +519,6 @@ export interface ClientEvents {
   join: (e: { campaignId: string; role: Role; seatNo?: SeatNo }, ack: (r: { ok: boolean; error?: string }) => void) => void;
   /** Sent by the table screen when its voice starts and stops. */
   'table.voice': (e: { speaking: boolean }) => void;
+  /** Sent by the table screen when it starts reading a narration line, so phones show it at the same moment. */
+  'table.line': (e: { turnId: string; seq: number }) => void;
 }

@@ -36,6 +36,8 @@ export const archetypeSchema = z.object({
   minorSchools: z.array(z.string()).default([]),
   /** Spells the archetype starts with (ids from the ruleset's spell book), all of its own schools. */
   spells: z.array(z.string()).default([]),
+  /** Healing potions in the starting kit; without it they are counted from the equipment ("2 mikstury lecznicze"). */
+  potions: z.number().int().min(0).optional(),
   art: z.string().optional(),
   artPrompt: z.string().optional(),
 });
@@ -91,6 +93,92 @@ export type Elixir = z.infer<typeof elixirSchema>;
 /** The elixir every healer's bag and every starting kit counts: the plain healing potion. */
 export const HEALING_ELIXIR = 'mikstura-lecznicza';
 
+/**
+ * The words a ruleset's world uses for its money, magic and medicine, in the Polish forms the prompts and screens need. The engine's names stay (spells, schools, Echo strain, elixirs); a world without magic calls them programs, packages and heat. The defaults are plain words; a ruleset pack sets its own.
+ */
+export const rulesetTermsSchema = z.object({
+  /** Money after a number, genitive plural ("15 srebrnych koron"). */
+  currency: z.string().default('monet'),
+  /** Money after "w", locative plural ("delta w srebrnych koronach"). */
+  currencyIn: z.string().default('monetach'),
+  currencyShort: z.string().default('mon.'),
+  /** Where the money is, capitalised nominative ("Sakiewka"), genitive ("do sakiewki") and locative ("w sakiewce"). */
+  purse: z.string().default('Sakiewka'),
+  purseGen: z.string().default('sakiewki'),
+  purseIn: z.string().default('sakiewce'),
+  /** What things cost, for the scribe who books payments. */
+  prices: z.string().default('nocleg i posiłek to 1–2 monety, drobna przysługa 1–5, poważna nagroda za zadanie 20–60'),
+  /** What casting is in this world, for the interpreter ("magia Echa"), and the heading on the hero sheet. */
+  magic: z.string().default('magia'),
+  magicTitle: z.string().default('Magia'),
+  /** The strain pool: nominative (also the accusative), genitive, short label. */
+  strain: z.string().default('Napięcie'),
+  strainGen: z.string().default('Napięcia'),
+  strainShort: z.string().default('Napięcie'),
+  strainShortGen: z.string().default('Napięcia'),
+  /** What happens when strain goes over the limit, for the GM to narrate. */
+  strainPrice: z.string().default('moc bierze swoją cenę. Opisz ją krótko.'),
+  /** A spell: nominative (also the accusative), genitive, plural, genitive plural. */
+  spell: z.string().default('czar'),
+  spellGen: z.string().default('czaru'),
+  spellPlural: z.string().default('czary'),
+  spellsGen: z.string().default('czarów'),
+  /** Casting, first, second and third person ("Rzucam czar"). */
+  cast: z.object({ me: z.string(), you: z.string(), they: z.string() }).default({ me: 'Rzucam', you: 'Rzucasz', they: 'rzuca' }),
+  /** A school of spells: nominative and genitive ("szkoła Żar", "czar szkoły Żar"). */
+  school: z.string().default('szkoła'),
+  schoolGen: z.string().default('szkoły'),
+  /** Schools in the genitive plural ("w granicach szkół"). */
+  schoolsGen: z.string().default('szkół'),
+  /** Names of the spell tiers, singular and as headings. */
+  tiers: z.object({ sztuczka: z.string(), czar: z.string(), rytual: z.string() }).default({ sztuczka: 'sztuczka', czar: 'czar', rytual: 'rytuał' }),
+  tierPlural: z.object({ sztuczka: z.string(), czar: z.string(), rytual: z.string() }).default({ sztuczka: 'Sztuczki', czar: 'Czary', rytual: 'Rytuały' }),
+  /** The check a spell with a difficulty asks for, in the genitive after "test" ("test Wiedzy tajemnej"). */
+  spellCheck: z.string().default('test Wiedzy tajemnej'),
+  /** Kinds of healing the interpreter should recognise. */
+  healing: z.string().default('leki, opatrywanie, magia życia, podnoszenie rannego'),
+  /** How the scribe should recognise a cure for wounds among the elixirs. */
+  remedy: z.string().default('lek na rany'),
+  /** The plain healing potion: its elixir id, names (nominative lower case, title, genitive plural, instrumental) and the word stems that mean it. */
+  healingElixir: z.string().default('mikstura-lecznicza'),
+  potion: z.string().default('mikstura lecznicza'),
+  potionTitle: z.string().default('Mikstura lecznicza'),
+  /** The potion in one word, for "test Medycyny albo mikstura". */
+  potionShort: z.string().default('mikstura'),
+  potionsGen: z.string().default('mikstur'),
+  potionInstr: z.string().default('miksturą leczniczą'),
+  /** Healing with the healer's daily ability, in the instrumental ("mocą uzdrowiciela"). */
+  healerInstr: z.string().default('mocą uzdrowiciela'),
+  /** The healer's daily uses on the sheet ("Leczenie dłońmi: 2/3 dziś"). */
+  healerLabel: z.string().default('Leczenie dłońmi'),
+  /** The line under the hero's spells on the phone: how to cast and where the books are. */
+  spellHint: z.string().default('Rzucasz czar, mówiąc, co robisz. Wszystkie czary szkół są w wiki: stuknij szkołę.'),
+  potionWords: z.string().default('mikstur|eliksir|napar|wywar'),
+  /** An elixir: nominative (also the accusative), genitive, plural, genitive plural, and what one does with it ("wypija", and without an object "pije"). */
+  elixir: z.string().default('eliksir'),
+  elixirGen: z.string().default('eliksiru'),
+  elixirPlural: z.string().default('eliksiry'),
+  elixirsGen: z.string().default('eliksirów'),
+  drinks: z.string().default('wypija'),
+  drink: z.string().default('pije'),
+  /** An elixir already used, capitalised ("Wypity eliksir"). */
+  used: z.string().default('Wypity'),
+  /** The wiki page made for each school; {name}, {domain} and the tier costs {sztuczka}, {czar}, {rytual} are filled in. */
+  book: z
+    .object({ title: z.string(), summary: z.string(), intro: z.string() })
+    .default({ title: 'Księga szkoły {name}', summary: 'Czary szkoły {name}: {domain}', intro: 'Sztuczki nie kosztują Napięcia, czary kosztują trochę, rytuały dużo i trwają. Nowych czarów bohater uczy się za punkty z poziomów: sztuczka kosztuje {sztuczka}, czar {czar}, rytuał {rytual}.' }),
+  /** The wiki page made from the elixir list. */
+  elixirPage: z
+    .object({ id: z.string().regex(/^[a-z0-9-]+$/), title: z.string(), summary: z.string(), aliases: z.array(z.string()).default([]), intro: z.string() })
+    .default({ id: 'eliksiry', title: 'Eliksiry', summary: 'Mikstury i eliksiry, które można kupić, znaleźć albo uwarzyć, i co robią.', aliases: ['mikstury', 'eliksir', 'mikstura'], intro: 'Pospolite eliksiry można kupić w każdym większym miasteczku, rzadkie trzeba znaleźć albo zamówić, legendarnych nie da się kupić.' }),
+});
+export type RulesetTerms = z.infer<typeof rulesetTermsSchema>;
+
+/** A template with {name} slots filled from the values. */
+export function fillTerm(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (all, key: string) => (key in values ? String(values[key]) : all));
+}
+
 export const rulesetSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -106,9 +194,11 @@ export const rulesetSchema = z.object({
   trainedBonus: z.number().int(),
   archetypes: z.array(archetypeSchema).min(1),
   ancestries: z.array(ancestrySchema).min(1),
-  schools: z.array(z.object({ id: z.string(), name: z.string(), domain: z.string() })).default([]),
+  /** Schools of spells; an offensive one can hurt in a fight even with a spell the hero improvises. */
+  schools: z.array(z.object({ id: z.string(), name: z.string(), domain: z.string(), offensive: z.boolean().optional() })).default([]),
   spells: z.array(spellSchema).default([]),
   elixirs: z.array(elixirSchema).default([]),
+  terms: rulesetTermsSchema.default(rulesetTermsSchema.parse({})),
 });
 
 export type Ruleset = z.infer<typeof rulesetSchema>;
@@ -144,6 +234,7 @@ export function validateRuleset(ruleset: Ruleset): string[] {
   }
   dup(ruleset.spells.map((s) => s.id), 'spell');
   dup(ruleset.elixirs.map((e) => e.id), 'elixir');
+  if (ruleset.elixirs.length && !ruleset.elixirs.some((e) => e.id === ruleset.terms.healingElixir)) problems.push(`the healing elixir ${ruleset.terms.healingElixir} is not on the elixir list`);
   for (const s of ruleset.spells) if (!schoolIds.has(s.school)) problems.push(`spell ${s.id} of unknown school ${s.school}`);
   const attrKeys = new Set(ruleset.attributes.map((a) => a.key));
   if (attrKeys.size !== 6) problems.push('ruleset must define each of the 6 attributes exactly once');

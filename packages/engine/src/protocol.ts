@@ -21,20 +21,62 @@ export const interpretSchema = z.object({
   spell: z.string().nullable().default(null),
   /** USE_ITEM or HEAL: the id of the elixir the hero drinks or gives, or null. */
   item: z.string().nullable().default(null),
-  reason: z.string(),
 });
 export type Interpretation = z.infer<typeof interpretSchema>;
 
+/** A hero's name in the Polish cases, worked out once for the GM. */
+export const nameFormsSchema = z.object({ gen: z.string().min(2).max(80), dat: z.string().min(2).max(80), acc: z.string().min(2).max(80), ins: z.string().min(2).max(80), loc: z.string().min(2).max(80), voc: z.string().min(2).max(80) });
+
+/** A person the narration showed in a place, as the scribe reports them: they join the cast with a portrait and a voice. */
+export const extraSchema = z.object({
+  /** How the narration called them ("Starzec", "Kowal"). */
+  label: z.string().min(2).max(40),
+  /** Their name, once said at the table; otherwise null. */
+  name: z.string().max(40).nullable(),
+  role: z.string().max(120),
+  /** What they look like, in Polish, one sentence. */
+  look: z.string().max(240),
+  /** The same for the portrait painter, in English. */
+  portrait: z.string().max(300),
+  gender: z.enum(['female', 'male']),
+  /** Their people by ancestry id (czlowiek, durn, fenr...), when the narration showed it; otherwise null. */
+  people: z.string().max(20).nullable().default(null),
+  /** The id of someone already in the cast when this is that same person seen again (the man by the fire now says he is Olav): they get the name, no one new joins. */
+  same: z.string().max(60).nullable().default(null),
+});
+
+/** A place the story reached that the adventure does not have. */
+export const newPlaceSchema = z.object({
+  name: z.string().min(2).max(60),
+  description: z.string().max(400),
+  mood: z.string().max(80),
+  picture: z.string().max(500),
+  ambience: z.string().max(40).nullable().default(null),
+  music: z.string().max(40).nullable().default(null),
+  people: z.array(extraSchema).max(2).default([]),
+  /** The place is the road itself (on a wagon, a sled, a boat, on foot along a track): the picture shows the travellers on their way. */
+  road: z.boolean().default(false),
+});
+
+/** Where the heroes are when the exchange ends, asked on its own: the quote that shows it, then staying, one of the places they may go to (and nothing else), or a new place with what it looks like. */
+export function whereSchema(places: readonly string[]) {
+  return z.object({
+    evidence: z.string().max(300),
+    where: z.enum(['stay', 'new', ...places] as [string, ...string[]]),
+    newPlace: z.array(newPlaceSchema).max(1).default([]),
+  });
+}
+export type Where = z.infer<ReturnType<typeof whereSchema>>;
+
 export const aftermathSchema = z.object({
   journal: z.array(z.object({ seat: z.enum(['all', '1', '2']), kind: z.enum(['clue', 'quest', 'note']), text: z.string() })).max(4),
-  relations: z.array(z.object({ npc: z.string(), delta: z.number().int(), reason: z.string() })).max(4),
+  /** Changes in how a person stands with one hero (seat) or with the whole party (all); kind: a new bond with that hero (love, friend, hate, fear), none when it ended, null when it stays. */
+  relations: z.array(z.object({ npc: z.string(), seat: z.enum(['all', '1', '2']).default('all'), delta: z.number().int(), kind: z.enum(['love', 'friend', 'hate', 'fear', 'none']).nullable().default(null), reason: z.string() })).max(4),
   /** Goals the heroes have just learned they must pursue (main: what moves the story; side: a request, an errand, a promise), in the heroes' own knowledge, never a secret. */
   goals: z.array(z.object({ kind: z.enum(['main', 'side']), text: z.string().min(3).max(140) })).max(2).default([]),
-  /** Numbers of open goals reached in this exchange. */
-  goalsDone: z.array(z.number().int()).max(3).default([]),
   moveTo: z.string().nullable(),
-  /** The heroes reached a place the adventure does not have (a town gate, an inn in another village): it joins the story's places, with a picture painted for it. */
-  newPlace: z.array(z.object({ name: z.string().min(2).max(60), description: z.string().max(400), mood: z.string().max(80), picture: z.string().max(500) })).max(1).default([]),
+  /** The heroes reached a place the adventure does not have (a town gate, an inn in another village): it joins the story's places, with a picture painted for it, and the people seen there from the doorway (the innkeeper behind the counter) join the scene. */
+  newPlace: z.array(newPlaceSchema).max(1).default([]),
   npcsPresent: z.array(z.string()),
   suggestions1: z.array(z.string()).max(4),
   suggestions2: z.array(z.string()).max(4),
@@ -51,40 +93,39 @@ export const aftermathSchema = z.object({
   chapterAhead: z.string().nullable().default(null),
   /** A lasting change the heroes left in the place where the exchange happened (a door broken in, a lamp lit again, a body left on the square), in one short sentence, or null. */
   placeChange: z.string().nullable().default(null),
-  /** Elixirs a hero got in this exchange (found, bought, given), by elixir id; a negative count for one taken away or sold. */
-  elixirs: z.array(z.object({ seat: z.enum(['1', '2']), id: z.string(), count: z.number().int().min(-5).max(5) })).max(3).default([]),
-  /** Ordinary things a hero got (a letter, a key, a map, a ring, a tool) or gave away, lost or used up in this exchange: they go into or out of the hero's pack. */
-  items: z.array(z.object({ seat: z.enum(['1', '2']), name: z.string().min(2).max(80), gone: z.boolean().default(false) })).max(3).default([]),
   /** Days that passed in this exchange: a night's sleep is 1, a journey of several days its length; 0 within the same day. */
   daysPassed: z.number().int().min(0).max(30).default(0),
   /** The table's name with a faction changed: the heroes clearly helped (positive) or harmed it (negative) in this exchange. */
   standing: z.array(z.object({ faction: z.string(), delta: z.number().int().min(-2).max(2), reason: z.string() })).max(2).default([]),
-  /** Silver crowns a hero got (a reward, loot, pay) or paid (a purchase, a bribe) in this exchange; negative when paying. */
-  coins: z.array(z.object({ seat: z.enum(['1', '2']), delta: z.number().int().min(-1000).max(1000), reason: z.string() })).max(3).default([]),
   /** People the GM brought into the story who are not in the cast yet and will matter again (they spoke, gave a name, offered help): they join the cast with a portrait and a voice. */
-  extras: z
-    .array(
-      z.object({
-        /** How the narration called them ("Starzec", "Kowal"). */
-        label: z.string().min(2).max(40),
-        /** Their name, once said at the table; otherwise null. */
-        name: z.string().max(40).nullable(),
-        role: z.string().max(120),
-        /** What they look like, in Polish, one sentence. */
-        look: z.string().max(240),
-        /** The same for the portrait painter, in English. */
-        portrait: z.string().max(300),
-        gender: z.enum(['female', 'male']),
-        /** Their people by ancestry id (czlowiek, durn, fenr...), when the narration showed it; otherwise null. */
-        people: z.string().max(20).nullable().default(null),
-      }),
-    )
+  extras: z.array(extraSchema).max(2).default([]),
+  /** People in the scene whose look the story changed for good (fading away, wounded, soaked, hood off): the new look in Polish for the GM, and the change in English for repainting their portrait. */
+  looks: z
+    .array(z.object({ npc: z.string().max(60), look: z.string().max(240), change: z.string().max(300) }))
     .max(2)
     .default([]),
+  /** Something the heroes did in this exchange that people will remember and talk about (an inn set on fire, a killing, a theft in plain sight, a life saved): who saw it, and how far word of it goes (0 only the witnesses, 1 the whole place and its neighbours, 2 farther, to other towns). */
+  deed: z
+    .object({ text: z.string().min(8).max(200), witnesses: z.array(z.string()).max(8).default([]), loud: z.number().int().min(0).max(2).default(1) })
+    .nullable()
+    .default(null),
   /** What anyone looking at the scene would now see differently (someone lying on the floor, a hand rising from the snow), as an English instruction for editing the scene picture, or null. */
   picture: z.string().nullable().default(null),
 });
 export type Aftermath = z.infer<typeof aftermathSchema>;
+
+/** What a turn changed in the game's books, each entry with its proof: `evidence` is a verbatim piece of this turn showing it happened, `consent` a verbatim piece of the player's own words agreeing to give something away. Code checks both (verifyLedger) before anything changes. */
+const seat = z.enum(['1', '2']);
+const quote = z.string().max(300);
+export const ledgerSchema = z.object({
+  coins: z.array(z.object({ seat, delta: z.number().int().min(-1000).max(1000), evidence: quote, consent: quote.nullable().default(null) })).max(3).default([]),
+  items: z.array(z.object({ seat, name: z.string().min(2).max(80), count: z.number().int().min(1).max(50).default(1), gone: z.boolean().default(false), evidence: quote, consent: quote.nullable().default(null) })).max(3).default([]),
+  elixirs: z.array(z.object({ seat, id: z.string(), count: z.number().int().min(-5).max(5), evidence: quote, consent: quote.nullable().default(null) })).max(3).default([]),
+  goalsDone: z.array(z.object({ id: z.number().int(), evidence: quote })).max(3).default([]),
+  goalsLost: z.array(z.object({ id: z.number().int(), evidence: quote })).max(3).default([]),
+  companions: z.array(z.object({ npc: z.string().max(60), join: z.boolean(), evidence: quote })).max(2).default([]),
+});
+export type Ledger = z.infer<typeof ledgerSchema>;
 
 /** A focused second look before the story runs ahead: has a later chapter's goal really happened, and what shows it. */
 export const chapterCheckSchema = z.object({

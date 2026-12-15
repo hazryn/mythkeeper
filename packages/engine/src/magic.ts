@@ -1,7 +1,7 @@
 import type { CharacterSheet } from './character';
-import { HEALING_ELIXIR, SPELL_TIERS, type Elixir, type Ruleset, type Spell, type SpellTier } from './ruleset';
+import { HEALING_ELIXIR, SPELL_TIERS, fillTerm, type Elixir, type Ruleset, type Spell, type SpellTier } from './ruleset';
 import type { LoreEntry } from './content';
-import { potionCount } from './combat';
+import { OFFENSIVE_SCHOOLS, potionCount } from './combat';
 
 /** Level points a spell costs to learn, by tier. */
 export const SPELL_COST: Record<SpellTier, number> = { sztuczka: 1, czar: 2, rytual: 3 };
@@ -45,15 +45,15 @@ export function findKnownSpell(ruleset: Ruleset, sheet: Pick<CharacterSheet, 'sp
   return knownSpells(ruleset, sheet).find((s) => s.id === want || s.name.toLowerCase() === want) ?? null;
 }
 
-/** How many of an elixir the hero carries; the healing potion keeps its own counter. */
-export function elixirCount(sheet: Pick<CharacterSheet, 'elixirs' | 'potions' | 'equipment'>, id: string): number {
-  return id === HEALING_ELIXIR ? potionCount(sheet) : (sheet.elixirs?.[id] ?? 0);
+/** How many of an elixir the hero carries; the healing potion (the ruleset's `terms.healingElixir`) keeps its own counter. */
+export function elixirCount(sheet: Pick<CharacterSheet, 'elixirs' | 'potions' | 'equipment'>, id: string, healing: string = HEALING_ELIXIR): number {
+  return id === healing ? potionCount(sheet) : (sheet.elixirs?.[id] ?? 0);
 }
 
 /** Adds (or with a negative count takes) elixirs, never below zero. */
-export function giveElixir(sheet: Pick<CharacterSheet, 'elixirs' | 'potions' | 'equipment'>, id: string, count = 1): number {
-  const next = Math.max(0, elixirCount(sheet, id) + count);
-  if (id === HEALING_ELIXIR) sheet.potions = next;
+export function giveElixir(sheet: Pick<CharacterSheet, 'elixirs' | 'potions' | 'equipment'>, id: string, count = 1, healing: string = HEALING_ELIXIR): number {
+  const next = Math.max(0, elixirCount(sheet, id, healing) + count);
+  if (id === healing) sheet.potions = next;
   else {
     const all = { ...(sheet.elixirs ?? {}) };
     if (next) all[id] = next;
@@ -65,31 +65,33 @@ export function giveElixir(sheet: Pick<CharacterSheet, 'elixirs' | 'potions' | '
 
 /** Everything the hero carries from the elixir list, the healing potion included, with counts. */
 export function carriedElixirs(ruleset: Ruleset, sheet: Pick<CharacterSheet, 'elixirs' | 'potions' | 'equipment'>): { elixir: Elixir; count: number }[] {
-  return ruleset.elixirs.map((elixir) => ({ elixir, count: elixirCount(sheet, elixir.id) })).filter((e) => e.count > 0);
+  return ruleset.elixirs.map((elixir) => ({ elixir, count: elixirCount(sheet, elixir.id, ruleset.terms.healingElixir) })).filter((e) => e.count > 0);
 }
 
-const TIER_HEADINGS: Record<SpellTier, string> = { sztuczka: 'Sztuczki', czar: 'Czary', rytual: 'Rytuały' };
 const RARITY_HEADINGS: Record<Elixir['rarity'], string> = { pospolity: 'Pospolite', rzadki: 'Rzadkie', legendarny: 'Legendarne' };
 
-function spellLine(s: Spell): string {
-  const bits = [`poziom ${s.level}`, s.strain ? `Napięcie ${s.strain}` : 'bez Napięcia', s.damage ? `${s.damage} obrażeń` : '', s.heal ? `leczy ${s.heal}` : '', s.dc ? `test Wiedzy tajemnej ${s.dc}` : ''].filter(Boolean);
+function spellLine(ruleset: Ruleset, s: Spell): string {
+  const t = ruleset.terms;
+  const bits = [`poziom ${s.level}`, s.strain ? `${t.strainShort} ${s.strain}` : `bez ${t.strainShortGen}`, s.damage ? `${s.damage} obrażeń` : '', s.heal ? `leczy ${s.heal}` : '', s.dc ? `${t.spellCheck} ${s.dc}` : ''].filter(Boolean);
   return `- **${s.name}** (${bits.join(', ')}): ${s.effect}`;
 }
 
 /**
- * Wiki pages made from the ruleset itself: a spell book per school of the Art of Echo (`ksiega-<school>`) and the list of elixirs (`eliksiry`). They always say what the game really does, so nobody writes them twice.
+ * Wiki pages made from the ruleset itself: a spell book per school (`ksiega-<school>`) and the list of elixirs (the ruleset's `terms.elixirPage`, `eliksiry` in Eryndor). They always say what the game really does, so nobody writes them twice. Titles and intros come from the ruleset's terms: a world without magic calls them program catalogues.
  */
 export function rulesetWikiPages(ruleset: Ruleset): LoreEntry[] {
+  const t = ruleset.terms;
   const books: LoreEntry[] = ruleset.schools
     .map((school) => {
       const spells = ruleset.spells.filter((s) => s.school === school.id);
       const body = SPELL_TIERS.map((tier) => {
         const list = spells.filter((s) => s.tier === tier).sort((a, b) => a.level - b.level || a.name.localeCompare(b.name, 'pl'));
-        return list.length ? `## ${TIER_HEADINGS[tier]}\n\n${list.map(spellLine).join('\n')}` : '';
+        return list.length ? `## ${t.tierPlural[tier]}\n\n${list.map((s) => spellLine(ruleset, s)).join('\n')}` : '';
       })
         .filter(Boolean)
         .join('\n\n');
-      return { id: `ksiega-${school.id}`, title: `Księga szkoły ${school.name}`, access: 'public' as const, kind: 'magic' as const, summary: `Czary szkoły ${school.name}: ${school.domain}`, aliases: [], allies: [], foes: [], body: `Sztuczki nie kosztują Napięcia Echa, czary kosztują trochę, rytuały dużo i trwają. Nowych czarów bohater uczy się za punkty z poziomów: sztuczka kosztuje ${SPELL_COST.sztuczka}, czar ${SPELL_COST.czar}, rytuał ${SPELL_COST.rytual}.\n\n${body}`, count: spells.length };
+      const vars = { name: school.name, domain: school.domain, ...SPELL_COST };
+      return { id: `ksiega-${school.id}`, title: fillTerm(t.book.title, vars), access: 'public' as const, kind: 'magic' as const, summary: fillTerm(t.book.summary, vars), aliases: [], allies: [], foes: [], body: `${fillTerm(t.book.intro, vars)}\n\n${body}`, count: spells.length };
     })
     .filter((b) => b.count > 0)
     .map(({ count: _, ...b }) => b);
@@ -97,14 +99,20 @@ export function rulesetWikiPages(ruleset: Ruleset): LoreEntry[] {
   const body = (['pospolity', 'rzadki', 'legendarny'] as const)
     .map((rarity) => {
       const list = ruleset.elixirs.filter((e) => e.rarity === rarity);
-      return list.length ? `## ${RARITY_HEADINGS[rarity]}\n\n${list.map((e) => `- **${e.name}**${e.price ? ` (około ${e.price} srebrnych koron)` : ''}: ${e.effect}`).join('\n')}` : '';
+      return list.length ? `## ${RARITY_HEADINGS[rarity]}\n\n${list.map((e) => `- **${e.name}**${e.price ? ` (około ${e.price} ${t.currency})` : ''}: ${e.effect}`).join('\n')}` : '';
     })
     .filter(Boolean)
     .join('\n\n');
-  return [...books, { id: 'eliksiry', title: 'Eliksiry', access: 'public', kind: 'magic', summary: 'Mikstury i eliksiry, które można kupić, znaleźć albo uwarzyć, i co robią.', aliases: ['mikstury', 'eliksir', 'mikstura'], allies: [], foes: [], body: `Pospolite eliksiry sprzedaje zielarz w każdym większym miasteczku, rzadkie trzeba znaleźć albo zamówić u mistrza alchemii, legendarnych nie da się kupić.\n\n${body}` }];
+  const page = t.elixirPage;
+  return [...books, { id: page.id, title: page.title, access: 'public', kind: 'magic', summary: page.summary, aliases: page.aliases, allies: [], foes: [], body: `${page.intro}\n\n${body}` }];
 }
 
-/** What the purse holds now, in silver crowns. */
+/** Whether a school can hurt in a fight even with an improvised spell: the ruleset says so, or it is one of the d20 Mythkeeper schools of fire, ash and whisper. */
+export function isOffensiveSchool(ruleset: Pick<Ruleset, 'schools'>, id: string): boolean {
+  return ruleset.schools.find((s) => s.id === id)?.offensive ?? id in OFFENSIVE_SCHOOLS;
+}
+
+/** What the purse holds now, in the ruleset's money. */
 export function purse(sheet: Pick<CharacterSheet, 'coins'>): number {
   return Math.max(0, sheet.coins ?? 0);
 }
@@ -112,11 +120,11 @@ export function purse(sheet: Pick<CharacterSheet, 'coins'>): number {
 /**
  * One hero's share of what changed hands in an exchange: coins and elixirs together. A payment the purse cannot cover fails whole, and so does whatever it would have bought (no free elixirs on credit). Returns what really happened.
  */
-export function settleTrade(sheet: Pick<CharacterSheet, 'coins' | 'elixirs' | 'potions' | 'equipment'>, coins: number[], elixirs: { id: string; count: number }[]): { paid: boolean; coins: number; elixirs: { id: string; count: number; left: number }[]; short: number } {
+export function settleTrade(sheet: Pick<CharacterSheet, 'coins' | 'elixirs' | 'potions' | 'equipment'>, coins: number[], elixirs: { id: string; count: number }[], healing: string = HEALING_ELIXIR): { paid: boolean; coins: number; elixirs: { id: string; count: number; left: number }[]; short: number } {
   const total = coins.reduce((a, b) => a + b, 0);
   const have = purse(sheet);
   if (total < 0 && have + total < 0) return { paid: false, coins: 0, elixirs: [], short: -(have + total) };
   sheet.coins = have + total;
-  const got = elixirs.map((e) => ({ ...e, left: giveElixir(sheet, e.id, e.count) }));
+  const got = elixirs.map((e) => ({ ...e, left: giveElixir(sheet, e.id, e.count, healing) }));
   return { paid: true, coins: total, elixirs: got, short: 0 };
 }

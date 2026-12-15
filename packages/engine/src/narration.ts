@@ -1,4 +1,4 @@
-import { fold } from './text';
+import { editDistance, fold, nearWord } from './text';
 
 /**
  * Streaming parser for the Game Master narration format:
@@ -26,7 +26,8 @@ const NARRATOR = 'narrator';
 /** Speaker id of someone the GM brought in who is not in the cast (yet): "extra:Starzec". */
 export const EXTRA_SPEAKER = 'extra:';
 const NARRATOR_ALIASES = ['narrator', 'narrator mg', 'mg', 'mistrz gry', 'narrator (mg)'];
-const PREFIX_RE = /^[\s>*_-]*([\p{L}][\p{L} .'-]{0,38}?)[\s*_]*:\s*/u;
+// A label may carry a number ("MĘŻCZYZNA POD DRZWIAMI 31-17:"), but a colon with a digit after it is a clock time ("O 3:17 dzwoni domofon"), not a speaker.
+const PREFIX_RE = /^[\s>*_-]*([\p{L}][\p{L}\p{N} .'/-]{0,38}?)[\s*_]*:(?!\d)\s*/u;
 const SENTENCE_END_RE = /([.!?…]+["”»)]*)(\s+)/u;
 /** Words of a narrator describing how someone speaks, which a speaker does not say of themselves mid-speech. */
 const ASIDE_RE = /(?<![\p{L}])(jej|jego|głos\p{L}*|oddech\p{L}*|westchn\p{L}*|szepn\p{L}*|szepcze|szeptem|mrukn\p{L}*|mruczy|rzekł\p{L}*|dodał\p{L}*|dodaje|powiedział\p{L}*|odpowiedział\p{L}*|zaczął|zaczęła|ciągnął|ciągnęła|wzruszył\p{L}*|uniósł|uniosła|spojrzał\p{L}*)(?![\p{L}])/iu;
@@ -56,16 +57,6 @@ export function dropTallies(text: string): string {
     })
     .filter(Boolean)
     .join(' ');
-}
-
-function editDistance(a: string, b: string): number {
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= b.length; j++) row[j] = Math.min(prev[j]! + 1, row[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
-    prev = row;
-  }
-  return prev[b.length]!;
 }
 
 function normalizeLabel(label: string): string {
@@ -162,7 +153,7 @@ export class NarrationStreamParser {
     const hits = new Set<string>();
     for (const [alias, id] of this.aliases) {
       const a = fold(alias);
-      if (Math.abs(a.length - word.length) <= allowed && editDistance(a, word) <= allowed) hits.add(id);
+      if ((Math.abs(a.length - word.length) <= allowed && editDistance(a, word) <= allowed) || (!a.includes(' ') && nearWord(a, word))) hits.add(id);
     }
     return hits.size === 1 ? [...hits][0]! : null;
   }
@@ -171,6 +162,8 @@ export class NarrationStreamParser {
   private tryResolvePrefix(lineComplete: boolean): void {
     if (this.lineSpeaker !== null) return;
     const m = PREFIX_RE.exec(this.line);
+    // A colon that ends the text so far may still turn out to be a clock time ("O 3:" before "17"): wait for the next character.
+    if (m && !lineComplete && this.line.endsWith(':')) return;
     if (m) {
       const speaker = this.resolveSpeaker(m[1]);
       if (speaker) {

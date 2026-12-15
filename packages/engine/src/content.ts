@@ -8,12 +8,13 @@ export const toneSchema = z.object({
   humor: z.number().int().min(0).max(3),
   violence: z.number().int().min(0).max(3),
   swearing: z.number().int().min(0).max(3),
+  erotica: z.number().int().min(0).max(3),
   lines: z.string().max(500).default(''),
   veils: z.string().max(500).default(''),
 });
 export type Tone = z.infer<typeof toneSchema>;
 
-export const MAX_TONE: Tone = { horror: 3, gore: 3, humor: 3, violence: 3, swearing: 3, lines: '', veils: '' };
+export const MAX_TONE: Tone = { horror: 3, gore: 3, humor: 3, violence: 3, swearing: 3, erotica: 3, lines: '', veils: '' };
 
 const fraction = z.number().min(0).max(1);
 
@@ -43,10 +44,42 @@ export const speechSchema = z.object({
 });
 export type Speech = z.infer<typeof speechSchema>;
 
+/**
+ * How the Game Master writes for this world: the words the prompts would otherwise hard-code. Every field has a neutral default, so a world without the block still plays; Eryndor's block keeps its dark-fantasy wording.
+ */
+export const worldGmSchema = z.object({
+  /** The genre in a few words, for quick inventions ("mroczne fantasy z czarnym humorem"). */
+  genre: z.string().default('opowieść z czarnym humorem'),
+  /** How invented names sound, after "brzmią" ("jak z fantasy"). */
+  namesLike: z.string().default('jak z tego świata'),
+  /** The GM's rule about names it invents (the last line of the GM rules). */
+  names: z.string().default('Imiona i nazwy, które wymyślasz, pasują do świata, nigdy nie brzmią jak polskie (Jagna, Bogumił, Brzeziny).'),
+  /** The same rule for the adventure writer, as a list line ("- Imiona..."). */
+  adventureNames: z.string().default('- Imiona i nazwy, które wymyślasz, pasują do świata, nigdy nie brzmią jak polskie (Jagna, Bogumił, Wawrzyniec, Brzeziny).'),
+  /** The tone line for the adventure writer ("Ton: ..."). */
+  tone: z.string().default('Ton: groza i czarny humor. Zwykli ludzie żartują, handlują i kłamią, żeby nie oszaleć.'),
+  /** What a hidden truth may come from, for the adventure writer ("Echo, istota, stronnictwo, czyjaś wina"). */
+  truth: z.string().default('istota, stronnictwo, czyjaś wina'),
+  /** Examples of adventure places, and of safe ones. */
+  places: z.string().default('izba, przystań, piwnica, dach'),
+  safePlaces: z.string().default('dom, schronienie'),
+  /** A hero portrait's subject in English when the model gave none ("fantasy adventurer"). */
+  hero: z.string().default('adventurer'),
+  /** The picture style for item icons, in English. */
+  itemStyle: z.string().optional(),
+  /** Who a hero might be, offered as taps when the player shapes a new hero ("Lira, była złodziejka…"); without them the creator offers the shared fantasy examples. */
+  conceptExamples: z.array(z.string()).optional(),
+  /** Extra rules for the GM in this world, appended to the shared ones. */
+  rules: z.array(z.string()).default([]),
+});
+export type WorldGm = z.infer<typeof worldGmSchema>;
+
 export const worldSchema = z.object({
   id: z.string(),
   name: z.string(),
   title: z.string(),
+  /** One line under the title on the world switch. */
+  tagline: z.string().optional(),
   ruleset: z.string(),
   summary: z.string(),
   artStyle: z.string(),
@@ -60,6 +93,7 @@ export const worldSchema = z.object({
   calendar: calendarSchema.optional(),
   /** How each people speaks, by ancestry id (the same ids as the ruleset's ancestries and the wiki's people pages). */
   speech: z.record(z.string(), speechSchema).default({}),
+  gm: worldGmSchema.default(worldGmSchema.parse({})),
 });
 export type World = z.infer<typeof worldSchema>;
 
@@ -145,7 +179,10 @@ export type Location = z.infer<typeof locationSchema>;
 export const chapterSchema = z.object({
   id: z.string(),
   title: z.string(),
+  /** For the GM only: what has to happen for the chapter to close, secrets included. */
   goal: z.string(),
+  /** The chapter's main goal as the players see it on the screens: what to do next, in the heroes' words, with nothing they have not found out yet. */
+  objective: z.string().optional(),
   beats: z.array(z.string()).default([]),
   secrets: z.array(z.string()).default([]),
 });

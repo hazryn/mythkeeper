@@ -63,4 +63,25 @@ describe('pages for the AI', () => {
     expect(relevantPages(pages, ['W Nahlu nikt nie pamięta', 'banahl'], [], 5).map((p) => p.id)).toEqual(['nahl']);
     expect(relevantPages(pages, ['banahl'], [], 5)).toEqual([]);
   });
+
+  it('does not take a common word for a proper name that looks like it', () => {
+    const lore = [
+      { id: 'ludzie', title: 'Ludzie', aliases: ['Człowiek'] },
+      { id: 'zar', title: 'Szkoła Żaru', aliases: ['Żar'] },
+      { id: 'nic', title: 'Szkoła Nici', aliases: ['Nić'] },
+      { id: 'ogniwa', title: 'Rada Ogniw', aliases: ['Pamiętający'] },
+    ];
+    const ids = (said: string) => relevantPages(lore, [said], [], 5).map((p) => p.id);
+    expect(ids('Ci ludzie kłamią, a człowiek przy drzwiach milczy.')).toEqual([]);
+    expect(ids('Zaraza przyszła z Żarnowca.')).toEqual([]);
+    expect(ids('Nic nie widzę w tej mgle.')).toEqual([]);
+    expect(ids('Czy ktoś to pamięta?')).toEqual([]);
+    expect(ids('Pytam o magię Żaru i o Nić.')).toEqual(['zar', 'nic']);
+    expect(ids('Pamiętający z Rady Ogniw coś wiedzą.')).toEqual(['ogniwa']);
+  });
+
+  it('reads a line typed in lower case or without Polish letters leniently', () => {
+    expect(relevantPages(pages, ['idziemy do bryndalu i do nahlu'], [], 5).map((p) => p.id)).toEqual(['bryndale', 'nahl']);
+    expect(relevantPages([{ id: 'zar', title: 'Szkoła Żaru', aliases: ['Żar'] }], ['pytam o zar'], [], 5).map((p) => p.id)).toEqual(['zar']);
+  });
 });

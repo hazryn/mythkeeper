@@ -96,10 +96,53 @@ export interface WikiPageRef {
   aliases: string[];
 }
 
-/** The word as it may appear declined ("Fenrowie" -> "Fenrów", "Bryndale" -> "Bryndalu"): long words match on their first letters only. */
-function stem(word: string): string {
-  const w = fold(word.trim());
-  return w.length > 5 ? w.slice(0, Math.max(5, w.length - 2)) : w;
+/** Letters a declined form may add after a name's stem: "Nahl" -> "Nahlu", "Durn" -> "Durnowie". */
+const MAX_ENDING = 4;
+const WORD = /[\p{L}\p{N}']+/gu;
+const DIACRITIC = /[ąćęłńóśźż]/;
+
+interface NameWord {
+  /** The stem the said word must start with, folded and, when the name keeps its diacritics, as written. */
+  folded: string;
+  exact: string | null;
+  /** Written with a capital: a proper name, so the lower-case common word ("Żar" and "żar", "Ludzie" and "ludzi") does not count. */
+  proper: boolean;
+}
+
+/** The part of a word that stays when it is declined: long words lose their last letters ("Fenrowie" -> "Fenro", "Bryndale" -> "Brynda"). */
+function stemOf(word: string): string {
+  return word.length > 5 ? word.slice(0, Math.max(5, word.length - 2)) : word;
+}
+
+function nameWords(name: string): NameWord[] {
+  return (name.match(WORD) ?? []).map((w) => {
+    const lower = w.toLowerCase();
+    const folded = stemOf(fold(w));
+    // A short name with Polish letters is told from a common word by them: "Nić" is not "nic", "Żar" is not "zaraza".
+    const exact = folded.length <= 4 && DIACRITIC.test(lower) ? stemOf(lower) : null;
+    return { folded, exact, proper: w[0] !== w[0]!.toLowerCase() };
+  });
+}
+
+interface SaidWord {
+  folded: string;
+  lower: string;
+  proper: boolean;
+}
+
+function wordMatches(n: NameWord, w: SaidWord, caseless: boolean, plain: boolean): boolean {
+  if (n.proper && !caseless && !w.proper) return false;
+  const stem = n.exact && !plain ? n.exact : n.folded;
+  const word = n.exact && !plain ? w.lower : w.folded;
+  return word.startsWith(stem) && word.length - stem.length <= MAX_ENDING;
+}
+
+/** True when the name, declined or not, is said in the text. A text typed all in lower case, or without Polish letters, is read more leniently. */
+function mentions(name: NameWord[], said: SaidWord[], caseless: boolean, plain: boolean): boolean {
+  for (let i = 0; i + name.length <= said.length; i++) {
+    if (name.every((n, j) => wordMatches(n, said[i + j]!, caseless, plain))) return true;
+  }
+  return false;
 }
 
 /**
@@ -112,10 +155,12 @@ export function relevantPages<T extends WikiPageRef>(pages: T[], said: string[],
     if (p && !picked.includes(p) && picked.length < max) picked.push(p);
   };
   always.forEach((id) => add(byId.get(id)));
-  const keys = pages.map((p) => ({ p, stems: [p.title, ...p.aliases].filter((n) => n.trim().length >= 3).map(stem) }));
+  const keys = pages.map((p) => ({ p, names: [p.title, ...p.aliases].filter((n) => n.trim().length >= 3).map(nameWords) }));
   for (const text of [...said].reverse()) {
-    const words = ` ${fold(text).replace(/[^a-z0-9' ]+/g, ' ')} `;
-    for (const { p, stems } of keys) if (stems.some((s) => words.includes(` ${s}`))) add(p);
+    const words = (text.match(WORD) ?? []).map((w) => ({ folded: fold(w), lower: w.toLowerCase(), proper: w[0] !== w[0]!.toLowerCase() }));
+    const caseless = text === text.toLowerCase();
+    const plain = !DIACRITIC.test(text.toLowerCase());
+    for (const { p, names } of keys) if (names.some((n) => mentions(n, words, caseless, plain))) add(p);
   }
   return picked;
 }

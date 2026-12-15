@@ -6,6 +6,7 @@ import { parse as parseYaml } from 'yaml';
 import { Ruleset, rulesetSchema, validateRuleset } from './ruleset';
 import { LoadedCampaign, LoreEntry, World, campaignPackSchema, locationSchema, loreEntrySchema, npcSchema, validateCampaign, validateThreats, worldSchema } from './content';
 import { Enemy, enemySchema } from './combat';
+import { AudioPack, audioPackSchema } from './cues';
 
 export class ContentError extends Error {
   constructor(public readonly file: string, message: string) {
@@ -173,4 +174,10 @@ export function loadWorldCampaign(dir: string, w: LoadedWorld): LoadedCampaignPa
   const strangers = camp.npcs.filter((n) => n.people && !peoples.has(n.people)).map((n) => `NPC ${n.id} belongs to unknown people ${n.people}`);
   if (strangers.length) throw new ContentError(file, strangers.join('; '));
   return { ...camp, worldId: w.world.id };
+}
+
+/** A world's audio pack (audio/audio.yaml), or null when the world has none. Throws a ContentError on a file that does not parse. */
+export function loadAudioPack(worldDir: string): AudioPack | null {
+  const file = join(worldDir, 'audio', 'audio.yaml');
+  return existsSync(file) ? parseWith(audioPackSchema, readYaml(file), file) : null;
 }

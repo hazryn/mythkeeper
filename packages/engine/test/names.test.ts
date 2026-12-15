@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heardNames, nameLabel, nameLines, roleCaption, saysName, unheardNames } from '../src/names';
+import { heardNames, maskUnheard, nameLabel, nameLines, roleCaption, saysName, unheardNames } from '../src/names';
 
 const osmy = { id: 'osmy', name: 'Kostek Wierzba', stranger: 'Chłopak w kożuchu', given: 'Kostek', family: 'Wierzba' };
 const jagna = { id: 'jagna', name: 'Jagna Mrozowa', stranger: 'Karczmarka', given: 'Jagna', family: 'Mrozowa' };
@@ -62,5 +62,37 @@ describe('roleCaption', () => {
     expect(roleCaption('Stary kowal')).toBe('Kowal');
     expect(roleCaption('Wiedźma')).toBe('Wiedźma');
     expect(roleCaption('')).toBe('');
+  });
+});
+
+describe('names the narrator must not say before the table hears them', () => {
+  const kethra = { id: 'kethra', name: 'Kethra Vethak', stranger: 'Krasnoludzka kurierka', given: 'Kethra', family: 'Vethak', aliases: ['Kethra', 'kurierka', 'krasnoludka'] };
+  const jorunn = { id: 'jagna', name: 'Jorunn Frosthild', stranger: 'Karczmarka', given: 'Jorunn', family: 'Frosthild', aliases: ['Jorunn', 'karczmarka', 'gospodyni'] };
+  const ssavrin = { id: 'wawrzyn', name: 'Ssavrin od Relikwii', stranger: 'Handlarz relikwii', given: 'Ssavrin', aliases: ['Ssavrin', 'handlarz'] };
+  const all = [kethra, jorunn, ssavrin];
+
+  it('drops a name that follows a word of the role', () => {
+    expect(maskUnheard('Karczmarka Jorunn przestaje wąchać powietrze.', all, {})).toBe('Karczmarka przestaje wąchać powietrze.');
+    expect(maskUnheard('Dzwonek w skrzynce handlarza Ssavrina wydaje dźwięk.', all, {})).toBe('Dzwonek w skrzynce handlarza wydaje dźwięk.');
+  });
+
+  it('puts the stranger label in place of a bare name in the nominative', () => {
+    expect(maskUnheard('Kethra Vethak spogląda na ciebie spod brwi.', all, {})).toBe('Krasnoludzka kurierka spogląda na ciebie spod brwi.');
+    expect(maskUnheard('Patrzy na was Kethra, blada jak ściana.', all, {})).toBe('Patrzy na was krasnoludzka kurierka, blada jak ściana.');
+  });
+
+  it('keeps what the table already heard and leaves other people alone', () => {
+    expect(maskUnheard('Kethra Vethak kiwa głową.', all, { kethra: { given: true, family: true } })).toBe('Kethra Vethak kiwa głową.');
+    expect(maskUnheard('Kethra Vethak kiwa głową.', all, { kethra: { given: true, family: false } })).toBe('Kethra kiwa głową.');
+    expect(maskUnheard('Gwidon patrzy na Bożenę.', all, {})).toBe('Gwidon patrzy na Bożenę.');
+  });
+
+  it('counts a nickname from the name as the name heard, and shows the nickname', () => {
+    const dess = { id: 'dozorczyni', name: 'Odessa „Dess” Marlowe', stranger: 'Dozorczyni', given: 'Odessa', family: 'Marlowe', aliases: ['Dess'] };
+    const heard = heardNames([dess], {}, 'A co do mnie, jestem Dess.', 'dozorczyni');
+    expect(heard).toEqual({ dozorczyni: { given: true, family: false, nick: true } });
+    expect(nameLines(dess, heard.dozorczyni)).toEqual(['Dess', null]);
+    expect(nameLines(dess, { given: true, family: false })).toEqual(['Odessa', null]);
+    expect(heardNames([dess], heard, 'Dess kiwa głową.')).toEqual({});
   });
 });
