@@ -3,6 +3,63 @@ id: d20-mythkeeper
 name: d20 Mythkeeper
 version: "0.1"
 
+# The words of the Art of Echo, silver crowns and elixirs that the prompts and the sheet use (rulesetTermsSchema in packages/engine/src/ruleset.ts). Polish forms: currency after a number (genitive plural), currencyIn after "w" (locative plural).
+terms:
+  currency: srebrnych koron
+  currencyIn: srebrnych koronach
+  currencyShort: sk
+  purse: Sakiewka
+  purseGen: sakiewki
+  purseIn: sakiewce
+  prices: "nocleg i posiłek to 1–2 sk, koń około 80 sk, dobry miecz około 30 sk, drobna przysługa 1–5 sk, poważna nagroda za zadanie 20–60 sk"
+  magic: magia Echa
+  magicTitle: Magia Echa
+  strain: Napięcie Echa
+  strainGen: Napięcia Echa
+  strainShort: Napięcie
+  strainShortGen: Napięcia
+  strainPrice: "magia bierze swoją cenę. Opisz ją: luka w pamięci, przyciągnięte Echo albo dziwna anomalia."
+  spell: czar
+  spellGen: czaru
+  spellPlural: czary
+  spellsGen: czarów
+  cast: { me: Rzucam, you: Rzucasz, they: rzuca }
+  school: szkoła
+  schoolGen: szkoły
+  schoolsGen: szkół
+  tiers: { sztuczka: sztuczka, czar: czar, rytual: rytuał }
+  tierPlural: { sztuczka: Sztuczki, czar: Czary, rytual: Rytuały }
+  spellCheck: test Wiedzy tajemnej
+  healing: "zioła, mikstura, magia życia, opatrywanie, podnoszenie rannego"
+  remedy: "lek na rany (napar leczniczy, maść, opatrunek z ziołami)"
+  healingElixir: mikstura-lecznicza
+  potion: mikstura lecznicza
+  potionTitle: Mikstura lecznicza
+  potionShort: mikstura
+  potionsGen: mikstur
+  potionInstr: miksturą leczniczą
+  healerInstr: mocą uzdrowiciela
+  healerLabel: Leczenie dłońmi
+  spellHint: "Rzucasz czar, mówiąc, co robisz („rozmawiam z krukiem”). Wszystkie czary szkół są w wiki: stuknij szkołę."
+  potionWords: "mikstur|eliksir|napar|wywar"
+  elixir: eliksir
+  elixirGen: eliksiru
+  elixirPlural: eliksiry
+  elixirsGen: eliksirów
+  drinks: wypija
+  drink: pije
+  used: Wypity
+  book:
+    title: "Księga szkoły {name}"
+    summary: "Czary szkoły {name}: {domain}"
+    intro: "Sztuczki nie kosztują Napięcia Echa, czary kosztują trochę, rytuały dużo i trwają. Nowych czarów bohater uczy się za punkty z poziomów: sztuczka kosztuje {sztuczka}, czar {czar}, rytuał {rytual}."
+  elixirPage:
+    id: eliksiry
+    title: Eliksiry
+    summary: "Mikstury i eliksiry, które można kupić, znaleźć albo uwarzyć, i co robią."
+    aliases: ["mikstury", "eliksir", "mikstura"]
+    intro: "Pospolite eliksiry sprzedaje zielarz w każdym większym miasteczku, rzadkie trzeba znaleźć albo zamówić u mistrza alchemii, legendarnych nie da się kupić."
+
 attributes:
   - { key: str, name: Siła, short: SIŁ, description: "Walka wręcz, dźwiganie, wyważanie drzwi, zastraszanie." }
   - { key: agi, name: Zręczność, short: ZRĘ, description: "Strzelanie, uniki, skradanie, zręczne dłonie, obrona." }

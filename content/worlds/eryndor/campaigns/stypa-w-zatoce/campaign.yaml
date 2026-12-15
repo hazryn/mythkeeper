@@ -24,6 +24,7 @@ chapters:
   - id: stypa
     title: "I. Stypa"
     goal: Bohaterowie poznają wioskę na stypie i rozumieją, że łódź Jarrowa nie wróciła sama z siebie, a zgaszona latarnia ma z tym coś wspólnego. Dużo humoru, groza tylko w detalach.
+    objective: "Dowiedz się na stypie, co się stało z łodzią Jarrowa"
     beats:
       - Halvine liczy przy trumnie długi zmarłego i wylicza, kto jeszcze jest mu winien za śledzie.
       - Zophra ma cennik łez i pyta bohaterów, czy płacą za siebie.
@@ -36,6 +37,7 @@ chapters:
   - id: cisza
     title: "II. Cisza"
     goal: Przetrwać noc we mgle, w której nie słychać żadnego dźwięku, gdy z morza wychodzą utopieni z załogi Jarrowa, i zrozumieć, czego chcą.
+    objective: "Przetrwaj noc w mgle, w której nie słychać żadnego dźwięku"
     beats:
       - We mgle nikt nie słyszy nikogo. Bohaterowie muszą porozumiewać się gestami, światłem, dotykiem. Tylko lament płaczki Zophry jakimś cudem niesie się przez ciszę.
       - Na przystani stoi rządek utopionych, twarzami do latarni, i czeka.
@@ -46,6 +48,7 @@ chapters:
   - id: latarnia
     title: "III. Latarnia na Kaldorze"
     goal: Dotrzeć do latarni, poznać prawdę o jej świetle i zdecydować, co jej oddać, żeby zapłonęła.
+    objective: "Dotrzyj do latarni na cyplu Kaldor i spraw, żeby znów zapłonęła"
     beats:
       - Latarnia nie ma knota ani oleju. W jej szklanym oku pływa coś, co wygląda jak światło, a brzmi jak szept setek ludzi.
       - Ignar przyznaje, że przestał karmić latarnię, bo jako ostatnie zostało mu wspomnienie głosu żony, która śpiewała mu selkarskie pieśni morza.

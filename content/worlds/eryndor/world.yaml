@@ -11,6 +11,19 @@ narratorVoice: piper:pl_PL-darkman-medium
 # An audiobook narrator from LibriVox (low, calm, clean): picked by reading a Zamieć passage with five candidates, the only one Whisper got word for word, and the slowest.
 narratorClone: clone:lib-m06-mls
 previously: Poprzednio w Kronikach Eryndoru.
+tagline: Mroczna baśń o świecie, który pamięta za dużo.
+# How the Game Master writes for Eryndor (worldGmSchema in packages/engine/src/content.ts): the dark-fantasy wording the prompts used to hard-code.
+gm:
+  genre: 'mroczne fantasy z czarnym humorem'
+  namesLike: 'jak z fantasy'
+  names: 'Imiona i nazwy, które wymyślasz, brzmią jak z fantasy (Borvin, Jorunn, Selvareth), nigdy jak polskie (Jagna, Bogumił, Brzeziny). Ludzie przeważają, ale bywają też przedstawiciele innych ludów świata.'
+  adventureNames: '- Nowe imiona i nazwy brzmią jak z fantasy (w rodzaju Jorunn Frosthild albo Halvine Jarrow, ale wymyśl własne), nigdy jak polskie (Jagna, Bogumił, Wawrzyniec, Brzeziny).'
+  tone: 'Ton: mroczna baśń. Świat nie jest zły, świat jest ranny: Echa przeszłości wracają, magia zawsze ma cenę. Czarny humor rodzi się ze zwykłych trosk ludzi, którzy żartują, handlują i kłamią, żeby nie oszaleć: „Duch za pokój nie płaci, a pościel zmieniam co rano.”'
+  truth: 'Echo, istota, stronnictwo, czyjaś wina'
+  places: 'izba karczmy, przystań, cmentarz, piwnica'
+  safePlaces: 'karczma, dom'
+  hero: 'fantasy adventurer'
+  itemStyle: 'Painted fantasy inventory icon: the single object centred on a dark, softly lit charcoal background, seen whole at a slight angle, warm rim light, rich oil-paint texture, muted earthy colours, no text, no frame, no people, no hands.'
 # The reckoning of days (see the wiki page kalendarz): twelve months of thirty days in five seasons, one for each Light, then the five Days Between after the longest night.
 calendar:
   year: 1013

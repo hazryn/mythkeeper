@@ -6,9 +6,6 @@ import json, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-if len(sys.argv) < 2:
-    sys.exit("usage: sa3_generate.py OUT_DIR")
-OUT = Path(sys.argv[1])
 
 # name: (prompt, seconds, seed)
 JOBS = {
@@ -52,6 +49,9 @@ def graph(name, prompt, secs, seed):
 
 
 def main():
+    if len(sys.argv) < 2:
+        sys.exit("usage: sa3_generate.py OUT_DIR")
+    OUT = Path(sys.argv[1])
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)

@@ -1,12 +1,18 @@
 # Audio pack for Eryndor: background music, ambience loops and dice/stinger SFX for the TV screen. Narration is ducked over music and ambience.
 # All files are OGG Vorbis, 48 kHz stereo, q5. Music is normalised to -20 LUFS integrated, ambience to -24 LUFS, SFX to about -18 LUFS (dice -19, light-out -20, miss -20). Loops are seamless.
 # gain is a suggested relative playback volume (0..1) on top of that normalisation.
-# Sources: music-*.strudel.js and sfx-critical/sfx-fumble/sfx-combat/sfx-hit/sfx-victory.strudel.js (Strudel, rendered with strudel-render), sfx-miss.sh (ffmpeg filtered noise sweep), generate_ambience.py (procedural synthesis plus Stable Audio 3 takes from sa3_generate.py), amb-sea-night.py, amb-blizzard-inn.py, amb-blizzard.py and amb-undercroft.py (procedural synthesis only, reuse the generate_ambience.py helpers).
+# Sources: music-*.strudel.js and sfx-critical/sfx-fumble/sfx-combat/sfx-hit/sfx-victory.strudel.js (Strudel, rendered with strudel-render), sfx-miss.sh (ffmpeg filtered noise sweep), generate_ambience.py (procedural synthesis plus Stable Audio 3 takes from sa3_generate.py), amb-sea-night.py, amb-blizzard-inn.py, amb-blizzard.py and amb-undercroft.py (procedural synthesis only, reuse the generate_ambience.py helpers), sa3_cues.py (Stable Audio 3 one-shots for the narration cues).
+# Cues (cue: true) are played by the table when the narrator mentions them (packages/engine/src/cues.ts picks them by the words of the line).
 tracks:
   - id: music-tavern
     kind: music
     loop: true
     title: Ciepła gospoda
+    gain: 0.8
+  - id: music-tavern-city
+    kind: music
+    loop: true
+    title: Gwarna karczma w mieście
     gain: 0.8
   - id: music-dread
     kind: music
@@ -115,3 +121,57 @@ tracks:
     loop: false
     title: Gorzkie zwycięstwo
     gain: 0.75
+  - id: sfx-bell
+    kind: sfx
+    loop: false
+    cue: true
+    title: Dzwonek nad drzwiami
+    gain: 0.6
+  - id: sfx-door
+    kind: sfx
+    loop: false
+    cue: true
+    title: Skrzypiące drzwi
+    gain: 0.6
+  - id: sfx-knock
+    kind: sfx
+    loop: false
+    cue: true
+    title: Pukanie do drzwi
+    gain: 0.6
+  - id: sfx-thunder
+    kind: sfx
+    loop: false
+    cue: true
+    title: Grzmot
+    gain: 0.6
+  - id: sfx-howl
+    kind: sfx
+    loop: false
+    cue: true
+    title: Wycie wilka
+    gain: 0.6
+  - id: sfx-mugs
+    kind: sfx
+    loop: false
+    cue: true
+    title: Stuknięcie kufli
+    gain: 0.6
+  - id: sfx-sword
+    kind: sfx
+    loop: false
+    cue: true
+    title: Dobycie miecza
+    gain: 0.6
+  - id: sfx-horse
+    kind: sfx
+    loop: false
+    cue: true
+    title: Rżenie konia
+    gain: 0.6
+  - id: sfx-gust
+    kind: sfx
+    loop: false
+    cue: true
+    title: Podmuch wichru
+    gain: 0.6

@@ -24,6 +24,7 @@ chapters:
   - id: siedmiu
     title: "I. Siedmiu"
     goal: Bohaterowie poznają gości karczmy i odkrywają, że ktoś się nie zgadza w rachunku, a w księdze gości jest jedno imię za dużo. Dużo humoru, groza tylko w drobiazgach.
+    objective: "Przeczekaj zamieć w Dun Morvah i dowiedz się, kim są pozostali goście"
     beats:
       - Jorunn liczy kubki, buty i miski i za każdym razem wychodzi jej o jeden za dużo. Liczy więc jeszcze raz, węszy po kątach i dolicza to do rachunku.
       - Ambrel spisuje wszystkich do podatku od dusz i wpada w szał, gdy jego spis nie zgadza się z księgą gości.
@@ -36,6 +37,7 @@ chapters:
   - id: noc
     title: "II. Ósmy"
     goal: Przetrwać noc, w której ktoś z karczmy zostaje zapomniany przez wszystkich, i zrozumieć, że ósmy gość nie zabija, tylko zabiera imiona.
+    objective: "Przetrwaj noc i dowiedz się, kim jest ósmy gość z księgi"
     beats:
       - W nocy w izbie ktoś krzyczy, ale rano nikt nie pamięta, kto. Na jednym posłaniu leży kożuch, buty i ciepły jeszcze kubek. Bohaterowie pamiętają, że ktoś tu spał, i nic więcej.
       - Ambrel ma w spisie skreślone nazwisko, a obok jego własnym pismem dopisane „Kestrin”. Nie umie powiedzieć, kiedy to napisał.
@@ -47,6 +49,7 @@ chapters:
   - id: imie
     title: "III. Imię"
     goal: Odnaleźć prawdziwe imię ósmego gościa i zdecydować, co z nim zrobić, zanim zamieć ucichnie i zabierze kolejne imię.
+    objective: "Odnajdź prawdziwe imię ósmego gościa, zanim zamieć ucichnie"
     beats:
       - W piwnicy, pod beczkami kapusty, leżą stare księgi gości. W tej sprzed trzydziestu lat, z nocy, gdy padł koń z szyldu, jest wpis zmazany wodą.
       - 'Vorn był tu trzydzieści lat temu i pamięta chłopaka ze stajni, ale nie jego imię. Kethra umie odczytać palcami litery zatarte lodem w żłobie.'

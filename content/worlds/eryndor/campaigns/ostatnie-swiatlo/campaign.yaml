@@ -24,6 +24,7 @@ chapters:
   - id: przybysze
     title: "I. Przybysze"
     goal: Bohaterowie poznają mieszkańców, dostają pierwsze zadania i zauważają, że wieś dziwnie się zachowuje. Dużo humoru, groza tylko w detalach.
+    objective: "Poznaj mieszkańców Bryndale i dowiedz się, co się dzieje w osadzie"
     beats:
       - Pusty kubek, który Mirella stawia co wieczór.
       - Zeszyt Vessita z imionami ludzi, których nikt nie pamięta.
@@ -35,6 +36,7 @@ chapters:
   - id: zgaszone-okna
     title: "II. Zgaszone okna"
     goal: Bohaterowie ustalają, co łączy zniknięcia (każde poprzedza zgaszone światło i dziewczynka z latarnią na skraju lasu) i że ślad prowadzi do Sylvennaru.
+    objective: "Ustal, co łączy zgaszone światła i zniknięcia ludzi"
     beats:
       - Dom nakryty dla trzech osób, w którym mieszka jedna.
       - Rysunek dziecka z członkiem rodziny, którego nikt nie zna.
@@ -47,6 +49,7 @@ chapters:
   - id: sciezka
     title: "III. Ścieżka bez powrotu"
     goal: Bohaterowie docierają do ruin Ormenhalu w Sylvennarze, rozmawiają z Irią i dowiadują się od niej albo z kamieni Ormenhalu, że zgaszone światła trafiają pod osadę, do czegoś, co pamięta za ludzi.
+    objective: "Idź śladem zgaszonych świateł do Sylvennaru"
     beats:
       - Szeptacze cytują to, co bohaterowie mówili wczoraj w karczmie.
       - Kamienny krąg Ormenhalu z symbolem siedmiu pustych kręgów.
@@ -58,6 +61,7 @@ chapters:
   - id: ludzie-ktorzy-pamietaja
     title: "IV. Ludzie, którzy pamiętają"
     goal: Bohaterowie zdobywają drogę do podziemi pod osadą i decydują, z kim tam zejdą albo kogo powstrzymają (Edrika, który chce spalić Sylvennar, czy Salena i Archiwum, które chce zabrać Serce).
+    objective: "Znajdź drogę do podziemi pod osadą"
     beats:
       - Edrik zbiera chłopów z pochodniami i beczką smoły jak wilk swoje stado. Chce podpalić Sylvennar jeszcze tej nocy, a las sięga do połowy wsi.
       - Salen dostaje list z Archiwum Ostatniego Słowa. Ma zabezpieczyć „urządzenie” za wszelką cenę, nawet kosztem osady. Na jego wygolonym przedramieniu pojawiają się słowa, których nie napisał.
@@ -69,6 +73,7 @@ chapters:
   - id: ostatnie-swiatlo
     title: "V. Ostatnie Światło"
     goal: Bohaterowie docierają do Serca Splotu pod osadą i dokonują wyboru, co z nim zrobić, a historia pokazuje jego cenę.
+    objective: "Dotrzyj do Serca Splotu pod osadą i zdecyduj, co z nim zrobić"
     beats:
       - Korytarze pod placem mają ściany pokryte imionami, które świecą, gdy ktoś je przeczyta na głos.
       - W Sercu słychać głosy zapomnianych, wśród nich żonę sołtysa i brata Mirelli. Pytają, czy już czas wracać do domu.
