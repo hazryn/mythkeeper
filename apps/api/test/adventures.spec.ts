@@ -95,7 +95,7 @@ class AdventureLlm extends FakeLlm {
     }
     if (s === adventureChaptersSchema) {
       if (this.failChapters) throw new LlmError('model did not return valid JSON: chapters');
-      const ch = (title: string) => ({ title, goal: `Cel rozdziału ${title}, z humorem i grozą.`, beats: ['Corwen liczy monety.', 'Dzwon bije sam.'], secrets: ['Ysolde wie, gdzie jest dzwon.'] });
+      const ch = (title: string) => ({ title, goal: `Cel rozdziału ${title}, z humorem i grozą.`, objective: `Dokończ sprawę: ${title}`, beats: ['Corwen liczy monety.', 'Dzwon bije sam.'], secrets: ['Ysolde wie, gdzie jest dzwon.'] });
       return answer('chapters', { chapters: [ch('I. Przeprawa'), ch('Noc dzwonów'), ch('3) Siódmy dzwon')] });
     }
     if (s === adventureFramingSchema) {

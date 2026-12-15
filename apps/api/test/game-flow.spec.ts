@@ -12,13 +12,14 @@ import { Broadcaster } from '../src/game/broadcaster.service';
 import { SessionService } from '../src/game/session.service';
 import { TurnService, firstPerson } from '../src/game/turn.service';
 import { ProgressService } from '../src/game/progress.service';
+import { MechanicsService } from '../src/game/mechanics.service';
 import { acceptsHero, firstNamed } from '../src/game/creator.service';
 import { ImagesService } from '../src/images/images.service';
 import { SceneArtService } from '../src/game/scene-art.service';
 import { OllamaService } from '../src/llm/ollama.service';
 import { VoiceClient } from '../src/voice/voice.client';
 import { GameGateway } from '../src/game/game.gateway';
-import { aftermathMessages, contextBlock } from '../src/llm/prompts';
+import { WHERE_MARKER, aftermathMessages, contextBlock } from '../src/llm/prompts';
 import { FakeImages, FakeLlm, FakeVoice, RecordingBroadcaster } from './fakes';
 
 describe('game flow (API + Postgres, fake AI)', () => {
@@ -96,7 +97,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
     expect(s.voices.narrator.voice).toBe('piper:pl_PL-darkman-medium');
     expect(s.voices.mira.voice).toBe('piper:pl_PL-gosia-medium');
     // No session zero: the story always plays at full strength, with no limits set.
-    expect(s.tone).toEqual({ horror: 3, gore: 3, humor: 3, violence: 3, swearing: 3, lines: '', veils: '' });
+    expect(s.tone).toEqual({ horror: 3, gore: 3, humor: 3, violence: 3, swearing: 3, erotica: 3, lines: '', veils: '' });
     expect(s.publicOrigin).toBe('https://test.local:5065');
   });
 
@@ -126,6 +127,9 @@ describe('game flow (API + Postgres, fake AI)', () => {
 
   it('walks seat 1 through the creator with taps and speech', async () => {
     await say(1, { option: 'example-0' });
+    // The question went out to the phones while the table was still busy reading it aloud; once idle, the phones hear so, or they keep spinning.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(bus.of<CampaignState>('state').at(-1)!.busy).toBe(false);
     let s = await state();
     expect(s.seats[0].creator!.draft.name).toBeTruthy();
     expect(s.seats[0].creator!.stage).toBe('archetype');
@@ -238,7 +242,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
 
   it('answers the bond question and opens the adventure in the tavern', async () => {
     bus.events = [];
-    llm.narration.push('NARRATOR: Wchodzicie z deszczu do gospody. Pachnie chlebem i mokrym psem.\nMIRA: Siadajcie. Trzy kubki, bo jeden zawsze ktoś zabiera.\nWIT: Ja zapisuję tych, co nie płacą.');
+    llm.narration.push('NARRATOR: Wchodzicie z deszczu do gospody, dzwonek nad drzwiami brzęczy. Pachnie chlebem i mokrym psem.\nMIRA: Siadajcie. Trzy kubki, bo jeden zawsze ktoś zabiera.\nWIT: Ja zapisuję tych, co nie płacą.');
     await say(1, { text: 'Oboje jesteśmy winni Mirze pieniądze' });
     const s = await state();
     expect(s.phase).toBe('playing');
@@ -249,6 +253,9 @@ describe('game flow (API + Postgres, fake AI)', () => {
     expect(segs[0]).toMatchObject({ speaker: 'narrator', text: 'Długi łączą mocniej niż krew.' });
     expect(segs.slice(1).map((x) => x.speaker)).toEqual(['narrator', 'narrator', 'mira', 'wit']);
     expect(segs.every((x) => x.audioUrl?.startsWith('/media/storage/campaigns/'))).toBe(true);
+    // The bell the narrator speaks of rings on the table as the line starts; the other lines play no sound.
+    expect(segs[1]!.sfx).toBe('/media/content/worlds/eryndor/audio/sfx-bell.ogg');
+    expect(segs.filter((x) => x.sfx).length).toBe(1);
     const miraVoice = voice.spoken.find((v) => v.text.startsWith('Siadajcie'))!.voice.voice;
     expect(miraVoice).toBe('piper:pl_PL-gosia-medium');
     // Every line carries a Piper stand-in, used when a cloned voice does not fit on the GPU.
@@ -281,9 +288,39 @@ describe('game flow (API + Postgres, fake AI)', () => {
     expect(system).toContain('brutalnie i dosłownie');
     expect(system).toContain('soczyste przekleństwa');
     expect(system).not.toContain('Twarde granice');
-    expect(system).toContain('MIRA = Mirella Venn');
+    // The party keeps together: the GM never leaves a quiet hero behind.
+    expect(system).toContain('Bohaterowie trzymają się razem');
+    // A hero who sets off for a place gets there in the same answer, not a few steps short of it.
+    expect(system).toContain('Gdy bohater idzie do miejsca, które wskazał');
+    // The innkeeper is seen from the doorway; the rest of the room shows up a person or two at each look around.
+    expect(system).toContain('od razu pokaż osobę, która to miejsce prowadzi');
+    expect(system).toContain('Pozostałych ludzi w miejscu odsłaniaj stopniowo');
+    // Her name is not heard yet: the GM speaks for her under the stranger label and learns the name only as a secret to keep.
+    expect(system).toContain('GOSPODYNI = gospodyni');
+    expect(system).toContain('Prawdziwe imię: Mirella Venn.');
     expect(bus.of('player.said')[0]).toMatchObject({ seatNo: 2, heroName: 'Wenda' });
     expect(bus.of('narration.done')).toHaveLength(1);
+  });
+
+  it('reads the GM prompt ahead after a turn, so the next narration resumes from what did not change', async () => {
+    const asked = llm.primes.length;
+    llm.interpret = { ...llm.interpret, kind: 'GM_QUESTION', skill: '', difficulty: 0 };
+    await say(1, { text: 'Czy widzę stąd drzwi?' });
+    for (let i = 0; i < 100 && llm.primes.length === asked; i++) await new Promise((r) => setTimeout(r, 10));
+    const primed = llm.primes.at(-1)!;
+    // The place and the chapter, then the people and the story, then the last exchanges: each one a longer start of the same prompt.
+    expect(primed).toHaveLength(3);
+    expect(primed[1]!.startsWith(primed[0]!)).toBe(true);
+    expect(primed[2]!.startsWith(primed[1]!)).toBe(true);
+    expect(primed[0]).toContain('## Miejsce: ');
+    expect(primed[1]).toContain('## Postacie obecne w scenie');
+    expect(primed[2]).toContain('## Ostatnie wymiany');
+    expect(primed[2]).not.toContain('## Bohaterowie graczy');
+    await say(1, { text: 'A okna?' });
+    const system = llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages[0].content;
+    // Nothing changed in the inn: the next narration starts exactly as the read-ahead did, the heroes and the wiki come after the last exchanges.
+    expect(system.startsWith(primed[1]!)).toBe(true);
+    expect(system.indexOf('## Bohaterowie graczy')).toBeGreaterThan(system.indexOf('## Ostatnie wymiany'));
   });
 
   it('ignores table talk without narrating', async () => {
@@ -376,7 +413,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
       };
     };
     const act = (over: Record<string, unknown>) => {
-      llm.interpret = { kind: 'GAME_ACTION', action: 'NONE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, reason: '', ...over };
+      llm.interpret = { kind: 'GAME_ACTION', action: 'NONE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, ...over };
     };
     const lastTask = () => llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages[1].content;
     const lastSystem = () => llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages[0].content;
@@ -472,7 +509,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
       };
       const presentNow = async () => (await ds.query(`SELECT npcs_present FROM campaigns WHERE id = $1`, [id]))[0].npcs_present as string[];
       // Wit comes along to the square, Mira stays at the inn.
-      await go('plac', 'Wychodzimy na plac, Wit idzie z nami', ['wit']);
+      await go('plac', 'Wychodzimy na plac, grabarz idzie z nami', ['wit']);
       expect(await presentNow()).toEqual(['wit']);
       // Back at the inn the scribe names nobody, yet Mira is still there where she was left, and Wit with the heroes.
       await go('gospoda', 'Wracamy do gospody', ['wit']);
@@ -491,8 +528,91 @@ describe('game flow (API + Postgres, fake AI)', () => {
       await go('plac', 'Idziemy na plac', []);
       await go('gospoda', 'Wracamy do gospody', []);
       expect(await presentNow()).toEqual(['wit']);
+      // The scribe takes a role word for someone new ("strażnik" said of somebody else): nobody walks in on a role word alone.
+      act({ action: 'NONE' });
+      llm.aftermathPatch = { npcsPresent: ['wit', 'edrik'] };
+      llm.narration = ['NARRATOR: Grabarz patrzy na was jak strażnik na więźniów.'];
+      await say(1, { text: 'Pytam grabarza o cmentarz' });
+      expect(await presentNow()).toEqual(['wit']);
+      // Someone the story brings in under their label does come in.
+      llm.narration = ['NARRATOR: Do gospody wchodzi stary strażnik i otrzepuje płaszcz.'];
+      await say(1, { text: 'Patrzę na drzwi' });
+      expect((await presentNow()).sort()).toEqual(['edrik', 'wit']);
+      // Those the story leaves behind stay behind, even when the scribe takes them along.
+      llm.narration = ['NARRATOR: Wychodzicie na plac, zostawiając grabarza i strażnika przy kominku.'];
+      await go('plac', 'Wychodzimy na plac', ['wit', 'edrik']);
+      expect(await presentNow()).toEqual([]);
       llm.aftermathPatch = {};
       await ds.query(`UPDATE campaigns SET location_id = $2, npcs_present = $3, whereabouts = '{}' WHERE id = $1`, [id, from, present]);
+    });
+
+    it('takes along someone who goes with the hero, from place to place, until the story parts them; the table shows them by the heroes', async () => {
+      const ds = app.get(DataSource);
+      const [{ location_id: from, npcs_present: present }] = await ds.query(`SELECT location_id, npcs_present FROM campaigns WHERE id = $1`, [id]);
+      await ds.query(`UPDATE campaigns SET location_id = 'gospoda', npcs_present = ARRAY['wit', 'mira', 'edrik'], whereabouts = '{"wit": "gospoda", "mira": "gospoda", "edrik": "gospoda"}' WHERE id = $1`, [id]);
+      const go = async (to: string, text: string) => {
+        act({ action: 'MOVE', target: to });
+        llm.aftermathPatch = { moveTo: to, npcsPresent: [] };
+        llm.narration = ['NARRATOR: Śnieg skrzypi pod butami.'];
+        await say(1, { text });
+      };
+      // Words that only sound like it ("grupa towarzysząca", a man by the door) take nobody along: only the books, with a quote of this turn, do.
+      llm.narration.push('NARRATOR: Mężczyzna przy drzwiach zerka na grupę towarzyszącą ci.');
+      act({ action: 'NONE' });
+      llm.aftermathPatch = { npcsPresent: ['wit', 'mira', 'edrik'] };
+      await say(1, { text: 'Rozglądam się' });
+      expect((await state()).companions).toEqual([]);
+      llm.ledger = { companions: [{ npc: 'mira', join: true, evidence: 'Mira idzie z nami na plac' }] };
+      await go('gospoda', 'Zostaję w gospodzie');
+      expect((await state()).companions).toEqual([]);
+      await ds.query(`UPDATE campaigns SET location_id = 'gospoda', npcs_present = ARRAY['wit', 'mira', 'edrik'], whereabouts = '{"wit": "gospoda", "mira": "gospoda", "edrik": "gospoda"}' WHERE id = $1`, [id]);
+      // The story shows Mirella going on with the hero: from a crowd of three she alone comes along, though the scribe lists nobody. The player's own "razem z Mirellą" is not enough.
+      llm.ledger = { companions: [{ npc: 'mira', join: true, evidence: 'razem z Mirellą' }] };
+      await go('gospoda', 'Wychodzę razem z Mirellą');
+      expect((await state()).companions).toEqual([]);
+      await ds.query(`UPDATE campaigns SET location_id = 'gospoda', npcs_present = ARRAY['wit', 'mira', 'edrik'], whereabouts = '{"wit": "gospoda", "mira": "gospoda", "edrik": "gospoda"}' WHERE id = $1`, [id]);
+      llm.ledger = { companions: [{ npc: 'mira', join: true, evidence: 'Mirella zarzuca chustę i rusza z tobą dalej' }] };
+      act({ action: 'MOVE', target: 'plac' });
+      llm.aftermathPatch = { moveTo: 'plac', npcsPresent: [] };
+      llm.narration = ['NARRATOR: Mirella zarzuca chustę i rusza z tobą dalej.'];
+      await say(1, { text: 'Wychodzę na plac razem z Mirellą' });
+      llm.ledger = {};
+      let s = await state();
+      expect(s.npcsPresent).toEqual(['mira']);
+      expect(s.companions).toEqual(['mira']);
+      // Next place: nobody says a word of her, and she is still with the hero; the GM hears she walks with them.
+      await go('gospoda', 'Wracam do gospody');
+      s = await state();
+      expect(s.npcsPresent).toContain('mira');
+      expect(s.companions).toEqual(['mira']);
+      act({ kind: 'GM_QUESTION' });
+      await say(1, { text: 'Kto tu jest?' });
+      expect(lastSystem()).toContain('Z bohaterami wędruje');
+      // She takes leave and stays at the inn: no longer a companion, still here.
+      act({ action: 'NONE' });
+      llm.aftermathPatch = { npcsPresent: ['mira'] };
+      llm.narration = ['NARRATOR: Gospodyni zostaje przy swoim kominku i macha wam na pożegnanie.'];
+      llm.ledger = { companions: [{ npc: 'mira', join: false, evidence: 'Gospodyni zostaje przy swoim kominku' }] };
+      await say(1, { text: 'Żegnam się z nią' });
+      llm.ledger = {};
+      s = await state();
+      expect(s.companions).toEqual([]);
+      expect(s.npcsPresent).toContain('mira');
+      // Parting on the very turn the heroes walk on, in words the move rules do not catch: she stays at the inn, though the scribe lists her at the new place and the story names her.
+      await ds.query(`UPDATE campaigns SET companions = ARRAY['mira'], npcs_present = ARRAY['mira'] WHERE id = $1`, [id]);
+      act({ action: 'MOVE', target: 'plac' });
+      llm.aftermathPatch = { moveTo: 'plac', npcsPresent: ['mira'] };
+      llm.narration = ['NARRATOR: Mira odprowadza was do drzwi i wraca do izby. Ruszacie na plac.'];
+      llm.ledger = { companions: [{ npc: 'mira', join: false, evidence: 'Mira odprowadza was do drzwi i wraca do izby' }] };
+      await say(1, { text: 'Idę na plac' });
+      llm.ledger = {};
+      s = await state();
+      expect(s.location!.id).toBe('plac');
+      expect(s.companions).toEqual([]);
+      expect(s.npcsPresent).not.toContain('mira');
+      llm.aftermathPatch = {};
+      llm.narration = [];
+      await ds.query(`UPDATE campaigns SET location_id = $2, npcs_present = $3, whereabouts = '{}', companions = '{}' WHERE id = $1`, [id, from, present]);
     });
 
     it('starts a fight only with creatures that may appear here', async () => {
@@ -501,7 +621,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
       act({ action: 'EXAMINE', skill: 'perception', difficulty: 10 });
       llm.aftermathPatch = { combat: ['wilk-z-boru', 'wilk-z-boru', 'rabus'] };
       await say(1, { text: 'Nasłuchuję, co szeleści w krzakach' });
-      const aftermathPrompt = llm.calls.filter((c) => c.kind === 'json').at(-1)!.messages[0].content;
+      const aftermathPrompt = llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith('Jesteś skrybą')).at(-1)!.messages[0].content;
       expect(aftermathPrompt).toContain('Dozwolone: wilk-z-boru, szeptacz, popielnik, straznik-korzeni');
       const s = await state();
       expect(s.encounter?.foes.map((f) => [f.uid, f.name, f.condition])).toEqual([
@@ -669,7 +789,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
     // They fell far from the inn: the story defeat carries them back to the refuge of the pack.
     await ds.query(`UPDATE campaigns SET location_id = 'skraj-boru' WHERE id = $1`, [id]);
     bus.events = [];
-    llm.interpret = { kind: 'GAME_ACTION', action: 'SKILL_CHECK', target: null, skill: 'athletics', difficulty: 10, helped: false, risk: 0, reason: '' };
+    llm.interpret = { kind: 'GAME_ACTION', action: 'SKILL_CHECK', target: null, skill: 'athletics', difficulty: 10, helped: false, risk: 0 };
     await say(1, { text: 'Próbuję wstać' });
     const s = await state();
     expect(s.seats.map((x) => x.hero!.sheet.hp)).toEqual([1, 1]);
@@ -679,6 +799,74 @@ describe('game flow (API + Postgres, fake AI)', () => {
     expect(task).toContain('budzą się później w miejscu Gospoda Mirelli');
     expect(task).toContain('Nie wymyślaj niewoli');
     expect(bus.of('hero.changed')).toHaveLength(2);
+  });
+
+  it('after a defeat the heroes wake in the refuge with whoever travels with them; who the story says is gone stays where the fight was', async () => {
+    const ds = app.get(DataSource);
+    const [before] = await ds.query(`SELECT location_id, npcs_present, whereabouts, companions FROM campaigns WHERE id = $1`, [id]);
+    await ds.query(`UPDATE characters SET sheet = jsonb_set(sheet, '{hp}', '0') WHERE id IN (SELECT character_id FROM seats WHERE campaign_id = $1)`, [id]);
+    await ds.query(`UPDATE campaigns SET location_id = 'skraj-boru', npcs_present = ARRAY['wit', 'mira', 'edrik'], whereabouts = '{"wit": "skraj-boru", "mira": "skraj-boru", "edrik": "skraj-boru"}', companions = ARRAY['mira'] WHERE id = $1`, [id]);
+    try {
+      llm.interpret = { kind: 'GAME_ACTION', action: 'SKILL_CHECK', target: null, skill: 'athletics', difficulty: 10, helped: false, risk: 0 };
+      llm.narration.push('NARRATOR: Nie ma już głosu Wita ani szumu lasu. Budzicie się w gospodzie, Mira siedzi przy was.');
+      // The scribe lists everyone the story named, Wit too.
+      llm.aftermathPatch = { npcsPresent: ['wit', 'mira'], picture: 'Ranny strażnik leży na ziemi.', placeChange: 'Na ziemi zostały ślady walki.' };
+      await say(1, { text: 'Próbuję wstać' });
+      const [after] = await ds.query(`SELECT location_id, npcs_present, whereabouts, place_notes FROM campaigns WHERE id = $1`, [id]);
+      expect(after.location_id).toBe('gospoda');
+      expect(after.npcs_present).toContain('mira');
+      expect(after.npcs_present).not.toContain('wit');
+      expect(after.npcs_present).not.toContain('edrik');
+      expect(after.whereabouts).toMatchObject({ wit: 'skraj-boru', edrik: 'skraj-boru', mira: 'gospoda' });
+      // The marks of the fight stay where it was fought, not in the refuge.
+      expect(after.place_notes?.['skraj-boru']).toContain('Na ziemi zostały ślady walki.');
+      expect(after.place_notes?.gospoda ?? []).not.toContain('Na ziemi zostały ślady walki.');
+    } finally {
+      llm.aftermathPatch = {};
+      await ds.query(`UPDATE campaigns SET location_id = $2, npcs_present = $3, whereabouts = $4, companions = $5 WHERE id = $1`, [id, before.location_id, before.npcs_present, before.whereabouts, before.companions]);
+    }
+  });
+
+  it('does not jump to a far place the exchange never named: a sleeping capsule is not the capsule 31-17', async () => {
+    const ds = app.get(DataSource);
+    const [before] = await ds.query(`SELECT location_id, npcs_present, whereabouts, companions FROM campaigns WHERE id = $1`, [id]);
+    await ds.query(`UPDATE campaigns SET location_id = 'gospoda' WHERE id = $1`, [id]);
+    try {
+      llm.interpret = { kind: 'GAME_ACTION', action: 'MOVE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
+      llm.narration.push('NARRATOR: Mira prowadzi was do izby na tyłach, gdzie stoi wąskie łóżko.');
+      // The scribe takes "the room at the back" for the graveyard behind the temple, two steps away.
+      llm.aftermathPatch = { moveTo: 'cmentarz' };
+      await say(1, { text: 'Idziemy spać do izby na tyłach' });
+      expect((await state()).location!.id).toBe('gospoda');
+      // Named, the far place is where they go.
+      llm.narration.push('NARRATOR: Idziecie przez plac prosto na cmentarz za świątynią.');
+      await say(1, { text: 'Idziemy na cmentarz' });
+      expect((await state()).location!.id).toBe('cmentarz');
+    } finally {
+      llm.aftermathPatch = {};
+      await ds.query(`UPDATE campaigns SET location_id = $2, npcs_present = $3, whereabouts = $4, companions = $5 WHERE id = $1`, [id, before.location_id, before.npcs_present, before.whereabouts, before.companions]);
+    }
+  });
+
+  it('lets someone the story shows walking out leave the place, and keeps a companion the hero stays with', async () => {
+    const ds = app.get(DataSource);
+    const [before] = await ds.query(`SELECT location_id, npcs_present, whereabouts, companions FROM campaigns WHERE id = $1`, [id]);
+    await ds.query(`UPDATE campaigns SET location_id = 'gospoda', npcs_present = ARRAY['wit', 'mira', 'edrik'], whereabouts = '{"wit": "gospoda", "mira": "gospoda", "edrik": "gospoda"}', companions = ARRAY['mira'] WHERE id = $1`, [id]);
+    try {
+      llm.interpret = { kind: 'GAME_ACTION', action: 'NPC_INTERACTION', target: 'wit', skill: '', difficulty: 0, helped: false, risk: 0 };
+      llm.narration.push('WIT: Do zobaczenia rano.\nNARRATOR: Vessit wychodzi w deszczową noc, a drzwi trzaskają za nim.\nNARRATOR: Mira siada obok ciebie przy stole.');
+      // The scribe still lists Wit, who said goodbye this very turn.
+      llm.aftermathPatch = { npcsPresent: ['wit', 'mira', 'edrik'] };
+      await say(1, { text: 'Idź sam, Vessit. Ja zostaję z Mirą przy stole.' });
+      const [after] = await ds.query(`SELECT npcs_present, companions, whereabouts FROM campaigns WHERE id = $1`, [id]);
+      expect(after.npcs_present).not.toContain('wit');
+      expect(after.npcs_present).toEqual(expect.arrayContaining(['mira', 'edrik']));
+      expect(after.companions).toEqual(['mira']);
+      expect(after.whereabouts.wit).toBeUndefined();
+    } finally {
+      llm.aftermathPatch = {};
+      await ds.query(`UPDATE campaigns SET location_id = $2, npcs_present = $3, whereabouts = $4, companions = $5 WHERE id = $1`, [id, before.location_id, before.npcs_present, before.whereabouts, before.companions]);
+    }
   });
 
   describe('hands-free speech', () => {
@@ -700,7 +888,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
 
     it('drops the table voice picked up by a phone, but plays a player who repeats its words', async () => {
       // A fresh turn (the fake GM's usual lines are repeats by now, and repeats are not read again).
-      llm.interpret = { kind: 'GAME_ACTION', action: 'EXAMINE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, reason: '' };
+      llm.interpret = { kind: 'GAME_ACTION', action: 'EXAMINE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
       llm.narration.push('NARRATOR: Wiatr szarpie okiennicami, a w kominie coś długo i głucho stuka.\nNARRATOR: Co robicie?');
       await say(1, { text: 'Słucham wiatru' });
       // The longest line of the table's latest turn: echo is judged only against what was said last.
@@ -779,7 +967,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
     const lastTask = () => llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages[1].content;
     const lastSystem = () => llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages[0].content;
     const look = () => {
-      llm.interpret = { kind: 'GAME_ACTION', action: 'EXAMINE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, reason: '' };
+      llm.interpret = { kind: 'GAME_ACTION', action: 'EXAMINE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
     };
     afterEach(() => {
       llm.aftermathPatch = {};
@@ -837,6 +1025,134 @@ describe('game flow (API + Postgres, fake AI)', () => {
       llm.aftermathPatch = {};
     });
 
+    it('takes someone the adventure already has for who they are: their stranger label, shortened or whole, or their name brings them into the scene, never a copy without their story', async () => {
+      const ds = app.get(DataSource);
+      const [{ extras: before, npcs_present: present, whereabouts }] = await ds.query(`SELECT extras, npcs_present, whereabouts FROM campaigns WHERE id = $1`, [id]);
+      const copies = async () => (await state()).npcs.filter((n) => n.id.startsWith('x-') && !before.some((e: { id: string }) => e.id === n.id));
+      await ds.query(`UPDATE campaigns SET whereabouts = whereabouts - 'iria' - 'salen', npcs_present = array_remove(array_remove(npcs_present, 'iria'), 'salen') WHERE id = $1`, [id]);
+      const girl = { label: 'Dziewczynka z latarnią', name: null, role: 'Dziecko z latarnią', look: 'Mała dziewczynka z latarnią.', portrait: 'a little girl with a lantern', gender: 'female', same: null };
+      // A name only like theirs ("Salem" for the chronicler Salen nobody has met) is someone else: the adventure's own walks in only by their own name.
+      look();
+      llm.narration.push('NARRATOR: Wędrowiec z kosturem mówi, że ma na imię Salem.');
+      llm.aftermathPatch = { extras: [{ ...girl, label: 'Wędrowiec z kosturem', name: 'Salem', role: 'Wędrowiec', gender: 'male' }] };
+      await say(1, { text: 'Pytam wędrowca, kim jest' });
+      expect((await state()).npcsPresent).not.toContain('salen');
+      expect((await copies()).map((n) => n.name)).toEqual(['Salem']);
+      await ds.query(`UPDATE campaigns SET extras = $2::jsonb, npcs_present = array_remove(array_remove(npcs_present, 'iria'), 'salen') WHERE id = $1`, [id, JSON.stringify(before)]);
+      look();
+      llm.narration.push('NARRATOR: W drzwiach staje mała dziewczynka z latarnią.');
+      llm.aftermathPatch = { extras: [girl] };
+      await say(1, { text: 'Patrzę na drzwi' });
+      expect(await copies()).toEqual([]);
+      expect((await state()).npcsPresent).toContain('iria');
+      look();
+      llm.narration.push('NARRATOR: Chłopak z piórem za uchem mówi, że ma na imię Salen.');
+      llm.aftermathPatch = { extras: [{ ...girl, label: 'Chłopak z piórem', name: 'Salen', gender: 'male' }] };
+      await say(1, { text: 'Pytam chłopaka, kim jest' });
+      expect(await copies()).toEqual([]);
+      expect((await state()).npcsPresent).toContain('salen');
+      // Someone of the adventure who stayed in another place and now comes after the heroes: the scribe calls her by her role, but the story says her name ("Mirella stoi w drzwiach"). She walks into the scene, never a copy of her.
+      await ds.query(`UPDATE campaigns SET extras = $2::jsonb, npcs_present = array_remove(npcs_present, 'mira'), whereabouts = whereabouts || '{"mira": "gdzies-indziej"}'::jsonb WHERE id = $1`, [id, JSON.stringify(before)]);
+      look();
+      llm.narration.push('NARRATOR: Mirella stoi w drzwiach z pękiem kluczy i patrzy na was.');
+      llm.aftermathPatch = { extras: [{ ...girl, label: 'Gospodyni', name: null, role: 'Gospodyni z kluczami', gender: 'female' }] };
+      await say(1, { text: 'Patrzę na drzwi' });
+      expect(await copies()).toEqual([]);
+      expect((await state()).npcsPresent).toContain('mira');
+      await ds.query(`UPDATE campaigns SET extras = $2::jsonb, npcs_present = $3, whereabouts = $4::jsonb WHERE id = $1`, [id, JSON.stringify(before), present, JSON.stringify(whereabouts)]);
+    });
+
+    it('keeps one person one cast member: someone the story points at joins at once, a crowd does not, a shortened or misspelt label and a name said later are the same person', async () => {
+      const ds = app.get(DataSource);
+      const [{ extras: before, npcs_present: present }] = await ds.query(`SELECT extras, npcs_present FROM campaigns WHERE id = $1`, [id]);
+      const extras = async () => (await state()).npcs.filter((n) => n.id.startsWith('x-') && !before.some((e: { id: string }) => e.id === n.id));
+      const man = { label: 'Mężczyzna przy ogniu', name: null, role: 'Wędrowiec z toporem', look: 'Brodaty mężczyzna w skórach.', portrait: 'a bearded man in furs', gender: 'male', same: null };
+      // A man by the fire, described and silent, is on the screen at once; the people around him are a crowd, not someone.
+      llm.narration.push('NARRATOR: Przy ognisku siedzi brodaty mężczyzna, a dalej kilku kupców grzeje dłonie.');
+      llm.aftermathPatch = { extras: [man, { ...man, label: 'Kilku kupców' }] };
+      look();
+      await say(1, { text: 'Patrzę na ludzi przy ognisku' });
+      expect((await extras()).map((n) => n.id)).toEqual(['x-mezczyzna-przy-ogniu']);
+      expect((await state()).npcsPresent).toContain('x-mezczyzna-przy-ogniu');
+      // The GM shortens his label when he speaks; the scribe copies it: still the same man, in his own voice.
+      llm.narration.push('MĘŻCZYZNA: Kto tam stoi w śnieżycy?');
+      llm.aftermathPatch = { extras: [{ ...man, label: 'Mężczyzna' }] };
+      look();
+      await say(1, { text: 'Wychodzę na światło' });
+      expect(voice.spoken.at(-1)!.voice).toEqual((await state()).voices['x-mezczyzna-przy-ogniu']);
+      expect((await extras()).map((n) => n.id)).toEqual(['x-mezczyzna-przy-ogniu']);
+      // The model misspells it: still him.
+      llm.narration.push('NARRATOR: Mężyczna dorzuca drew do ognia.');
+      llm.aftermathPatch = { extras: [{ ...man, label: 'Mężyczna' }] };
+      look();
+      await say(1, { text: 'Siadam przy ogniu' });
+      expect((await extras()).map((n) => n.id)).toEqual(['x-mezczyzna-przy-ogniu']);
+      // He says his name: the scribe points at him, and the table calls him by it. Nobody new.
+      llm.narration.push('MĘŻCZYZNA: Mówcie mi Olav.');
+      llm.aftermathPatch = { extras: [{ ...man, label: 'Olav', name: 'Olav', same: 'x-mezczyzna-przy-ogniu' }] };
+      look();
+      await say(1, { text: 'Jak się nazywasz?' });
+      expect(await extras()).toEqual([expect.objectContaining({ id: 'x-mezczyzna-przy-ogniu', name: 'Olav' })]);
+      // Named now, he speaks as OLAV; a "MĘŻCZYZNA:" line is some other man, a newcomer, never in Olav's voice.
+      llm.narration.push('MĘŻCZYZNA: Zamknijcie drzwi, wieje.');
+      look();
+      await say(1, { text: 'Kto to powiedział?' });
+      const [{ speaker }] = await ds.query(`SELECT speaker FROM transcript_entries WHERE campaign_id = $1 AND text = 'Zamknijcie drzwi, wieje.' ORDER BY id DESC LIMIT 1`, [id]);
+      expect(speaker).toBe('extra:Mężczyzna');
+      llm.aftermathPatch = {};
+      await ds.query(`UPDATE campaigns SET extras = $2::jsonb, npcs_present = $3 WHERE id = $1`, [id, JSON.stringify(before), present]);
+    });
+
+    it('calls a stranger by the name they give when asked, even when the scribe misses it', async () => {
+      const carter = { label: 'Woźnica', name: null, role: 'Woźnica wozu', look: 'Krępy mężczyzna w kożuchu.', portrait: 'a stocky carter in a sheepskin coat', gender: 'male' };
+      look();
+      llm.narration.push('NARRATOR: Przy drodze stoi wóz.\nWoźnica: Czego tu szukasz?');
+      llm.aftermathPatch = { extras: [carter] };
+      await say(1, { text: 'Podchodzę do woźnicy' });
+      look();
+      llm.narration.push('WOŹNICA: Bogdan z Lipna. I nie pytaj o więcej.');
+      llm.aftermathPatch = {};
+      await say(1, { text: 'Jak masz na imię?' });
+      expect((await state()).npcs.find((n) => n.id === 'x-woznica')).toMatchObject({ name: 'Bogdan' });
+    });
+
+    it('takes a name the table has not heard out of the narrator\'s words', async () => {
+      const ds = app.get(DataSource);
+      const [{ known_names: before, npcs_present: present }] = await ds.query(`SELECT known_names, npcs_present FROM campaigns WHERE id = $1`, [id]);
+      await ds.query(`UPDATE campaigns SET known_names = '{}'::jsonb, npcs_present = ARRAY['mira'] WHERE id = $1`, [id]);
+      llm.narration.push('NARRATOR: Gospodyni Mirella przeciera kubek.\nNARRATOR: Mirella Venn patrzy na was spode łba.');
+      look();
+      await say(1, { text: 'Patrzę na gospodynię' });
+      expect(voice.spoken.slice(-2).map((v) => v.text)).toEqual(['Gospodyni przeciera kubek.', 'Gospodyni patrzy na was spode łba.']);
+      expect((await state()).npcs.find((n) => n.id === 'mira')!.name).toBe('Gospodyni');
+      await ds.query(`UPDATE campaigns SET known_names = $2, npcs_present = $3 WHERE id = $1`, [id, JSON.stringify(before), present]);
+    });
+
+    it('repaints a portrait when the story changes how someone looks, and the GM hears the new look', async () => {
+      const ds = app.get(DataSource);
+      const [{ npcs_present: present }] = await ds.query(`SELECT npcs_present FROM campaigns WHERE id = $1`, [id]);
+      await ds.query(`UPDATE campaigns SET npcs_present = ARRAY['mira'] WHERE id = $1`, [id]);
+      const before = (await state()).npcs.find((n) => n.id === 'mira')!.portrait;
+      llm.narration.push('NARRATOR: Gospodyni blednie, a jej dłonie przezierają jak mgła.');
+      llm.aftermathPatch = { looks: [{ npc: 'mira', look: 'Blada jak płótno, jej dłonie są półprzezroczyste.', change: 'Make her pale, her hands half transparent like mist' }] };
+      look();
+      await say(1, { text: 'Patrzę na gospodynię' });
+      await idle();
+      // Painted from her own portrait, with the change and nothing else.
+      expect(images.portraits.at(-1)).toMatchObject({ instruction: 'Make her pale, her hands half transparent like mist' });
+      const mira = (await state()).npcs.find((n) => n.id === 'mira')!;
+      expect(mira.portrait).toMatch(/^\/media\/storage\/campaigns\/.+\/looks\/mira-\d+\.png$/);
+      expect(mira.portrait).not.toBe(before);
+      expect(mira.portraitPending).toBe(false);
+      // The GM is told how she looks now.
+      llm.aftermathPatch = {};
+      llm.narration.push('NARRATOR: Cisza.');
+      look();
+      await say(1, { text: 'Czekam' });
+      expect(lastSystem()).toContain('Blada jak płótno, jej dłonie są półprzezroczyste.');
+      await ds.query(`UPDATE campaigns SET looks = '{}'::jsonb, npcs_present = $2 WHERE id = $1`, [id, present]);
+    });
+
     it('drops a suggestion that calls someone by their file id instead of the name the table knows', async () => {
       llm.aftermathPatch = { suggestions1: ['Pytam Wita o klucz', 'Zapytać Gospodynię o klucz', 'Przyjrzeć się śladom na progu', 'Wyjąć wytrychy i sprawdzić zamki'] };
       look();
@@ -875,7 +1191,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
       const [{ location_id: from, places: before }] = await ds.query(`SELECT location_id, places FROM campaigns WHERE id = $1`, [id]);
       const rendered = images.rendered.length;
       const gate = { name: 'Brama Kar Durn.', description: 'Wielkie kamienne wrota w zboczu góry.', mood: 'mróz i żar kuźni', picture: 'a huge stone gate carved into a mountain' };
-      llm.interpret = { kind: 'GAME_ACTION', action: 'MOVE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, reason: '' };
+      llm.interpret = { kind: 'GAME_ACTION', action: 'MOVE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
       llm.aftermathPatch = { moveTo: null, newPlace: [gate] };
       await say(1, { text: 'Idę do bramy' });
       let s = await state();
@@ -887,18 +1203,163 @@ describe('game flow (API + Postgres, fake AI)', () => {
       s = await state();
       expect(s.location!.image).toMatch(/^\/media\/storage\/campaigns\/.+\/scenes\/p-brama-kar-durn-\d+\.png$/);
       // The scribe may now move there and back by id, like to any place of the adventure.
-      llm.interpret = { kind: 'GAME_ACTION', action: 'MOVE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, reason: '' };
+      llm.interpret = { kind: 'GAME_ACTION', action: 'MOVE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
       llm.aftermathPatch = { moveTo: from, newPlace: [] };
       await say(1, { text: 'Wracam' });
-      llm.interpret = { kind: 'GAME_ACTION', action: 'MOVE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, reason: '' };
+      llm.interpret = { kind: 'GAME_ACTION', action: 'MOVE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
       llm.aftermathPatch = { moveTo: null, newPlace: [{ ...gate, name: 'brama kar durn' }] };
       await say(1, { text: 'Znowu do bramy' });
       expect((await state()).location!.id).toBe('p-brama-kar-durn');
       expect((await ds.query(`SELECT places FROM campaigns WHERE id = $1`, [id]))[0].places).toHaveLength(before.length + 1);
       llm.aftermathPatch = {};
-      llm.interpret = { kind: 'GAME_ACTION', action: 'MOVE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, reason: '' };
+      llm.interpret = { kind: 'GAME_ACTION', action: 'MOVE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
       llm.aftermathPatch = { moveTo: from };
       await say(1, { text: 'Wracam' });
+      llm.aftermathPatch = {};
+    });
+
+    it('keeps a bond with one hero apart from the party: a lover for one, the GM told how she treats each', async () => {
+      const ds = app.get(DataSource);
+      const [{ attitude: before }] = await ds.query(`SELECT attitude FROM npc_states WHERE campaign_id = $1 AND npc_id = 'mira'`, [id]);
+      app.get(TurnService).rng = () => 0.5;
+      await ds.query(`UPDATE npc_states SET attitude = 0, bonds = '{}' WHERE campaign_id = $1 AND npc_id = 'mira'`, [id]);
+      llm.interpret = { kind: 'GAME_ACTION', action: 'NPC_INTERACTION', target: 'mira', skill: 'persuasion', difficulty: 10, helped: false };
+      llm.aftermathPatch = { relations: [{ npc: 'mira', seat: '1', delta: 1, kind: 'love', reason: 'Pocałunek przy kominku' }] };
+      await say(1, { text: 'Całuję gospodynię' });
+      let mira = (await state()).npcs.find((n) => n.id === 'mira')!;
+      // One step up from indifference, but love starts at liking; the party's attitude does not move.
+      expect(mira.attitude).toBe(0);
+      expect(mira.bonds).toEqual({ '1': { level: 3, kind: 'love' } });
+      // The next turn the GM sees her love for hero 1 and her plain attitude toward hero 2.
+      llm.aftermathPatch = { relations: [{ npc: 'mira', seat: 'all', delta: -1, kind: null, reason: 'Drużyna nie zapłaciła' }] };
+      await say(2, { text: 'Pytam gospodynię o drogę' });
+      const gm = llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages.map((m) => m.content).join('\n');
+      expect(gm).toMatch(/Nastawienie \(tak mówi i działa wobec każdego bohatera\): wobec [^:]+: miłość: mówi do (niego|niej) czule/);
+      mira = (await state()).npcs.find((n) => n.id === 'mira')!;
+      // The party's debt costs a step with everyone, but love does not sink below liking.
+      expect(mira.attitude).toBe(-1);
+      expect(mira.bonds['1']).toEqual({ level: 3, kind: 'love' });
+      llm.aftermathPatch = {};
+      await ds.query(`UPDATE npc_states SET attitude = $2, bonds = '{}' WHERE campaign_id = $1 AND npc_id = 'mira'`, [id, before]);
+    });
+
+    it('asks on its own where the heroes went: its answer beats the scribe, and the scribe stands when the question fails', async () => {
+      const ds = app.get(DataSource);
+      const [{ location_id: from, places: before }] = await ds.query(`SELECT location_id, places FROM campaigns WHERE id = $1`, [id]);
+      const street = { name: 'Ulica przed karczmą', description: 'Mokry bruk pod oknami karczmy.', mood: 'deszcz', picture: 'a wet cobbled street in front of an inn' };
+      // The scribe keeps the heroes inside, as it did on 15.12.2026; the question sees them out on the street.
+      llm.interpret = { kind: 'GAME_ACTION', action: 'MOVE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
+      llm.aftermathPatch = { moveTo: from, newPlace: [] };
+      llm.where = { where: 'new', newPlace: [street] };
+      await say(1, { text: 'Wychodzę z karczmy' });
+      expect((await state()).location).toMatchObject({ id: 'p-ulica-przed-karczma', name: 'Ulica przed karczmą' });
+      // From the street the question offers the place they came from, by its name and description.
+      llm.where = { where: from };
+      await say(1, { text: 'Wracam do środka' });
+      const asked = llm.calls.filter((c) => c.kind === 'json' && c.messages[0]!.content.startsWith(WHERE_MARKER)).at(-1)!;
+      expect(asked.messages[1]!.content).toMatch(new RegExp(`Miejsca, do których mogą przejść: [^\\n]*${from} \\(`));
+      expect((await state()).location!.id).toBe(from);
+      // The question fails: the scribe's move stands.
+      llm.where = null;
+      llm.whereFails = true;
+      llm.aftermathPatch = { moveTo: null, newPlace: [street] };
+      await say(1, { text: 'Znowu wychodzę' });
+      expect((await state()).location!.id).toBe('p-ulica-przed-karczma');
+      llm.whereFails = false;
+      llm.aftermathPatch = {};
+      await ds.query(`UPDATE campaigns SET location_id = $2, places = $3::jsonb WHERE id = $1`, [id, from, JSON.stringify(before)]);
+    });
+
+    it('paints a road the heroes set off on with the same vehicle and exactly those who travel on it', async () => {
+      const ds = app.get(DataSource);
+      const [{ location_id: from, places }] = await ds.query(`SELECT location_id, places FROM campaigns WHERE id = $1`, [id]);
+      llm.interpret = { kind: 'GAME_ACTION', action: 'MOVE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
+      llm.aftermathPatch = { moveTo: null, newPlace: [{ name: 'Na wozie, trakt pod górą', description: 'Wóz toczy się traktem.', mood: 'mróz', picture: 'a covered wagon rolling along a mountain track', road: true }] };
+      await say(1, { text: 'Wsiadamy na wóz i jedziemy' });
+      await idle();
+      await new Promise((r) => setTimeout(r, 50));
+      expect(images.rendered.at(-1)).toContain('a covered wagon rolling along a mountain track');
+      expect(images.rendered.at(-1)).toMatch(/Riding with them, exactly \d+ travell/);
+      llm.aftermathPatch = {};
+      await ds.query(`UPDATE campaigns SET location_id = $2, places = $3::jsonb WHERE id = $1`, [id, from, JSON.stringify(places)]);
+    });
+
+    it('shows the keeper of a new place at once, as a new person even when someone elsewhere has the same role', async () => {
+      const ds = app.get(DataSource);
+      const [{ location_id: from, places, npcs_present: present, extras, voices, whereabouts }] = await ds.query(`SELECT location_id, places, npcs_present, extras, voices, whereabouts FROM campaigns WHERE id = $1`, [id]);
+      await ds.query(`UPDATE campaigns SET npcs_present = '{}', whereabouts = $2::jsonb WHERE id = $1`, [id, JSON.stringify({ ...whereabouts, mira: from })]);
+      // Mira is the hostess back here; the hostess of the inn down the valley is someone else.
+      const hostess = { label: 'Gospodyni', name: null, role: 'Gospodyni zajazdu', look: 'Pulchna kobieta w fartuchu.', portrait: 'a plump woman in an apron', gender: 'female' };
+      llm.interpret = { kind: 'GAME_ACTION', action: 'MOVE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
+      llm.aftermathPatch = { moveTo: null, npcsPresent: ['mira'], newPlace: [{ name: 'Zajazd w dolinie', description: 'Niska izba pełna dymu.', mood: 'gwar', picture: 'a smoky low inn room', people: [hostess] }], extras: [{ ...hostess, look: 'Kobieta za ladą.' }] };
+      llm.narration.push('NARRATOR: Wchodzisz do zajazdu, za ladą stoi gospodyni.');
+      await say(1, { text: 'Wchodzę do zajazdu w dolinie' });
+      await idle();
+      const [{ location_id: at, npcs_present: there, extras: cast }] = await ds.query(`SELECT location_id, npcs_present, extras FROM campaigns WHERE id = $1`, [id]);
+      expect(at).toBe('p-zajazd-w-dolinie');
+      expect(there).toEqual(['x-gospodyni']);
+      // Reported twice (from the doorway and as a newcomer), she is one person.
+      expect(cast.filter((e: { stranger?: string }) => e.stranger === 'Gospodyni')).toHaveLength(1);
+      await ds.query(`UPDATE campaigns SET location_id = $2, places = $3::jsonb, npcs_present = $4, extras = $5::jsonb, voices = $6::jsonb, whereabouts = $7::jsonb WHERE id = $1`, [id, from, JSON.stringify(places), present, JSON.stringify(extras), JSON.stringify(voices), JSON.stringify(whereabouts)]);
+      llm.aftermathPatch = {};
+    });
+
+    it('tells the GM which stock gestures its own latest lines keep repeating', async () => {
+      const system = () => llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages[0].content as string;
+      for (const line of ['Gospodyni mówi drżącym głosem.', 'Jej dłonie drżą nad kuflem.', 'Drżące palce gospodyni gaszą świecę.']) {
+        llm.narration.push(`NARRATOR: ${line}`);
+        look();
+        await say(1, { text: 'Patrzę na gospodynię' });
+      }
+      look();
+      await say(1, { text: 'Pytam o drogę' });
+      expect(system()).toContain('## Ostatnio za często\nW twoich ostatnich liniach wraca w kółko: drżenie (drżące dłonie, drżący głos) (3 razy)');
+    });
+
+    it('remembers a deed with its witnesses: they bring it up here, and a loud one travels ahead as a rumour', async () => {
+      const ds = app.get(DataSource);
+      const [{ location_id: from, npcs_present: present }] = await ds.query(`SELECT location_id, npcs_present FROM campaigns WHERE id = $1`, [id]);
+      await ds.query(`UPDATE campaigns SET npcs_present = '{mira}' WHERE id = $1`, [id]);
+      const deed = { text: 'Wenda podpaliła stodołę za karczmą, ludzie gasili ogień do rana.', witnesses: ['mira', 'nikt-taki'], loud: 2 };
+      const system = () => llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages[0].content as string;
+      llm.aftermathPatch = { npcsPresent: ['mira'], deed };
+      look();
+      await say(1, { text: 'Podpalam stodołę' });
+      await idle();
+      // Told twice by the scribe, it is one deed.
+      look();
+      await say(1, { text: 'Patrzę na ogień' });
+      await idle();
+      const saved = await ds.query(`SELECT payload FROM game_events WHERE campaign_id = $1 AND type = 'deed'`, [id]);
+      expect(saved).toHaveLength(1);
+      expect(saved[0].payload).toMatchObject({ text: deed.text, witnesses: ['mira'], loud: 2, place: from });
+      llm.aftermathPatch = { npcsPresent: ['mira'] };
+      look();
+      await say(1, { text: 'Pytam gospodynię o nocleg' });
+      expect(system()).toContain('## Czyny bohaterów, które świat pamięta');
+      expect(system()).toContain(`${deed.text} Widzieli to na własne oczy obecni tu:`);
+      expect(system()).toContain('Stało się w tym miejscu.');
+      // Somewhere else, with none of the witnesses around, the word got there first.
+      const elsewhere = (await state()).map!.places.find((p) => p.id !== from)!.id;
+      await ds.query(`UPDATE campaigns SET location_id = $2, npcs_present = '{}' WHERE id = $1`, [id, elsewhere]);
+      llm.aftermathPatch = { npcsPresent: [] };
+      look();
+      await say(1, { text: 'Rozglądam się' });
+      expect(system()).toContain(`- ${deed.text} Wieść o tym się rozeszła.`);
+      expect(system()).toContain('Gwałtowny czyn w miejscu pełnym ludzi');
+      expect(system()).toContain('Postać poznana wcześniej w innym miejscu nie pojawia się znikąd');
+      // What the judge found: an action is resolved at once, a talking partner closes the deal, the same gestures are not repeated.
+      expect(system()).toContain('w tej samej odpowiedzi podaj wynik');
+      expect(system()).toContain('Postać, z którą bohater rozmawia, nie czeka biernie');
+      expect(system()).toContain('kwota pada słownie');
+      expect(system()).toContain('Jedna myśl w zdaniu');
+      expect(system()).toContain('streszczone mową zależną');
+      // The hero's name comes declined, worked out once after a turn and kept on the sheet.
+      expect(system()).toMatch(/Odmiana imienia \(używaj dokładnie tych form\): nie ma \S+a, daję \S+owi/);
+      // The places next door are named, so the GM does not send the heroes to an inn left far behind.
+      expect(system()).toMatch(/Stąd bezpośrednio do: [^\n]+\. To sąsiednie miejsca/);
+      await ds.query(`DELETE FROM game_events WHERE campaign_id = $1 AND type = 'deed'`, [id]);
+      await ds.query(`UPDATE campaigns SET location_id = $2, npcs_present = $3 WHERE id = $1`, [id, from, present]);
       llm.aftermathPatch = {};
     });
 
@@ -910,10 +1371,44 @@ describe('game flow (API + Postgres, fake AI)', () => {
       await ds.query(`UPDATE campaigns SET voices = voices || $2::jsonb WHERE id = $1`, [id, JSON.stringify({ mira: { voice: 'clone:lib-t1', speed: 1, pitch: 0, exaggeration: 0.5 } })]);
       llm.aftermathPatch = { extras: [{ label: 'Celnik', name: null, role: 'Celnik przy bramie', look: 'Krępy celnik w kolczudze.', portrait: 'a stocky guard in chainmail', gender: 'male' }] };
       look();
+      // He speaks to the heroes: someone only seen in the background would not join the cast.
+      llm.narration.push('NARRATOR: Celnik podnosi głowę znad ławy.\nCELNIK: Myto, panie.');
       await say(1, { text: 'Podchodzę do celnika' });
       // The only free male voice: Mira already speaks with the other one.
       expect((await state()).voices['x-celnik']).toMatchObject({ voice: 'clone:lib-t2', pitch: 0 });
       await idle();
+      // He keeps his post: the heroes walk on, he stays at the gate (the scribe would take him along); only when the story says he goes with them does he come.
+      const [{ location_id: post, npcs_present: there }] = await ds.query(`SELECT location_id, npcs_present FROM campaigns WHERE id = $1`, [id]);
+      expect(there).toContain('x-celnik');
+      const map = (await state()).map!.places;
+      const exit = map.find((p) => p.id !== post)!.id;
+      const walk = async (to: string, line: string) => {
+        llm.interpret = { kind: 'GAME_ACTION', action: 'MOVE', target: to, skill: '', difficulty: 0, helped: false, risk: 0 };
+        llm.aftermathPatch = { moveTo: to, npcsPresent: ['x-celnik'] };
+        // The story names where they arrive: a far place is not gone to on the scribe's word alone.
+        llm.narration.push(`NARRATOR: ${line}\nNARRATOR: Przed wami ${map.find((p) => p.id === to)!.name}.`);
+        await say(1, { text: 'Idziemy dalej' });
+      };
+      const presentNow = async () => (await ds.query(`SELECT npcs_present FROM campaigns WHERE id = $1`, [id]))[0].npcs_present as string[];
+      await walk(exit, 'Celnik macha ręką i wracacie na drogę.');
+      expect(await presentNow()).not.toContain('x-celnik');
+      await walk(post, 'Wracacie pod bramę.');
+      expect(await presentNow()).toContain('x-celnik');
+      await walk(exit, 'Celnik zarzuca płaszcz i idzie z wami.');
+      expect(await presentNow()).toContain('x-celnik');
+      // Walking ahead of the heroes, showing them the way, he comes along too.
+      await walk(post, 'Wracacie pod bramę.');
+      await walk(exit, 'Celnik idzie przed wami i wskazuje drogę.');
+      expect(await presentNow()).toContain('x-celnik');
+      // Saying goodbye he stays; talking as one of those who go ("jeśli pójdziemy…"), he goes along, though nobody says it of him.
+      const atPost = () => ds.query(`UPDATE campaigns SET location_id = $2, npcs_present = $3, companions = '{}', whereabouts = whereabouts || jsonb_build_object('x-celnik', $4::text) WHERE id = $1`, [id, post, there, post]);
+      await atPost();
+      await walk(exit, 'Wracacie na drogę.\nCELNIK: Szerokiej drogi, panie.');
+      expect(await presentNow()).not.toContain('x-celnik');
+      await atPost();
+      await walk(exit, 'Ruszacie w drogę.\nCELNIK: Jeśli pójdziemy tędy, dojdziemy przed zmrokiem.');
+      expect(await presentNow()).toContain('x-celnik');
+      await ds.query(`UPDATE campaigns SET location_id = $2, npcs_present = $3 WHERE id = $1`, [id, post, there]);
       voice.library = [];
       llm.aftermathPatch = {};
       await ds.query(`UPDATE campaigns SET voices = $2::jsonb, extras = (SELECT coalesce(jsonb_agg(e), '[]'::jsonb) FROM jsonb_array_elements(extras) e WHERE e->>'id' <> 'x-celnik') WHERE id = $1`, [id, JSON.stringify(before)]);
@@ -994,6 +1489,16 @@ describe('game flow (API + Postgres, fake AI)', () => {
       expect(spoken.voice.voice).not.toBe(s.voices.narrator?.voice ?? 'piper:pl_PL-darkman-medium');
       const line = (await state()).transcript.find((t) => t.text === 'Ile za nocleg?')!;
       expect(line).toMatchObject({ speaker: 'seat:1', speakerName: hero.name });
+      // Words the player said straight were heard already, and a thought is not said at all: no hero line is read for either, and the GM is told so.
+      look();
+      llm.narration.push(`${hero.name.toUpperCase()}: Ile za wodę w bukłaku?\nNARRATOR: Gospodyni unosi brew.`);
+      await say(1, { text: 'Ile za wodę w bukłaku?' });
+      expect((await state()).transcript.filter((t) => t.text === 'Ile za wodę w bukłaku?').map((t) => t.speaker)).toEqual(['seat:1']);
+      expect(llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages.map((m) => m.content).join('\n')).toContain('nie powtarzaj jego słów');
+      look();
+      llm.narration.push(`${hero.name.toUpperCase()}: Muszę to dobrze przemyśleć.\nNARRATOR: Ogień trzaska.`);
+      await say(1, { text: 'Zastanawiam się, co dalej' });
+      expect((await state()).transcript.some((t) => t.text === 'Muszę to dobrze przemyśleć.')).toBe(false);
       voice.heard = 'Próbuję przekonać Mirę, żeby powiedziała prawdę.';
       await ds.query(`UPDATE campaigns SET voices = $2 WHERE id = $1`, [id, JSON.stringify(voicesBefore)]);
       await ds.query(`UPDATE seats SET voice_sample = NULL WHERE campaign_id = $1`, [id]);
@@ -1026,7 +1531,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
       llm.aftermathPatch = { journal: [{ seat: 'all', kind: 'clue', text: 'Mirella Venn stawia kubki dla zmarłych.' }] };
       llm.narration.push('NARRATOR: Gospodyni stawia na ladzie pusty kubek.');
       await say(1, { text: 'Patrzę, co robi gospodyni' });
-      expect(lastSystem()).toContain('Bohaterowie nie znają jeszcze: Mirella, Venn. W narracji nazywaj tę postać „gospodyni”');
+      expect(lastSystem()).toContain('Bohaterowie go nie znają (Mirella, Venn). NARRATOR nigdy go nie mówi; nazywaj tę postać „gospodyni”');
       expect((await state()).journal.map((j) => j.text)).not.toContain('Mirella Venn stawia kubki dla zmarłych.');
       expect((await mira()).name).toBe('Gospodyni');
       // She gives her first name: her own line is already signed with it.
@@ -1100,6 +1605,23 @@ describe('game flow (API + Postgres, fake AI)', () => {
       await say(1, { text: 'Klaszczę w dłonie' });
       await art.idle(id);
       expect(images.edited.map((e) => e.bytes)).toEqual([images.edited[0]!.bytes, images.edited[0]!.bytes]);
+      // While the painter works, the table knows the picture is on its way (a loader by the people in the scene).
+      expect((await state()).location!.imagePending).toBe(false);
+      let release!: () => void;
+      const gate = new Promise<void>((r) => (release = r));
+      const edit = images.edit.bind(images);
+      images.edit = async (picture, instruction) => {
+        await gate;
+        return edit(picture, instruction);
+      };
+      look();
+      llm.aftermathPatch = { picture: 'Snow falls harder over the fence.' };
+      await say(1, { text: 'Czekam przy płocie' });
+      expect((await state()).location!.imagePending).toBe(true);
+      release();
+      await art.idle(id);
+      images.edit = edit;
+      expect((await state()).location!.imagePending).toBe(false);
       await ds.query(`UPDATE campaigns SET scene_art = '{"base": {}, "now": null}'::jsonb WHERE id = $1`, [id]);
       llm.aftermathPatch = {};
     });
@@ -1196,6 +1718,12 @@ describe('game flow (API + Postgres, fake AI)', () => {
       const ctx = await session.context(await session.load(id));
       expect(ctx.wiki.map((w) => w.title)).toContain('Bryndale');
       expect(contextBlock(ctx)).toContain('## Wiedza o świecie');
+      // A page the last lines mean without naming it comes on top of the named ones, and the newest lines are what the voice service reads.
+      voice.meant = ['grzezawce', 'brzeziny'];
+      const meant = await session.context(await session.load(id));
+      expect(meant.wiki.map((w) => w.title)).toEqual([...ctx.wiki.map((w) => w.title), 'Grzęzawce']);
+      expect(voice.wikiAsked.at(-1)).toEqual(meant.recent.slice(-3).map((r) => r.text));
+      voice.meant = [];
     });
 
     it('lets the player spend level points on the phone, and the GM hears what the hero is good at', async () => {
@@ -1235,7 +1763,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
 
       const spell = wenda.spells.find((x) => x.id === learn.key)!;
       const strain = wenda.sheet.echoStrain;
-      llm.interpret = { kind: 'GAME_ACTION', action: 'CAST_SPELL', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: spell.id, item: null, reason: '' };
+      llm.interpret = { kind: 'GAME_ACTION', action: 'CAST_SPELL', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: spell.id, item: null };
       await say(2, { text: `Rzucam ${spell.name}` });
       expect(lastTask()).toContain(`„${spell.name}”`);
       expect(lastSystem()).toMatch(new RegExp(`Zna czary: [^.]*${spell.name}`));
@@ -1243,13 +1771,17 @@ describe('game flow (API + Postgres, fake AI)', () => {
 
       const elixir = book.elixirs.find((e) => e.id !== 'mikstura-lecznicza' && !e.heal)!;
       llm.interpret = keep;
-      llm.aftermathPatch = { elixirs: [{ seat: '2', id: elixir.id, count: 2 }, { seat: '2', id: 'nie-ma-takiego', count: 1 }] };
+      llm.narration.push('NARRATOR: Zielarz wciska ci w dłonie dwie flaszki.');
+      llm.ledger = { elixirs: [{ seat: '2', id: elixir.id, count: 2, evidence: 'Zielarz wciska ci w dłonie dwie flaszki' }, { seat: '2', id: 'nie-ma-takiego', count: 1, evidence: 'Zielarz wciska ci w dłonie dwie flaszki' }] };
       await say(2, { text: 'Biorę flaszki od zielarza' });
-      llm.aftermathPatch = {};
+      llm.ledger = {};
       expect((await state()).seats[1].hero!.items.find((i) => i.name === elixir.name)).toMatchObject({ kind: 'potion', detail: '×2', about: elixir.effect });
       expect(bus.of<{ text: string }>('private.message').map((m) => m.text)).toContainEqual(expect.stringContaining(`Do torby trafia: ${elixir.name} ×2`));
-      llm.interpret = { kind: 'GAME_ACTION', action: 'USE_ITEM', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: elixir.id, reason: '' };
+      llm.interpret = { kind: 'GAME_ACTION', action: 'USE_ITEM', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: elixir.id };
+      // The books book the drink too: the rules already took the bottle, so it goes once.
+      llm.ledger = { elixirs: [{ seat: '2', id: elixir.id, count: -1, evidence: `Wypijam ${elixir.name}`, consent: `Wypijam ${elixir.name}` }] };
       await say(2, { text: `Wypijam ${elixir.name}` });
+      llm.ledger = {};
       expect(lastTask()).toContain(`wypija eliksir „${elixir.name}” (zostało 1)`);
       expect((await state()).seats[1].hero!.items.find((i) => i.name === elixir.name)!.detail).toBe('×1');
       llm.interpret = keep;
@@ -1263,7 +1795,11 @@ describe('game flow (API + Postgres, fake AI)', () => {
       await ds.query(`UPDATE characters SET sheet = jsonb_set(sheet, '{coins}', $2::jsonb) WHERE id = $1`, [wenda.id, String(elixir.price + 3)]);
       const before = (await state()).seats[1].hero!.items.find((i) => i.name === elixir.name)?.detail ?? null;
       bus.events = [];
-      llm.aftermathPatch = { elixirs: [{ seat: '2', id: elixir.id, count: 1 }], coins: [{ seat: '2', delta: -elixir.price, reason: 'zakup u zielarza' }] };
+      const buy = (said: string, line: string) => {
+        llm.narration.push(`NARRATOR: ${line}`);
+        llm.ledger = { elixirs: [{ seat: '2', id: elixir.id, count: 1, evidence: line, consent: said }], coins: [{ seat: '2', delta: -elixir.price, evidence: line, consent: said }] };
+      };
+      buy(`Kupuję ${elixir.name}`, `Zielarz bierze ${elixir.price} sk i podaje ci flaszkę.`);
       await say(2, { text: `Kupuję ${elixir.name}` });
       let hero = (await state()).seats[1].hero!;
       expect(hero.sheet.coins).toBe(3);
@@ -1272,8 +1808,9 @@ describe('game flow (API + Postgres, fake AI)', () => {
       // Too poor now: nothing is paid and no bottle appears.
       const count = hero.items.find((i) => i.name === elixir.name)!.detail;
       bus.events = [];
+      buy(`Kupuję jeszcze jeden ${elixir.name}`, `Zielarz liczy, że za drugą flaszkę chce ${elixir.price} sk.`);
       await say(2, { text: `Kupuję jeszcze jeden ${elixir.name}` });
-      llm.aftermathPatch = {};
+      llm.ledger = {};
       // The GM knew what the purse held when the hero asked.
       expect(lastSystem()).toContain('Sakiewka: 3 srebrnych koron.');
       hero = (await state()).seats[1].hero!;
@@ -1346,7 +1883,12 @@ describe('game flow (API + Postgres, fake AI)', () => {
       // A heading, not knowledge: the GM and the scribe never see it among the clues.
       expect((await session.context(await session.load(id))).journal).not.toContain('II. Zgaszone okna');
       expect(s.seats[0].hero!.sheet.xp).toBe(xp + 2);
-      expect(bus.of('chapter.started')).toEqual([{ number: 2, title: 'II. Zgaszone okna', goal: expect.any(String) }]);
+      // The card shows the chapter's goal as the players see it, never the GM's notes with the secrets.
+      expect(bus.of('chapter.started')).toEqual([{ number: 2, title: 'II. Zgaszone okna', objective: 'Ustal, co łączy zgaszone światła i zniknięcia ludzi' }]);
+      // The new chapter's goal leads on the screens; the one just reached stays below, struck out.
+      expect(s.goals[0]).toEqual({ id: 0, kind: 'main', text: 'Ustal, co łączy zgaszone światła i zniknięcia ludzi', done: false, doneAt: null });
+      expect(s.goals.find((g) => g.text.startsWith('Poznaj mieszkańców Bryndale'))).toMatchObject({ kind: 'main', done: true });
+      expect((await session.context(await session.load(id))).goals.filter((g) => g.kind === 'main').map((g) => g.text)).toEqual(['Ustal, co łączy zgaszone światła i zniknięcia ludzi']);
       expect(voice.spoken.at(-1)!.text).toBe('Tu kończy się rozdział pierwszy. Rozdział drugi: Zgaszone okna.');
     });
 
@@ -1368,7 +1910,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
       expect((await state()).chapter?.id).toBe('sciezka');
       const check = llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith('Sprawdzasz przebieg')).at(-1)!.messages[1].content;
       expect(check).toContain('Cel do sprawdzenia: ');
-      await ds.query(`UPDATE campaigns SET chapter_id = 'zgaszone-okna' WHERE id = $1`, [id]);
+      await ds.query(`UPDATE campaigns SET chapter_id = 'zgaszone-okna', goals = (SELECT coalesce(jsonb_agg(g), '[]'::jsonb) FROM jsonb_array_elements(goals) g WHERE NOT (g->>'done' = 'true' AND g->>'text' = 'Ustal, co łączy zgaszone światła i zniknięcia ludzi')) WHERE id = $1`, [id]);
       await actions(10);
       llm.chapterCheck = { reached: true, evidence: 'Bohaterowie wypowiedzieli imiona zapomnianych na placu.' };
       xp = (await state()).seats[0].hero!.sheet.xp;
@@ -1381,7 +1923,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
       expect(s.lastChapter).toBe(true);
       // Three chapters closed (II, III and IV): the shortcut pays like the long road.
       expect(s.seats[0].hero!.sheet.xp).toBe(xp + 3 * 2);
-      expect(bus.of('chapter.started')).toEqual([{ number: 5, title: expect.stringMatching(/Ostatnie Światło/), goal: expect.any(String) }]);
+      expect(bus.of('chapter.started')).toEqual([{ number: 5, title: expect.stringMatching(/Ostatnie Światło/), objective: expect.stringMatching(/Serca Splotu/) }]);
       expect(voice.spoken.at(-1)!.text).toMatch(/^Tu kończy się rozdział drugi\. Rozdział piąty: /);
       const [ev] = await ds.query(`SELECT payload FROM game_events WHERE campaign_id = $1 AND type = 'chapter' ORDER BY id DESC LIMIT 1`, [id]);
       expect(ev.payload).toEqual({ done: 'ludzie-ktorzy-pamietaja', next: 'ostatnie-swiatlo', closed: ['zgaszone-okna', 'sciezka', 'ludzie-ktorzy-pamietaja'] });
@@ -1399,9 +1941,9 @@ describe('game flow (API + Postgres, fake AI)', () => {
       expect((await state()).chapter?.id).toBe('ostatnie-swiatlo');
       await ds.query(`DELETE FROM game_events WHERE campaign_id = $1 AND type = 'chapter' AND payload->>'next' IS NULL`, [id]);
       await ds.query(`DELETE FROM journal_entries WHERE campaign_id = $1 AND text LIKE 'Koniec kampanii:%'`, [id]);
-      // Back where the later tests expect the story to be.
+      // Back where the later tests expect the story to be (by hand, never in play: the chapter's goal struck out when it closed is open again).
       llm.aftermathPatch = {};
-      await ds.query(`UPDATE campaigns SET chapter_id = 'zgaszone-okna' WHERE id = $1`, [id]);
+      await ds.query(`UPDATE campaigns SET chapter_id = 'zgaszone-okna', goals = (SELECT coalesce(jsonb_agg(g), '[]'::jsonb) FROM jsonb_array_elements(goals) g WHERE NOT (g->>'done' = 'true' AND g->>'text' = 'Ustal, co łączy zgaszone światła i zniknięcia ludzi')) WHERE id = $1`, [id]);
     });
 
     it('a chapter that runs long tells the GM to steer towards its goal, and a chapter jumped into needs less play', async () => {
@@ -1422,7 +1964,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
       // Two heroes here; a hero alone is never given a companion the table does not have.
       expect(gm()).not.toContain('Gra jest solo');
       const ctx = await session.context(await session.load(id));
-      expect(contextBlock({ ...ctx, heroes: ctx.heroes.slice(0, 1) })).toContain('nie ma towarzysza');
+      expect(contextBlock({ ...ctx, heroes: ctx.heroes.slice(0, 1) })).toContain('nie ma drugiego bohatera gracza');
       expect(scribe()).toContain('Rozdział trwa już długo');
       // ...and the first chip for each hero becomes a deed or a road out, not one more question in the same room.
       expect(llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith('Jesteś skrybą')).at(-1)!.messages[0].content).toContain('Rozdział się dłuży: pierwsza propozycja ma być teraz czynem');
@@ -1441,51 +1983,190 @@ describe('game flow (API + Postgres, fake AI)', () => {
       await say(1, { text: 'Rozglądam się po raz ostatni' });
       expect(scribe()).toContain('To ostatni rozdział');
       expect(scribe()).not.toContain('Rozdział trwa już długo');
-      await ds.query(`UPDATE campaigns SET chapter_id = 'zgaszone-okna' WHERE id = $1`, [id]);
+      await ds.query(`UPDATE campaigns SET chapter_id = 'zgaszone-okna', goals = (SELECT coalesce(jsonb_agg(g), '[]'::jsonb) FROM jsonb_array_elements(goals) g WHERE NOT (g->>'done' = 'true' AND g->>'text' = 'Ustal, co łączy zgaszone światła i zniknięcia ludzi')) WHERE id = $1`, [id]);
       await ds.query(`INSERT INTO game_events (campaign_id, type, payload) VALUES ($1, 'chapter', '{}')`, [id]);
     });
 
     it('puts what a hero was given into their pack and takes out what they handed over, and the GM knows what they carry', async () => {
       const gear = async () => (await state()).seats[0].hero!.items.map((i) => i.name);
+      const books = () => llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith('Jesteś księgowym')).at(-1)!.messages;
       look();
-      llm.aftermathPatch = { items: [{ seat: '1', name: 'List od Vorna z pieczęcią twierdzy Kar Durn.', gone: false }] };
+      llm.narration.push('NARRATOR: Strażnik podaje ci list od Vorna.');
+      llm.ledger = { items: [{ seat: '1', name: 'List od Vorna z pieczęcią twierdzy Kar Durn.', gone: false, evidence: 'Strażnik podaje ci list od Vorna' }] };
       await say(1, { text: 'Biorę list od Vorna' });
       expect(await gear()).toContain('List od Vorna z pieczęcią twierdzy Kar Durn');
-      // The scribe sees what the hero already carries, so a second note is told apart from the first.
-      expect(llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith('Jesteś skrybą')).at(-1)!.messages[1].content).toMatch(/Ekwipunek: [^\n]*:/);
       look();
-      llm.aftermathPatch = {};
+      llm.ledger = {};
       await say(1, { text: 'Rozglądam się' });
+      // The books see what the hero already carries, so a second note is told apart from the first, and the scribe still sees it for the suggestions.
+      expect(books()[1].content).toMatch(/gracz 1: [^\n]*ekwipunek: [^\n]*List od Vorna/);
+      expect(llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith('Jesteś skrybą')).at(-1)!.messages[1].content).toMatch(/Ekwipunek: [^\n]*:/);
       expect(llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages.map((m) => m.content).join('\n')).toContain('List od Vorna z pieczęcią twierdzy Kar Durn');
       look();
-      llm.aftermathPatch = { items: [{ seat: '1', name: 'list od Vorna', gone: true }] };
+      llm.ledger = { items: [{ seat: '1', name: 'list od Vorna', gone: true, evidence: 'Oddaję list strażnikowi', consent: 'Oddaję list strażnikowi' }] };
       await say(1, { text: 'Oddaję list strażnikowi' });
       expect(await gear()).not.toContain('List od Vorna z pieczęcią twierdzy Kar Durn');
-      // A thing taken from the other hero leaves the other's pack, though the scribe wrote down only the new owner; gear a hero started with is never taken that way.
+      // A thing found in the story has one owner, and it changes hands only on the yes of the player whose hero holds it. Grabbed without it, it stays where it is and the grabber hears whose it is, even when the story shows the grab; gear a hero started with is never taken that way.
       const gear2 = async () => (await state()).seats[1].hero!.items.map((i) => i.name);
       const start2 = (await gear2())[0];
+      const second = (await state()).seats[1].hero!;
       look();
-      llm.aftermathPatch = { items: [{ seat: '2', name: 'Błękitny kryształ głosów', gone: false }] };
-      await say(2, { text: 'Biorę kryształ' });
+      llm.narration.push('NARRATOR: Zdejmujesz z półki błękitny kryształ.');
+      llm.ledger = { items: [{ seat: '2', name: 'Błękitny kryształ głosów', gone: false, evidence: 'Zdejmujesz z półki błękitny kryształ' }] };
+      await say(2, { text: 'Biorę kryształ z półki' });
+      expect(await gear2()).toContain('Błękitny kryształ głosów');
       look();
-      llm.aftermathPatch = { items: [{ seat: '1', name: 'Błękitny kryształ głosów', gone: false }, { seat: '1', name: start2, gone: false }] };
-      await say(1, { text: 'Wyrywam mu kryształ z ręki' });
+      bus.events = [];
+      llm.narration.push('NARRATOR: Wyrywasz jej kryształ z ręki.');
+      llm.ledger = { items: [{ seat: '1', name: 'Błękitny kryształ głosów', gone: false, evidence: 'Wyrywasz jej kryształ z ręki' }, { seat: '2', name: 'Błękitny kryształ głosów', gone: true, evidence: 'Wyrywasz jej kryształ z ręki' }, { seat: '1', name: start2, gone: false, evidence: 'Wyrywasz jej kryształ z ręki' }] };
+      await say(1, { text: 'Wyrywam jej kryształ z ręki' });
+      expect(await gear()).not.toContain('Błękitny kryształ głosów');
+      expect(await gear2()).toContain('Błękitny kryształ głosów');
+      expect(await gear2()).toContain(start2);
+      expect(bus.of<{ seatNo: number; text: string }>('private.message').filter((m) => m.seatNo === 1).map((m) => m.text)).toContainEqual(expect.stringContaining(`„Błękitny kryształ głosów” ma ${second.name}`));
+      // Handed over by her own player, it leaves her pack, though the books wrote down only the new owner.
+      look();
+      llm.narration.push('NARRATOR: Podajesz mu błękitny kryształ.');
+      llm.ledger = { items: [{ seat: '1', name: 'Błękitny kryształ głosów', gone: false, evidence: 'Podajesz mu błękitny kryształ' }] };
+      await say(2, { text: 'Dobra, oddaję mu kryształ.' });
       expect(await gear()).toContain('Błękitny kryształ głosów');
       expect(await gear2()).not.toContain('Błękitny kryształ głosów');
-      expect(await gear2()).toContain(start2);
-      llm.aftermathPatch = {};
+      // Bought this turn, a second one comes from the seller: both heroes keep theirs.
+      await app.get(DataSource).query(`UPDATE characters SET sheet = jsonb_set(sheet, '{coins}', '10'::jsonb) WHERE id = $1`, [second.id]);
+      look();
+      llm.narration.push('NARRATOR: Kupiec bierze pięć koron i podaje ci drugi błękitny kryształ.');
+      llm.ledger = { coins: [{ seat: '2', delta: -5, evidence: 'Kupiec bierze pięć koron', consent: 'Kupuję drugi kryształ' }], items: [{ seat: '2', name: 'Błękitny kryształ głosów', gone: false, evidence: 'podaje ci drugi błękitny kryształ', consent: 'Kupuję drugi kryształ' }] };
+      await say(2, { text: 'Kupuję drugi kryształ.' });
+      expect(await gear()).toContain('Błękitny kryształ głosów');
+      expect(await gear2()).toContain('Błękitny kryształ głosów');
+      // Paid with a pouch of coins and a root: the coins go to the purse, the root to the pack, the pouch nowhere. The books hear that an offer on the table is not yet paid.
+      look();
+      llm.narration.push('NARRATOR: Kupiec wysypuje ci na dłoń osiem koron z woreczka i dorzuca czarny korzeń.');
+      llm.ledger = { coins: [{ seat: '1', delta: 8, evidence: 'wysypuje ci na dłoń osiem koron' }], items: [{ seat: '1', name: 'Woreczek z monetami i korzeniami', gone: false, evidence: 'osiem koron z woreczka' }, { seat: '1', name: 'Czarny jemioł z doliny cieni', gone: false, evidence: 'dorzuca czarny korzeń' }] };
+      await say(1, { text: 'Biorę zapłatę' });
+      expect(await gear()).toContain('Czarny jemioł z doliny cieni');
+      expect(await gear()).not.toContain('Woreczek z monetami i korzeniami');
+      expect(books()[0].content).toContain('sakiewka położona na stole');
+      // Only the price asked: the books would charge the purse and swap the things, but the player never agreed. Nothing moves, not even the root the story never showed going.
+      const purse = async () => (await state()).seats[0].hero!.sheet.coins;
+      const coinsBefore = await purse();
+      look();
+      llm.narration.push('NARRATOR: Kupcy chcą piętnaście koron za miód.');
+      llm.ledger = { coins: [{ seat: '1', delta: -15, evidence: 'Kupcy chcą piętnaście koron' }], items: [{ seat: '1', name: 'Naczynia z miodem', gone: false, evidence: 'piętnaście koron za miód' }, { seat: '1', name: 'Czarny jemioł z doliny cieni', gone: true, evidence: 'Kupcy chcą piętnaście koron' }] };
+      await say(1, { text: 'No dobra, ile by to wszystko kosztowało?' });
+      expect(await purse()).toBe(coinsBefore);
+      expect(await gear()).toContain('Czarny jemioł z doliny cieni');
+      expect(await gear()).not.toContain('Naczynia z miodem');
+      // The player's own offer of a swap, taken by the traders: the deal is closed, each thing its own entry.
+      look();
+      llm.narration.push('NARRATOR: Kupcy przystają na wymianę i podają ci gliniane naczynie z miodem oraz wędzoniznę.');
+      llm.ledger = { items: [{ seat: '1', name: 'Gliniane naczynie z miodem', gone: false, evidence: 'podają ci gliniane naczynie z miodem' }, { seat: '1', name: 'Wędzonizna', gone: false, evidence: 'gliniane naczynie z miodem oraz wędzoniznę' }] };
+      await say(1, { text: 'Co powiecie na wymianę za ten miód?' });
+      expect(await gear()).toEqual(expect.arrayContaining(['Gliniane naczynie z miodem', 'Wędzonizna']));
+      expect(books()[0].content).toContain('Każda rzecz to osobny wpis');
+      // Bought, but the purse cannot cover it: nothing is paid and nothing comes home. The books hear that "złoto" is the game's crowns, one to one.
+      look();
+      llm.narration.push('NARRATOR: Handlarz żąda tysiąca koron za konia i podaje ci uzdę.');
+      llm.ledger = { coins: [{ seat: '1', delta: -1000, evidence: 'Handlarz żąda tysiąca koron', consent: 'Kupuję tego konia' }], items: [{ seat: '1', name: 'Koń pociągowy', gone: false, evidence: 'podaje ci uzdę', consent: 'Kupuję tego konia' }] };
+      bus.events = [];
+      await say(1, { text: 'Kupuję tego konia.' });
+      expect(await purse()).toBe(coinsBefore);
+      expect(bus.of<{ text: string }>('private.message').map((m) => m.text)).toContainEqual(expect.stringContaining('nie wystarcza'));
+      expect(await gear()).not.toContain('Koń pociągowy');
+      expect(books()[0].content).toContain('jeden do jednego, bez przeliczania');
+      // Eaten on the road: gone on the player's own word.
+      look();
+      llm.ledger = { items: [{ seat: '1', name: 'Czarny jemioł z doliny cieni', gone: true, evidence: 'Żuję korzeń, żeby nie zasnąć', consent: 'Żuję korzeń, żeby nie zasnąć' }] };
+      await say(1, { text: 'Żuję korzeń, żeby nie zasnąć' });
+      expect(await gear()).not.toContain('Czarny jemioł z doliny cieni');
+      // Three waterskins are one row with a count, a fourth adds to it, and one drunk dry takes one off the stack, not the whole stack. The GM sees how many there are.
+      const row = async (name: string) => (await state()).seats[0].hero!.items.find((i) => i.name === name);
+      look();
+      llm.narration.push('NARRATOR: Gospodyni stawia przed tobą trzy bukłaki.');
+      llm.ledger = { items: [{ seat: '1', name: 'Bukłak z wodą', count: 3, gone: false, evidence: 'Gospodyni stawia przed tobą trzy bukłaki' }] };
+      await say(1, { text: 'Biorę trzy bukłaki' });
+      expect(await row('Bukłak z wodą')).toMatchObject({ detail: '×3' });
+      look();
+      llm.narration.push('NARRATOR: Gospodyni dokłada jeszcze jeden bukłak.');
+      llm.ledger = { items: [{ seat: '1', name: 'Bukłak z wodą', gone: false, evidence: 'Gospodyni dokłada jeszcze jeden bukłak' }] };
+      await say(1, { text: 'Biorę jeszcze jeden bukłak' });
+      expect(await row('Bukłak z wodą')).toMatchObject({ detail: '×4' });
+      look();
+      llm.ledger = { items: [{ seat: '1', name: 'Bukłak z wodą', count: 1, gone: true, evidence: 'Wypijam cały bukłak', consent: 'Wypijam cały bukłak' }] };
+      await say(1, { text: 'Wypijam cały bukłak' });
+      expect(await row('Bukłak z wodą')).toMatchObject({ detail: '×3' });
+      expect((await gear()).filter((n) => /bukłak/i.test(n))).toEqual(['Bukłak z wodą']);
+      look();
+      llm.ledger = {};
+      await say(1, { text: 'Rozglądam się' });
+      expect(llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages.map((m) => m.content).join('\n')).toContain('Bukłak z wodą ×3');
+      expect(books()[0].content).toContain('w liczbie pojedynczej i bez liczebnika');
+    });
+
+    it('settles money only on the story\'s word: pay shown is paid without asking, a spend needs the player\'s own yes, and a quote the turn does not hold moves nothing', async () => {
+      const purse = async () => (await state()).seats[0].hero!.sheet.coins ?? 0;
+      const books = () => llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith('Jesteś księgowym')).at(-1)!.messages;
+      let before = await purse();
+      // An advance handed over for a job taken: no "biorę" needed, nothing goes the other way.
+      look();
+      llm.narration.push('NARRATOR: Mira wciska ci w dłoń dziesięć koron zaliczki.');
+      llm.ledger = { coins: [{ seat: '1', delta: 10, evidence: 'Mira wciska ci w dłoń dziesięć koron zaliczki' }] };
+      await say(1, { text: 'Przyjmuję zlecenie' });
+      expect(await purse()).toBe(before + 10);
+      // The books are told the player's words apart from the story, and what the purse holds.
+      expect(books()[1].content).toContain('„Przyjmuję zlecenie”');
+      expect(books()[1].content).toContain('Mira wciska ci w dłoń dziesięć koron zaliczki');
+      expect(books()[1].content).toMatch(new RegExp(`gracz 1: [^\\n]*${before} `));
+      before = await purse();
+      // Charged without a word of the player's: the purse stays shut.
+      look();
+      llm.narration.push('NARRATOR: Mira bierze pięć koron za nocleg.');
+      llm.ledger = { coins: [{ seat: '1', delta: -5, evidence: 'Mira bierze pięć koron za nocleg' }] };
+      await say(1, { text: 'Rozglądam się po izbie' });
+      expect(await purse()).toBe(before);
+      // A quote the turn does not hold proves nothing.
+      look();
+      llm.ledger = { coins: [{ seat: '1', delta: 20, evidence: 'Mira daje ci dwadzieścia koron' }] };
+      await say(1, { text: 'Pytam o drogę' });
+      expect(await purse()).toBe(before);
+      // The books fail: nothing changes hands, and the turn ends as always, with the scribe's chips.
+      look();
+      llm.ledgerFails = true;
+      bus.events = [];
+      llm.narration.push('NARRATOR: Mira wciska ci w dłoń dziesięć koron.');
+      llm.ledger = { coins: [{ seat: '1', delta: 10, evidence: 'Mira wciska ci w dłoń dziesięć koron' }] };
+      await say(1, { text: 'Biorę pieniądze' });
+      llm.ledgerFails = false;
+      llm.ledger = {};
+      expect(await purse()).toBe(before);
+      expect(bus.of('narration.done')).toHaveLength(1);
+      expect(bus.of<{ items: string[] }>('suggestions').some((e) => e.items.length > 0)).toBe(true);
+      // Saving the books fails (the database drops the connection): the scribe still does its part of the turn.
+      look();
+      bus.events = [];
+      const broken = jest.spyOn(app.get(MechanicsService), 'settleTrades').mockRejectedValueOnce(new Error('connection terminated'));
+      llm.narration.push('NARRATOR: Mira wciska ci w dłoń dziesięć koron.');
+      llm.ledger = { coins: [{ seat: '1', delta: 10, evidence: 'Mira wciska ci w dłoń dziesięć koron' }] };
+      await say(1, { text: 'Biorę pieniądze' });
+      llm.ledger = {};
+      broken.mockRestore();
+      expect(bus.of<{ items: string[] }>('suggestions').some((e) => e.items.length > 0)).toBe(true);
     });
 
     it('keeps the heroes\' goals: new ones appear as the story reveals them, reached ones are struck out, the GM steers by the open ones', async () => {
       const gm = () => llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages.map((m) => m.content).join('\n');
       const scribe = () => llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith('Jesteś skrybą')).at(-1)!.messages[1].content;
-      const before = (await state()).goals.length;
+      const seen = new Set((await state()).goals.map((g) => g.id));
+      const fresh = async () => (await state()).goals.filter((g) => !seen.has(g.id));
+      // The chapter's own goal leads: what the scribe calls a main goal is a side one under it.
+      const lead = (await state()).goals[0]!;
+      expect(lead).toMatchObject({ id: 0, kind: 'main', done: false });
       look();
       llm.aftermathPatch = { goals: [{ kind: 'main', text: 'Dowiedzieć się, kto gasi okna we wsi.' }], journal: [{ seat: 'all', kind: 'quest', text: 'Odnieść Mirze zgubiony kubek' }] };
       await say(1, { text: 'Pytam, co się dzieje we wsi' });
-      let goals = (await state()).goals.slice(before);
+      let goals = await fresh();
       expect(goals).toEqual([
-        expect.objectContaining({ kind: 'main', text: 'Dowiedzieć się, kto gasi okna we wsi', done: false, doneAt: null }),
+        expect.objectContaining({ kind: 'side', text: 'Dowiedzieć się, kto gasi okna we wsi', done: false, doneAt: null }),
         expect.objectContaining({ kind: 'side', text: 'Odnieść Mirze zgubiony kubek', done: false }),
       ]);
       const main = goals[0]!;
@@ -1493,21 +2174,87 @@ describe('game flow (API + Postgres, fake AI)', () => {
       look();
       llm.aftermathPatch = { goals: [{ kind: 'main', text: 'Dowiedzieć się, kto gasi okna we wsi' }] };
       await say(1, { text: 'Rozglądam się' });
-      expect((await state()).goals.length).toBe(before + 2);
-      expect(gm()).toContain('- Główny: Dowiedzieć się, kto gasi okna we wsi');
+      expect(await fresh()).toHaveLength(2);
+      // A chapter's goal copied from the GM's notes is no goal of the heroes (after the end it would hang open for good).
       look();
-      llm.aftermathPatch = { goalsDone: [main.id] };
-      await say(1, { text: 'Już wiem, kto gasi okna' });
-      expect(scribe()).toContain(`${main.id}. [główny] Dowiedzieć się, kto gasi okna we wsi`);
+      llm.aftermathPatch = { goals: [{ kind: 'main', text: 'Bohaterowie ustalają, co łączy zniknięcia' }] };
+      await say(1, { text: 'Myślę, co łączy zniknięcia' });
+      expect(await fresh()).toHaveLength(2);
+      expect(gm()).toContain(`- Główny: ${lead.text}`);
+      expect(gm()).toContain('- Poboczny: Dowiedzieć się, kto gasi okna we wsi');
+      // The books strike the errand out the moment it is promised, quoting the player: a promise is no proof, the story has to show it done.
+      const cup = goals[1]!;
+      const books = () => llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith('Jesteś księgowym')).at(-1)!.messages[1].content;
+      look();
+      llm.ledger = { goalsDone: [{ id: cup.id, evidence: 'Obiecuję odnieść kubek' }] };
+      await say(1, { text: 'Obiecuję odnieść kubek' });
+      expect((await state()).goals.find((g) => g.id === cup.id)).toMatchObject({ done: false });
+      // Shown in the story, but the second look finds it not done yet: it stays open.
+      llm.chapterCheck = { reached: false, evidence: '' };
+      look();
+      llm.narration.push('NARRATOR: Mira zerka na kubek w twojej dłoni.');
+      llm.ledger = { goalsDone: [{ id: cup.id, evidence: 'Mira zerka na kubek w twojej dłoni' }] };
+      await say(1, { text: 'Pokazuję Mirze kubek' });
+      expect((await state()).goals.find((g) => g.id === cup.id)).toMatchObject({ done: false });
+      // The story shows it done and the second look agrees.
+      llm.chapterCheck = { reached: true, evidence: 'Bohater oddał Mirze kubek do ręki.' };
+      look();
+      llm.narration.push('NARRATOR: Mira bierze kubek i kiwa głową.');
+      llm.ledger = { goalsDone: [{ id: cup.id, evidence: 'Mira bierze kubek i kiwa głową' }] };
+      await say(1, { text: 'Oddaję Mirze kubek' });
+      expect((await state()).goals.find((g) => g.id === cup.id)).toMatchObject({ done: true });
+      // A goal the story made impossible is struck out as lost after its own second look, not ticked and not left hanging.
+      const [{ goals: withWell }] = await app.get(DataSource).query(`SELECT goals FROM campaigns WHERE id = $1`, [id]);
+      const well = { id: Math.max(...withWell.map((g: { id: number }) => g.id)) + 1, kind: 'side', text: 'Wyciągnąć wiadro ze studni', done: false, doneAt: null };
+      await app.get(DataSource).query(`UPDATE campaigns SET goals = $2::jsonb WHERE id = $1`, [id, JSON.stringify([...withWell, well])]);
+      llm.chapterCheck = { reached: true, evidence: 'Wiadro spadło na dno studni i przepadło.' };
+      look();
+      llm.narration.push('NARRATOR: Lina pęka i wiadro przepada w czarnej wodzie na dobre.');
+      llm.ledger = { goalsLost: [{ id: well.id, evidence: 'wiadro przepada w czarnej wodzie na dobre' }] };
+      await say(1, { text: 'Ciągnę linę' });
+      expect((await state()).goals.find((g) => g.id === well.id)).toMatchObject({ done: true, lost: true });
+      expect(llm.calls.some((c) => c.kind === 'json' && c.messages[1]?.content.startsWith('Cel do sprawdzenia: Wyciągnąć wiadro') && c.messages[0].content.includes('nie da się już osiągnąć'))).toBe(true);
+      // Asked of the GM, the answer can close a goal too: the books read it like any other turn.
+      llm.interpret = { kind: 'GM_QUESTION', action: 'NONE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
+      llm.narration.push('NARRATOR: Wit przyznaje, że to on gasi okna we wsi.');
+      llm.ledger = { goalsDone: [{ id: main.id, evidence: 'Wit przyznaje, że to on gasi okna we wsi' }] };
+      await say(1, { text: 'Kto gasi okna we wsi?' });
+      llm.ledger = {};
+      expect(scribe()).toContain(`${main.id}. [poboczny] Dowiedzieć się, kto gasi okna we wsi`);
+      // The books see the heroes' open goals by number, the chapter's goal on the screens as 0.
+      expect(books()).toContain(`${main.id}. Dowiedzieć się, kto gasi okna we wsi`);
+      expect(books()).toContain(`0. ${lead.text}`);
+      expect((await state()).goals.find((g) => g.id === 0)).toMatchObject({ done: false });
       goals = (await state()).goals;
       // Open ones first, the reached one after them, with the time it was reached.
-      expect(goals.at(-1)).toMatchObject({ id: main.id, done: true });
-      expect(goals.at(-1)!.doneAt).not.toBeNull();
+      expect(goals.find((g) => g.id === main.id)).toMatchObject({ done: true });
+      expect(goals.find((g) => g.id === main.id)!.doneAt).not.toBeNull();
       expect(goals.findIndex((g) => g.done)).toBeGreaterThan(goals.findIndex((g) => !g.done));
       look();
       await say(1, { text: 'Rozglądam się znowu' });
       expect(gm()).not.toContain('Dowiedzieć się, kto gasi okna we wsi');
+      // The heroes reach what the chapter's goal on the screens names, though the chapter goes on: the books strike it out after the second look, and the goals the story added lead again as main ones.
+      const ds = app.get(DataSource);
+      const [{ goals: kept }] = await ds.query(`SELECT goals FROM campaigns WHERE id = $1`, [id]);
+      look();
+      llm.aftermathPatch = { goals: [{ kind: 'main', text: 'Porozmawiać z głosem spod studni' }] };
+      await say(1, { text: 'Myślę, co dalej' });
       llm.aftermathPatch = {};
+      expect((await state()).goals.find((g) => g.text === 'Porozmawiać z głosem spod studni')).toMatchObject({ kind: 'side', done: false });
+      look();
+      llm.narration.push('NARRATOR: Stajecie wreszcie tam, dokąd prowadził was cel rozdziału.');
+      llm.ledger = { goalsDone: [{ id: 0, evidence: 'Stajecie wreszcie tam, dokąd prowadził was cel rozdziału' }] };
+      await say(1, { text: 'Idę dalej' });
+      llm.ledger = {};
+      const reached = (await state()).goals;
+      expect(reached.find((g) => g.id === 0)).toBeUndefined();
+      expect(reached.find((g) => g.text === lead.text)).toMatchObject({ kind: 'main', done: true });
+      expect(reached.find((g) => g.text === 'Porozmawiać z głosem spod studni')).toMatchObject({ kind: 'main', done: false });
+      // Reached once, it is not offered to the books again.
+      look();
+      await say(1, { text: 'Rozglądam się' });
+      expect(books()).not.toContain(`0. ${lead.text}`);
+      await ds.query(`UPDATE campaigns SET goals = $2::jsonb WHERE id = $1`, [id, JSON.stringify(kept)]);
     });
 
     it('skips a journal note that only rephrases one already there', async () => {
@@ -1580,6 +2327,27 @@ describe('game flow (API + Postgres, fake AI)', () => {
     expect(res.body[0]).toMatchObject({ id, phase: 'playing', heroes: [{ name: expect.any(String) }, { name: 'Wenda' }] });
   });
 
+  it('lets a hero step out of the story and come back', async () => {
+    const away = (seat: number, value: boolean) => http().put(`/api/campaigns/${id}/seats/${seat}/away`).send({ away: value });
+    await away(2, true).expect(204);
+    await idle();
+    let s = await state();
+    expect(s.seats.find((x) => x.seatNo === 2)!.away).toBe(true);
+    // The GM no longer tells of her, and the story notes where she went.
+    const ctx = await session.context(await session.load(id));
+    expect(ctx.heroes.map((h) => h.seatNo)).toEqual([1]);
+    expect(s.journal.map((j) => j.text)).toContain('Wenda odłącza się od drużyny.');
+    // Her phone rests; her words make no turn.
+    await http().post(`/api/campaigns/${id}/seats/2/say`).send({ text: 'Idę z wami.' }).expect(409);
+    // Someone has to stay in the story.
+    await away(1, true).expect(409);
+    await away(2, false).expect(204);
+    await idle();
+    s = await state();
+    expect(s.seats.find((x) => x.seatNo === 2)!.away).toBe(false);
+    expect(s.journal.map((j) => j.text)).toContain('Wenda wraca do drużyny.');
+  });
+
   describe('the end of the story and what comes after', () => {
     const lastSystem = () => llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages[0].content;
     const lastTask = () => llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages[1].content;
@@ -1625,7 +2393,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
     it('a finished story stays finished: the model closing the chapter again changes nothing', async () => {
       const ds = app.get(DataSource);
       const before = await state();
-      llm.interpret = { kind: 'GAME_ACTION', action: 'EXAMINE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, reason: '' };
+      llm.interpret = { kind: 'GAME_ACTION', action: 'EXAMINE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
       llm.aftermathPatch = { chapterDone: true, journal: [] };
       for (let i = 0; i < 12; i++) await ds.query(`INSERT INTO game_events (campaign_id, type, payload) VALUES ($1, 'interpret', '{"kind":"GAME_ACTION"}')`, [id]);
       bus.events = [];
@@ -1646,14 +2414,14 @@ describe('game flow (API + Postgres, fake AI)', () => {
         for (let i = 0; i < n; i++) await ds.query(`INSERT INTO game_events (campaign_id, type, payload) VALUES ($1, 'interpret', '{"kind":"GAME_ACTION"}')`, [id]);
       };
       await act(2);
-      llm.interpret = { kind: 'GAME_ACTION', action: 'EXAMINE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, reason: '' };
+      llm.interpret = { kind: 'GAME_ACTION', action: 'EXAMINE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
       // The heroes are already under the well, the scribe names the last chapter, but the current one has barely begun: nothing moves on a guess.
       llm.aftermathPatch = { chapterDone: false, chapterAhead: 'ostatnie-swiatlo' };
       await say(1, { text: 'Schodzę po linie do studni' });
       expect((await state()).chapter?.id).toBe('ludzie-ktorzy-pamietaja');
       // Fourteen actions later the chapter has clearly been left behind: one step on, to the last chapter, and not a word of an ending.
       await act(12);
-      llm.interpret = { kind: 'GAME_ACTION', action: 'EXAMINE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, reason: '' };
+      llm.interpret = { kind: 'GAME_ACTION', action: 'EXAMINE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
       await say(1, { text: 'Idę korytarzem w stronę pomruku' });
       llm.aftermathPatch = {};
       const s = await state();

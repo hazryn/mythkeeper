@@ -8,12 +8,16 @@ import {
   creatorFinalSchema,
   creatorRefineSchema,
   interpretSchema,
+  ledgerSchema,
+  nameFormsSchema,
+  newPlaceSchema,
   type CreatorDraftView,
   type ServerEvents,
   type VoiceSetting,
 } from '@mythkeeper/engine';
 import type { z } from 'zod';
 import type { ChatMessage, ChatOptions } from '../src/llm/ollama.service';
+import { WHERE_MARKER } from '../src/llm/prompts';
 import { Broadcaster } from '../src/game/broadcaster.service';
 
 const emptyDraft: CreatorDraftView = { name: null, archetype: null, ancestry: null, strength: null, concept: null, appearance: null, fear: null, pronouns: null };
@@ -25,11 +29,19 @@ export class FakeLlm {
   extract: Partial<CreatorDraftView>[] = [];
   /** What the model changes when a player polishes a finished hero by voice. */
   refine: Record<string, unknown>[] = [];
-  interpret: Record<string, unknown> = { kind: 'GAME_ACTION', action: 'NPC_INTERACTION', target: 'mira', skill: 'persuasion', difficulty: 10, helped: false, reason: 'Przekonuje Mirę' };
+  interpret: Record<string, unknown> = { kind: 'GAME_ACTION', action: 'NPC_INTERACTION', target: 'mira', skill: 'persuasion', difficulty: 10, helped: false };
   /** The answer to the second look before running ahead. */
   chapterCheck: { reached: boolean; evidence: string } = { reached: true, evidence: 'Bohaterowie wypowiedzieli imiona zapomnianych na placu.' };
   /** Overrides merged into the scripted aftermath (combat, moveTo, ...). */
   aftermathPatch: Record<string, unknown> = {};
+  /** The accountant's answer for the next turns: what changed hands, which goals closed, who joined, each with its quote. Empty by default. */
+  ledger: Record<string, unknown> = {};
+  /** The accountant's call fails, as a model that times out or answers nonsense. */
+  ledgerFails = false;
+  /** The answer to the question where the heroes are; null: the same move as the scripted aftermath (its moveTo and newPlace). */
+  where: { where: string; newPlace?: Record<string, unknown>[] } | null = null;
+  /** The question where the heroes are fails: the scribe's move stands. */
+  whereFails = false;
 
   async *stream(messages: ChatMessage[], _opts: ChatOptions = {}): AsyncGenerator<string> {
     this.calls.push({ kind: 'stream', messages });
@@ -46,6 +58,12 @@ export class FakeLlm {
     this.calls.push({ kind: 'json', messages });
     const s = schema as unknown;
     if (s === interpretSchema) return interpretSchema.parse(this.interpret) as T;
+    if (messages[0].content.startsWith(WHERE_MARKER)) {
+      if (this.whereFails) throw new Error('where: the model did not answer');
+      const p = this.aftermathPatch as { moveTo?: string | null; newPlace?: Record<string, unknown>[] };
+      const w = this.where ?? (p.newPlace?.length ? { where: 'new', newPlace: p.newPlace } : { where: p.moveTo ?? 'stay', newPlace: [] });
+      return { evidence: '', where: w.where, newPlace: (w.newPlace ?? []).map((x) => newPlaceSchema.parse(x)) } as T;
+    }
     if (s === creatorDraftSchema) return { ...emptyDraft, ...(this.extract.shift() ?? {}) } as T;
     if (s === creatorFinalSchema) {
       const draft = JSON.parse(messages[1].content.match(/Dane od gracza: (\{.*\})/)![1]) as CreatorDraftView;
@@ -81,6 +99,14 @@ export class FakeLlm {
     }
     if (s === bondSchema) return { bond: 'Oboje są winni Mirze pieniądze.', say: 'Długi łączą mocniej niż krew.' } as T;
     if (s === chapterCheckSchema) return chapterCheckSchema.parse(this.chapterCheck) as T;
+    if (s === nameFormsSchema) {
+      const name = messages[1].content.match(/Imię: (.*?)\. Zaimek/)![1];
+      return { gen: `${name}a`, dat: `${name}owi`, acc: `${name}a`, ins: `${name}em`, loc: `${name}ie`, voc: `${name}ie` } as T;
+    }
+    if (s === ledgerSchema) {
+      if (this.ledgerFails) throw new Error('ledger: the model did not answer');
+      return ledgerSchema.parse(this.ledger) as T;
+    }
     if (s === aftermathSchema)
       return aftermathSchema.parse({
         journal: [{ seat: 'all', kind: 'clue', text: 'Gospodyni stawia pusty kubek każdego wieczoru.' }],
@@ -108,6 +134,11 @@ export class FakeLlm {
   async warmup(): Promise<void> {
     this.warmups++;
   }
+  /** System prompts read ahead after each turn, newest last. */
+  primes: string[][] = [];
+  async prime(systems: string[]): Promise<void> {
+    this.primes.push(systems);
+  }
 }
 
 export class FakeVoice {
@@ -119,6 +150,17 @@ export class FakeVoice {
   }
   async unloadClones(): Promise<void> {
     this.unloads++;
+  }
+  /** Pages the voice service "finds by meaning" for the next lines, by page id; none unless a test sets them. */
+  meant: string[] = [];
+  wikiAsked: string[][] = [];
+  wikiPrepared = 0;
+  async wikiPrepare(): Promise<void> {
+    this.wikiPrepared++;
+  }
+  async wikiMatch(_pages: { id: string; text: string }[], lines: string[], limit: number): Promise<{ id: string; score: number }[]> {
+    this.wikiAsked.push(lines);
+    return this.meant.slice(0, limit).map((id) => ({ id, score: 1 }));
   }
   /** Clones the voice service was asked to make from players' recordings, and the ones it was asked to remove. */
   clones: { id: string; name: string }[] = [];
@@ -163,6 +205,12 @@ export class FakeImages {
   async render(prompt: string): Promise<Buffer> {
     this.rendered.push(prompt);
     return Buffer.from([0x89, 0x50, 0x4e, 0x47]);
+  }
+  portraits: { instruction: string; bytes: number }[] = [];
+  canEdit = true;
+  async editPortrait(picture: Buffer, instruction: string): Promise<Buffer> {
+    this.portraits.push({ instruction, bytes: picture.length });
+    return Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x40 + this.portraits.length]);
   }
 }
 

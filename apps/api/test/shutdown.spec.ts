@@ -1,10 +1,11 @@
 import { SessionService } from '../src/game/session.service';
+import { PortraitJobs, SceneJobs } from '../src/game/painting-jobs';
 
 /** A session service with no database: only its queues and background work are exercised here. */
 function service(): SessionService {
   const itemArt = { onReady: () => undefined };
   const none = undefined as never;
-  return new SessionService(none, none, none, none, none, none, none, none, itemArt as never);
+  return new SessionService(none, none, none, none, none, none, none, none, itemArt as never, new PortraitJobs(), new SceneJobs(), none);
 }
 
 describe('restart', () => {
