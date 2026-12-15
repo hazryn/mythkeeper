@@ -1,0 +1,12 @@
+# Gemma 4 12B without refusals (Heretic), formatted exactly like gemma4:12b in Ollama. The GGUF from Hugging Face ships its own Jinja template; RENDERER and PARSER switch it to Ollama's built-in gemma4 renderer, and the sampling parameters copy gemma4:12b.
+# DRAFT is the MTP drafter that `ollama pull gemma4:12b` downloads: take the path from `ollama show --modelfile gemma4:12b`.
+# Create: ollama pull hf.co/igorls/gemma-4-12B-it-heretic-GGUF:Q4_K_M && ollama create gemma4-heretic:12b -f scripts/models/gemma4-heretic.Modelfile
+FROM hf.co/igorls/gemma-4-12B-it-heretic-GGUF:Q4_K_M
+DRAFT /usr/share/ollama/.ollama/models/blobs/sha256-7008a656050bed18f6741406a631e83fa75ee1a02308f2e4f40d978cfbb3ce4b
+TEMPLATE {{ .Prompt }}
+RENDERER gemma4
+PARSER gemma4
+PARAMETER draft_num_predict 3
+PARAMETER temperature 1
+PARAMETER top_k 64
+PARAMETER top_p 0.95

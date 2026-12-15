@@ -11,8 +11,9 @@ prototypes/voice-lab/results/
 infrastructure/caddy-data/
 logs/
 data/
-models/
+/models/
 services/voice/chatterbox/.venv/
 services/voice/chatterbox/voices/
 # The full-size map scan; the game uses the webp renders and tiles next to it.
 content/worlds/*/assets/map/*-source.*
+.claude/worktrees/
