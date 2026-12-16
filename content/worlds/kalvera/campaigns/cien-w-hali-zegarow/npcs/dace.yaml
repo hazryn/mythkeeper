@@ -1,0 +1,29 @@
+id: dace
+name: Dace
+stranger: Wysoki mężczyzna
+given: Dace
+aliases:
+  - Lider Palców
+  - Wysoki
+role: Lider gangu Palce
+people: przebudowany
+appearance: Wysoki mężczyzna o szerokich ramionach, którego prawą połowę twarzy pokrywa matowa maska z kompozytu. Nosi ciężki, zniszczony płaszcz z napierśnikiem i trzyma w dłoni gruby, stalowy klucz transportowy.
+personality: Dąży do dostarczenia chipa Kościołowi Cichej Fali za wszelką cenę. Pod presją staje się jeszcze bardziej techniczny i chłodny, wydając krótkie komendy swoim ludziom bez cienia wahania.
+humor: Czerpie satysfakcję z logistyki i efektywności. „Czas to jedyna waluta, której nie da się dodrukować – twoja śmierć właśnie zmarnowała trzy minuty mojego harmonogramu.”
+knows:
+  - Wie, że Kwit spanikował i próbował handlować z kimś innym niż oni (widział to na nagraniach z monitoringu).
+  - Zna dokładne godziny przeładunków na Linii Wschodniej dzięki przekupieniu pracownika logistyki.
+secrets:
+  - Wie, że Matka Ondine oczekuje na chip w Mule i ma już przygotowane miejsce na 'rytuał'.
+  - Ukrywa przed swoimi ludźmi fakt, że gang Palce jest zadłużony u Vellum i ten transport to ich ostatnia szansa na uniknięcie konfiskaty sprzętu.
+attitude: -2
+voice: piper:pl_PL-darkman-medium
+voiceStyle:
+  speed: 0.95
+  pitch: -2
+  exaggeration: 0.5
+cast:
+  gender: male
+  register: low
+portrait: assets/npc-dace.png
+portraitPrompt: "A tall, imposing man in his 40s, heavy build. Half of his face is covered by a matte grey composite mask. He wears a worn, heavy tactical coat with a metal chest plate. He holds a thick steel transport key. Stern, emotionless expression. Background: blurred neon lights and industrial pipes of a transit hub."

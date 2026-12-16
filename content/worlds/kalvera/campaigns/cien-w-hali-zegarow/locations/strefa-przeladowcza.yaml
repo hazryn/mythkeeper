@@ -1,0 +1,21 @@
+id: strefa-przeladowcza
+name: Strefa Przeładunkowa
+description: Wąska klatka schodowa i system ramp prowadzący w stronę schodów do Mułu. Tutaj ruch jest głośniejszy, a pracownicy logistyczni pilnują transportu kontenerów.
+mood: Napięcie, pośpiech
+timeOfDay: Wieczór
+weather: Wilgoć w powietrzu
+image: assets/loc-strefa-przeladowcza.png
+imagePrompt: Narrow industrial loading zone with metal ramps and cargo containers, flickering yellow lights, damp concrete walls.
+ambience: stairwell
+music: dread
+exits:
+  - perony-wschodnie
+features:
+  - Wózek transportowy
+  - Skanery kodów QR
+  - Zablokowane grodzie
+  - Ślady smaru na podłodze
+threats:
+  - patrol-gardane
+safe: false
+hidden: true

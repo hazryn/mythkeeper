@@ -1,0 +1,23 @@
+id: perony-wschodnie
+name: Perony Linii Wschodniej
+description: Niższe poziomy stacji, gdzie powietrze jest cięższe i wilgotniejsze. W cieniu filarów gromadzą się ludzie w kapturach i handlarze wszczepami. Z peronów prowadzi schodowa kładka do strefy przeładunkowej.
+mood: Mroczny, szemrany
+timeOfDay: Wieczór
+weather: Wilgoć w powietrzu
+image: assets/loc-perony-wschodnie.png
+imagePrompt: Lower levels of a subway station, dim industrial lighting, shipping containers stacked on platforms, shadows and steam.
+ambience: machine-room
+music: dread
+exits:
+  - hala-stacji
+  - strefa-przeladowcza
+features:
+  - Kontenery transportowe
+  - Skrzynki z logotypem Mavik
+  - Zardzewiałe barierki
+  - Terminal logistyczny Sory
+threats:
+  - zarowka
+  - szczury-z-mulu
+safe: false
+hidden: false

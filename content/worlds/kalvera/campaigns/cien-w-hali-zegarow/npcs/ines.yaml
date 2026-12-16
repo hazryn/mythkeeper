@@ -1,0 +1,33 @@
+id: ines
+name: Ines Okafor
+stranger: Kobieta w jedwabiach
+given: Ines
+family: Okafor
+aliases:
+  - Ines
+  - Okafor
+  - Kobieta w jedwabiach
+  - dyrektorka Vellum
+role: Dyrektorka Vellum Somatics
+people: koronny
+appearance: Ma nienagannie symetryczną twarz i śnieżnobiałą skórę, która wydaje się niemal świecić w półmroku kawiarni. Nosi dopasowany garnitur z połyskującego jedwabiu, a na jej szyi lśni złoty naszyjnik z mikroprocesorem Vellum.
+personality: Dąży do absolutnej dominacji rynkowej i reaguje na zagrożenie chłodną, metodyczną kalkulacją strat. W sytuacjach kryzysowych najpierw zabezpiecza dane korporacyjne, a dopiero potem życie personelu.
+humor: Bawi się ironią wynikającą z różnic klasowych i technokratycznym dystansem. „Z całym szacunkiem, ale państwa entuzjazm jest w tej chwili mało efektywny dla naszej wspólnej strategii.”
+knows:
+  - Chip 'Empatia-X' został skradziony z jej prywatnego apartamentu w Koronie.
+  - Kwit był ostatnią osobą, która widziała transport przed jego zaginięciem.
+  - Konkurencja zaczęła pytać o postępy w badaniach nad technologią emocjonalną.
+secrets:
+  - Wiem, że strata chipu może doprowadzić do jej odsunięcia od stanowiska przez zarząd Vellum.
+  - Nie ma pojęcia, że gang Palce planuje przekazać technologię Kościołowi Cichej Fali.
+attitude: 0
+voice: piper:pl_PL-gosia-medium
+voiceStyle:
+  speed: 1
+  pitch: 0
+  exaggeration: 0.5
+cast:
+  gender: female
+  register: mid
+portrait: assets/npc-ines.png
+portraitPrompt: A sophisticated woman in her late 30s, Koronni ethnicity, flawless symmetrical face, glowing pale skin, sleek dark hair tied in a professional bun. Wearing an expensive silk suit and a gold microchip necklace. Elegant but cold expression, sitting in a neon-lit cafe. High-end corporate aesthetic.

@@ -1,0 +1,24 @@
+id: hala-stacji
+name: Hala Zegarów
+description: Ogromna przestrzeń pod szklaną kopułą, gdzie neony odbijają się od mokrej posadzki. Wszędzie słychać syki kolejek magnetycznych i głos Pani Zapowiedzi. Przez główny korytarz prowadzi do peronów Linii Wschodniej.
+mood: Przytłaczający tłum, industrialny szum
+timeOfDay: Wieczór
+weather: Deszcz uderzający o kopułę
+image: assets/loc-hala-stacji.png
+imagePrompt: Massive futuristic train station hub under a glass dome, neon lights reflecting on wet floor, high-speed trains moving, dense crowds of people.
+ambience: machine-room
+music: noir
+exits:
+  - kawiarnia
+  - perony-wschodnie
+features:
+  - Bramki Wskaźnika Gardane
+  - Tablice odlotów
+  - Budka Mavik
+  - Wykute w betonie numery peronów
+threats:
+  - pies-stroz
+  - patrol-gardane
+  - szczury-z-mulu
+safe: false
+hidden: false

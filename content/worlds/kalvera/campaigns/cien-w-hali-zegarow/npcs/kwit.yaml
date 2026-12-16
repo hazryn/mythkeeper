@@ -1,0 +1,29 @@
+id: kwit
+name: Kwit
+stranger: Chłopak w kapturze
+given: Kwit
+aliases:
+  - Chłopak w kapturze
+  - kurier
+role: Uliczny handlarz / Kurier
+people: kalveranin
+appearance: Niski mężczyzna o wiecznie zmęczonych oczach, ubrany w znoszony, szary kaptur. Ma na przedramieniu tatuaż z kodem kreskowym, który często zasłania rękawami.
+personality: Chce tylko bezpiecznie przetrwać do jutra i wyjechać z miasta. Pod presją zaczyna się jąkać i oferować jakiekolwiek informacje za obietnicę ochrony.
+humor: Cichy, nerwowy humor oparty na czarnym fatalizmie. „Przynajmniej jak mnie zabiją, nie będę musiał płacić za ten abonament od tlenu w kapsule.”
+knows:
+  - Wie, że chip 'Empatia-X' został przekazany do transportu przeznaczonego do Mule (widział listę przeładunku).
+  - Zna kolesia z Palce, który go zastraszyłł i zmusił do współpracy.
+secrets:
+  - Wiem, że Palce chce sprzedać chip Kościołowi Cichej Fali, a nie Vellum.
+  - Ukradłem kilka kredytów z konta handlarza, żeby opłacić dług u lokalnego dłużnika.
+attitude: -1
+voice: piper:pl_PL-darkman-medium
+voiceStyle:
+  speed: 0.95
+  pitch: -2
+  exaggeration: 0.5
+cast:
+  gender: male
+  register: low
+portrait: assets/npc-kwit.png
+portraitPrompt: A young Kalveranian man in his early 20s, wearing a worn-out grey hooded jacket. Tired eyes, messy dark hair peeking out from under the hood. A barcode tattoo on his forearm. Nervous expression, standing in a dimly lit, crowded subway station background with neon lights.

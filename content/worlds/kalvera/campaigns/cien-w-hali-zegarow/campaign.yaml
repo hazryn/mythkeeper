@@ -1,0 +1,73 @@
+# Campaign pack: Cień w Hali Zegarów. Written by the Game Master from the world wiki, set at Stacja Centralna (Pierścień), from the players' idea: Ktoś włamał się do prywatnego apartamentu jednej z najbardziej wpływowych kobiet w Kalverze i ukradł prototyp neurochipa, który pozwala odczuwać emocje drugiej osoby z niemal przerażającą intensywnością. Zleceniodawczyni, piękna i bezczelnie pewna siebie korporacyjna dyrektorka, proponuje sowitą nag.
+
+id: cien-w-hali-zegarow
+world: kalvera
+title: Cień w Hali Zegarów
+tagline: Kradzież emocji to biznes o wysokim ryzyku. Odzyskajcie neurochip, zanim zleceniodawczyni straci cierpliwość albo ktoś inny straci zmysły.
+description: Szybka akcja w samym sercu Stacji Centralnej. Odzyskajcie skradziony neurochip 'Empatia-X' przed końcem zmiany kolejek magnetycznych, zanim korporacyjne sekrety i uliczne gangi spłoną w ogniu konfrontacji.
+players:
+  min: 1
+  max: 2
+evenings:
+  min: 1
+  max: 1
+premise: Gracze spotykają się w kawiarni przy Stacji Centralnej z Ines Okafor, dyrektorką wysokiego szczebla Vellum Somatics. Kobieta jest bezczelnie pewna siebie i oferuje 50 000 kredytów za odzyskanie prototypu neurochipu 'Empatia-X', który został skradziony z jej prywatnego apartamentu w Koronie. Chip pozwala użytkownikowi na niemal przerażająco intensywne przeżywanie emocji drugiej osoby, co czyni go cennym narzędziem dla korporacyjnych negocjatorów. Ślady prowadzą do lokalnego handlarza wszczepami, który rzekomo współpracował z kolesiem z ulicy o ksywce Kwit. Gracze muszą nawiedzić Stację Centralną, by namierzyć logistykę transportu chipa i odzyskać go przed końcem zmiany kolejek magnetycznych. Zlecenie jest pilne – jeśli chip trafi w niepowołane ręce, Vellum może stracić przewagę nad konkurencją.
+opening: |-
+  Kawiarnia 'Przystanek' tonie w smrodzie taniej kawy i ozonu z pobliskich torów. Deszcz bębni o szybę, rozmazując neony Stacji Centralnej w kolorowe plamy. Jovan Varkas („Mężczyzna w mundurze”) przeciera szmatką blat stolika, przy którym siedzi Ines Okafor („Kobieta w jedwabiach”). Kobieta nie patrzy na niego, skupiona jest na terminalu przed sobą. Jej palce uderzają rytmicznie o plastikowy blat. Jovan kładzie obok niej kubek z parującym napojem i mruczy coś pod nosem. Ines prostuje się, jej wzrok staje się ostry jak brzytwa. „Czas to pieniądz, a ja właśnie tracę oba” – mówi cicho do graczy. Na stole leży mały, zakodowany czytnik danych.
+
+  Potem zapytaj bohaterów, co robią.
+startLocation: kawiarnia
+startDate:
+  month: listopada
+  day: 14
+worldPlace: stacja-centralna
+startNpcs:
+  - jovan
+  - ines
+cover: assets/cover.png
+bondQuestion: Jakie wspólne zlecenie lub dług sprawił, że zgodziliście się spotkać z dyrektorką Vellum Somatics w tak publicznym miejscu?
+chapters:
+  - id: slad-kwita
+    title: I. Ślad Kwita
+    goal: Gracze identyfikują konkretny punkt przeładunkowy na poziomie peronów Linii Wschodniej poprzez analizę cyfrowych śladów handlarza.
+    objective: Znajdź cyfrowy trop Kwita i wskaż punkt przeładunkowy na Peronach Linii Wschodniej.
+    beats:
+      - Spotkanie z Jovanem Varkasem w kawiarni 'Przystanek'. Jovan przekazuje informacje o wizycie Kwita, sugerując kontakt z lokalnym handlarzem wszczepów.
+      - Przesłuchanie lub obserwacja technika logistycznego Sory Lian na Stacji Centralnej. Sora wykazuje nerwowość przy pytaniach o nietypowe kontenery w sektorze Linii Wschodniej.
+      - Analiza terminala danych w kawiarni lub u handlarza wszczepami. Gracze odkrywają, że Kwit zarejestrował logistykę transportową skierowaną do Strefy Przeładunkowej.
+      - Zidentyfikowanie konkretnego numeru kontenera i godziny jego wyjazdu w stronę Mułu.
+    secrets:
+      - Jovan zauważył, że Kwit był przerażony podczas ostatniej wizyty, co sugeruje, że został zmuszony do działania.
+      - Sora Lian jest szantażowana przez handlarza wszczepami za naprawę oka i boi się współpracować z Gardane.
+  - id: konfrontacja-w-tlumie
+    title: II. Konfrontacja w Tłumie
+    goal: Gracze przejmują kontrolę nad transportowym kontenerem, konfrontując się z gangiem Palce w gęstym tłumie pasażerów.
+    objective: Przejmij kontrolę nad kontenerem transportowym przed jego wyjazdem ze Stacji Centralnej.
+    beats:
+      - Infiltracja Peronów Linii Wschodniej. Tłum pasażerzy jest tak gęsty, że gracze muszą manewrować między ludźmi i ochroną Gardane.
+      - Zauważenie grupy Palce zabezpieczającej kontener w Strefie Przeładunkowej. Dace góruje nad swoimi ludźmi, wydając krótkie, ostre komendy.
+      - Starcie fizyczne lub dywersja w tłumie. Gracze muszą odciągnąć uwagę ochrony i Palce, by przejąć kontrolę nad systemem blokad kontenera.
+      - Udało się zabezpieczyć kontener. Gracze otrzymują sygnał od Ines Okafor, że chip jest w ich posiadaniu.
+    secrets:
+      - Gang Palce jest zadłużony u Vellum i ten transport to dla nich ostatnia szansa na uniknięcie konfiskaty sprzętu.
+      - Dace wie, że Matka Ondine czeka na chip w Mule i planuje 'rytuał' oczyszczenia.
+  - id: cena-wyboru
+    title: III. Cena Wyboru
+    goal: "Gracze podejmują ostateczną decyzję: oddać chip Ines Okafor za 50 000 kredytów lub przekazać go dalej, ryzykując gniew korporacji."
+    objective: Zdecyduj, co zrobić z zabezpieczonym prototypem 'Empatia-X'.
+    beats:
+      - Gracze docierają do bezpiecznego punktu lub bezpośrednio do Ines Okafor w kawiarni 'Przystanek' (lub jej prywatnego transportu).
+      - Ines Okafor żąda natychmiastowego przekazania chipa, oferując 50 000 kredytów. Jej głos jest uprzejmy, ale oczy wyrażają determinację.
+      - "Opcja A: Przekazanie chipa Ines Okafor. Gracze otrzymują 50 000 kredytów i ochronę Vellum Somatics przed lokalnymi gangami."
+      - "Opcja B: Kontakt z Miri lub przekazanie danych o chipie Kościołowi Cichej Fali. Gracze ryzykują konfiskatę przez Gardane, ale zyskują sojusznika w Mule lub unikają korporacyjnego monopolu."
+    secrets:
+      - Oddanie chipa Ines Okafor gwarantuje graczom szybki zysk, ale technologia trafi do rąk korporacji, która będzie ją wykorzystywać do manipulacji emocjami.
+      - Przekazanie chipa Kościołowi Cichej Fali spowoduje masowe traumatyczne wspomnienia u wiernych w Mule.
+gmSecrets:
+  - Kwit nie współpracował z handlarzem dla pieniędzy, ale został zmuszony do działania przez gang Palce, który chce sprzedać technologię Kościołowi Cichej Fali. Kościół planuje wykorzystać chip do 'oczyszczenia' wiernych poprzez masowe wywoływanie traumatycznych wspomnień w celu szybszej konwersji. Chip jest już na drodze do Mule, gdzie ma zostać przekazany Matce Ondine.
+  - "Prawda o chipie: Kwit („Chłopak w kapturze”) nie działał dla pieniędzy. Gang Palce pod wodzą Dace („Wysoki mężczyzna”) zastraszył go i zmusił do przekazania prototypu. Ich celem nie jest Vellum, lecz Kościół Cichej Fali. Chcą wykorzystać 'Empatię-X' do masowego wywoływania traumatycznych wspomnień u wiernych podczas rytuału oczyszczenia."
+  - "Sytuacja polityczna: Gang Palce jest tragicznie zadłużony u Vellum. Ten transport do Mule to ich ostatnia szansa na spłatę długu i uniknięcie konfiskaty sprzętu przez korporację, co dodaje desperacji ich działaniom."
+  - "Postacie poboczne: Sora Lian („Kobieta z wszczepem”) wie o nielegalnym ruchu w kontenerach. Jest jednak uwiązana długiem do handlarza za naprawę oka i boi się zgłosić coś Gardane, by nie stracić pracy."
+  - "Możliwe zakończenia: 1) Gracze oddają chip Ines Okafor – otrzymują 50 000 kredytów i ochronę Vellum, ale Kościół Cichej Fali traci narzędzie, a gang Palce zostaje z niczym. 2) Gracze przekazują chip Matce Ondine w Mule – otrzymują wsparcie od religijnego kultu (bezpieczne schronienie), ale stają się wrogami Vellum i Gardane. 3) Gracze sprzedają chip na czarnym rynku – szybki zysk, ale wysokiemi ryzykiem zostania śledźcami obu stron."
+  - "Wielka scena: Konfrontacja w tłumie pasażerów na peronach Linii Wschodniej. Moment, gdy gracze muszą zdecydować, czy użyć przemocy, czy sprytu, by przejąć kontener przed tym, jak Palce zniknie w tłumie."
+generated: true

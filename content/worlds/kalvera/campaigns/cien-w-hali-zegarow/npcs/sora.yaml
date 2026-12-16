@@ -1,0 +1,32 @@
+id: sora
+name: Sora Lian
+stranger: Kobieta z wszczepem
+given: Sora
+family: Lian
+aliases:
+  - Sora
+  - Lian
+  - techniczką z peronów
+  - Sora z logistyki
+role: Technik logistyczny
+people: kalveranin
+appearance: Nosi wyblakły, grafitowy kombinezon roboczy z wieloma kieszeniami i naszytym logo Stacji Centralnej. Jej lewe oko jest zastąpione przez błękitny, pulsujący diodą wszczep optyczny, który często mruga w rytm skanowania danych.
+personality: Chce spokojnie odpracować zmianę i uniknąć dodatkowych nadgodzin. Pod presją szuka najbezpieczniejszej drogi wyjścia, preferując współpracę lub przekupstwo zamiast konfrontacji.
+humor: Bawi się czarnym humorem dotyczącym biurokracji i awarii technicznych. „Jeśli system padnie teraz, to przynajmniej nie będę musiała wypełniać raportu o opóźnieniu na czas.”
+knows:
+  - Widziała nietypowy transport kontenerów z logotypem firmy kurierskiej powiązanym z gangiem Palce (widziała numery seryjne w systemie).
+  - Wie, że na Peronach Linii Wschodniej dochodzi do „cichego” przeładunku towarów poza oficjalnym rejestrem (widziała to podczas nocnej zmiany).
+secrets:
+  - Wiedzą o nielegalnym ruchu w kontenerach, ale boi się zgłosić to Gardane, by nie stracić pracy i nie zostać wciągniętą w korporacyjne gierki.
+  - Ma dług u lokalnego handlarza wszczepami za naprawę swojego oka, co czyni ją podatną na szantaż.
+attitude: -1
+voice: piper:pl_PL-gosia-medium
+voiceStyle:
+  speed: 1
+  pitch: 0
+  exaggeration: 0.5
+cast:
+  gender: female
+  register: mid
+portrait: assets/npc-sora.png
+portraitPrompt: A woman in her late 30s, Kalveranie ethnicity, wearing a worn grey industrial jumpsuit with a station logo. She has short dark hair and a glowing blue cybernetic eye. She is holding a handheld data pad, looking tired and suspicious. Background is a blurred neon-lit railway terminal.

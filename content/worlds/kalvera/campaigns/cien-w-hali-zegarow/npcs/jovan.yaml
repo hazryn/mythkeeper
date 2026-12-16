@@ -1,0 +1,32 @@
+id: jovan
+name: Jovan Varkas
+stranger: Mężczyzna w mundurze
+given: Jovan
+family: Varkas
+aliases:
+  - Jovan
+  - Varkas
+  - Mundur
+  - Strażnik
+role: Pracownik ochrony kawiarni
+people: kalveranin
+appearance: Niski, szeroko zbudowany mężczyzna w sfatygowanym mundurze ochrony z logo kawiarni. Ma sińec pod lewym okiem i trzyma w dłoniach ciężki, metalowy klucz do zaplecza.
+personality: Chce spokojnej zmiany bez zbędnych pytań i konfrontacji. Pod presją szuka najszybszej drogi do wyjścia z sytuacji, często oferując 'prywatne' przejście w zamian za kredyty.
+humor: Cyniczny humor oparty na korporacyjnej biurokracji i kosztach życia. „W tej kawiarni nawet kawa ma abonament, a ty chcesz tu siedzieć za darmo? To aż boli mój portfel.”
+knows:
+  - Wie, że Ines Okafor ma stałe stoliki w kawiarni i zawsze płaci za 'ochronę' przed zbyt ciekawskimi klientami.
+  - Słyszał o wzroście aktywności gangu Palce w okolicach Stacji Centralnej od lokalnych dostawców.
+secrets:
+  - Wiedzą, że jeden z jego kolegów z ochrony ma długi u gangów i potajemnie przekazuje im kody do magazynów.
+  - Zauważył Kwita w kawiarni dwa dni temu, gdy ten wydawał się przerażony i nerwowo sprawdzał swój wszczep.
+attitude: 1
+voice: piper:pl_PL-darkman-medium
+voiceStyle:
+  speed: 0.95
+  pitch: -2
+  exaggeration: 0.5
+cast:
+  gender: male
+  register: low
+portrait: assets/npc-jovan.png
+portraitPrompt: Middle-aged man, Kalveranie, rugged face with a bruise under left eye, short buzz cut hair, wearing a worn security uniform with a faded logo, holding a heavy metal key, cynical expression, indoor cafe background with neon lights.

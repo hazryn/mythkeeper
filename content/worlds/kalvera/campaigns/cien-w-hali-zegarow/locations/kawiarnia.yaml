@@ -1,0 +1,20 @@
+id: kawiarnia
+name: Kawiarnia 'Przystanek'
+description: Mała kawiarnia przy wejściu do Stacji Centralnej, wypełniona zapachem palonych ziaren i ozonu. Za oknem tłum mija stoliki, a nad głowami szumi klimatyzacja. Od drzwi prowadzi przejście do głównej hali stacji.
+mood: Zgiełk, nerwowe czekanie
+timeOfDay: Wieczór
+weather: Deszcz za oknem
+image: assets/loc-kawiarnia.png
+imagePrompt: Small futuristic cafe inside a train station, neon signs reflecting on wet tables, crowds of people in the background, warm interior lighting contrasting with blue exterior light.
+ambience: bar-night
+music: neon
+exits:
+  - hala-stacji
+features:
+  - Lekko zatarte stoliki
+  - Automaty do kawy Mavik
+  - Ekran z aktualizacjami linii
+  - Siedzisko dla Jovan'a
+threats: []
+safe: true
+hidden: false

@@ -1,0 +1,29 @@
+id: miri
+name: Miri
+stranger: Kobieta z tatuażami
+given: Miri
+aliases:
+  - Przewoźnica
+  - Kobieta z tatuażami
+role: Przewoźnica
+people: mulowiec
+appearance: Ma bladą, zielonkawą skórę pokrytą siecią ciemnych tatuaży na przedramionach. Nosi ciężki, przemoczony płaszcz z norek i trzyma w dłoni zardzewiały klucz do śluzy.
+personality: Chce bezpiecznie dostarczyć towar i zebrać zapłatę; pod presją szuka najkrótszej drogi ucieczki przez kanały Mule.
+humor: Bawi czarnym humorem dotyczącym życia pod wodą. „Woda nie pyta o pozwolenie, ona po prostu zabiera to, co nie potrafi utrzymać.”
+knows:
+  - Zna tajne przejścia między dachami w Mule, które omijają patrole Gardane.
+  - Wie, że transporty z Korony do Mułu często przechodzą przez konkretny, zapomniany kanał odpływowy.
+secrets:
+  - Widziała gang Palce na jednym z swoich regularnych szlaków i wie, że przewożą coś 'cięższego' niż zwykłe algi.
+  - Ma dług u lokalnego handlarza wszczepami, który grozi jej konfiskatą łodzi.
+attitude: -1
+voice: piper:pl_PL-gosia-medium
+voiceStyle:
+  speed: 0.95
+  pitch: -2
+  exaggeration: 0.5
+cast:
+  gender: female
+  register: low
+portrait: assets/npc-miri.png
+portraitPrompt: A middle-aged woman from the Mułowcy people, pale skin with a greenish tint, salt-crusted hair. Numerous dark tattoos on her arms and neck. Wearing a heavy, water-stained fur coat. Holding a rusted iron key. Serious expression, background of flooded ruins and neon lights.
