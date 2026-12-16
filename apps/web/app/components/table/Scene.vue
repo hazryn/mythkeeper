@@ -39,7 +39,7 @@ function captionOf(n: { caption: string; nameLines: [string, string | null] | st
       <div>
         <p v-if="state.chapter" class="eyebrow text-[0.8vw]! text-ember!">{{ state.chapter.title }}</p>
         <p v-if="state.location" class="mt-1 flex items-center gap-2 font-serif text-[1.9vw] font-semibold text-shadow-strong"><MapPin class="size-[1.3vw] text-ember" />{{ state.location.name }}</p>
-        <p v-if="state.location" class="text-[0.95vw] text-parchment-dim text-shadow-strong">{{ state.location.timeOfDay }}<template v-if="state.location.weather">, {{ state.location.weather }}</template></p>
+        <p v-if="state.location" class="text-[0.95vw] text-parchment-dim text-shadow-strong"><template v-if="state.date">{{ state.date.label }} · </template><template v-if="state.clock">{{ state.clock }} · </template>{{ state.location.timeOfDay }}<template v-if="state.location.weather">, {{ state.location.weather }}</template></p>
         <!-- What the heroes left here: the newest mark, so the place reads as changed by them. -->
         <p v-if="state.location?.changes.length" class="mt-1 max-w-[26vw] font-serif text-[0.95vw] italic leading-snug text-ember-bright/85 text-shadow-strong">{{ state.location.changes.at(-1) }}</p>
         <TableGoals v-if="!encounter" :goals="state.goals ?? []" />

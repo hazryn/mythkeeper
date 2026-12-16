@@ -225,7 +225,7 @@ useHead({ title: () => (hero.value ? `${hero.value.name} · Mythkeeper` : 'Mythk
     <main v-else-if="state.phase === 'lobby'" class="mx-auto max-w-lg px-5 pb-10 pt-[max(1.5rem,env(safe-area-inset-top))]">
       <p class="eyebrow text-ember!">Miejsce {{ seatNo }} · {{ seat.playerName }}</p>
       <h1 class="mt-1 font-serif text-4xl font-semibold">{{ state.title }}</h1>
-      <p class="mt-2 text-parchment-dim">Gdy wszyscy usiądą przy stole, zaczynamy od stworzenia bohaterów.</p>
+      <p class="mt-2 text-parchment-dim">{{ seat.hero ? 'Gdy wszyscy usiądą przy stole, ruszamy od razu z opowieścią.' : 'Gdy wszyscy usiądą przy stole, zaczynamy od stworzenia bohaterów.' }}</p>
       <ul class="mt-6 space-y-2">
         <li v-for="s in state.seats" :key="s.seatNo" class="flex items-center gap-3 rounded-2xl bg-ink-850 px-4 py-3">
           <img v-if="s.hero?.portrait" :src="s.hero.portrait" :alt="s.hero.name" class="size-10 rounded-full object-cover ring-1 ring-ember/40" />
@@ -299,7 +299,7 @@ useHead({ title: () => (hero.value ? `${hero.value.name} · Mythkeeper` : 'Mythk
 
       <main class="flex-1 px-5 pt-4" :class="tab === 'act' ? (fighting ? 'pb-[30rem]' : 'pb-[19rem]') : 'pb-24'">
         <template v-if="tab === 'act'">
-          <p class="eyebrow mb-3">{{ state.location?.name }}<template v-if="state.date"> · {{ state.date.label }}</template></p>
+          <p class="eyebrow mb-3">{{ state.location?.name }}<template v-if="state.date"> · {{ state.date.label }}</template><template v-if="state.clock"> · {{ state.clock }}</template><template v-else-if="state.location?.timeOfDay"> · {{ state.location.timeOfDay }}</template></p>
           <p v-if="state.date?.feast || state.date?.coming" class="-mt-2 mb-3 text-sm text-ember-bright">{{ state.date.feast ? `Dziś ${state.date.feast.name}` : `${state.date.coming!.inDays === 1 ? 'Jutro' : `Za ${state.date.coming!.inDays} dni`} ${state.date.coming!.name}` }}</p>
           <ol class="space-y-3">
             <li v-for="t in recent" :key="t.id" class="animate-rise" :class="t.speaker.startsWith('seat:') ? 'ml-8 rounded-2xl rounded-tr-sm bg-ember/10 px-4 py-2.5' : ''">

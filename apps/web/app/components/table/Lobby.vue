@@ -9,6 +9,8 @@ const starting = ref(false);
 const qrSize = ref(200);
 onMounted(() => (qrSize.value = Math.round(Math.min(230, window.innerWidth * 0.11))));
 const joined = computed(() => props.state.seats.filter((s) => s.playerName));
+// Heroes going on from an earlier story are ready: the table starts with the story, not with making them.
+const returning = computed(() => joined.value.length > 0 && joined.value.every((s) => s.hero));
 
 function seatUrl(n: number) {
   return `${props.state.publicOrigin}/play/${props.state.id}/${n}`;
@@ -38,7 +40,7 @@ async function start() {
           <Flame class="size-6" /> {{ starting ? 'Rozpalam…' : 'Zaczynamy' }}
         </button>
         <p class="max-w-[22vw] text-[1vw] text-parchment-mute">
-          {{ joined.length ? 'Gdy wszyscy siedzą, zaczynamy od stworzenia bohaterów.' : 'Zeskanujcie kody telefonami, żeby usiąść przy stole.' }}
+          {{ !joined.length ? 'Zeskanujcie kody telefonami, żeby usiąść przy stole.' : returning ? 'Bohaterowie wracają: gdy wszyscy siedzą, ruszamy od razu z opowieścią.' : 'Gdy wszyscy siedzą, zaczynamy od stworzenia bohaterów.' }}
         </p>
       </div>
     </section>

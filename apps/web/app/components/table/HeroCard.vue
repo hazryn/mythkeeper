@@ -40,7 +40,7 @@ watch(
     </div>
     <div class="min-w-0 pb-1">
       <p class="font-serif text-[2vw] font-semibold leading-none text-shadow-strong">{{ hero.name }}</p>
-      <p class="mt-1 text-[0.95vw] text-parchment-dim text-shadow-strong">{{ hero.ancestryName }} · {{ hero.archetypeName }}<span v-if="playerName" class="text-parchment-mute"> · {{ playerName }}</span></p>
+      <p class="mt-1 text-[0.95vw] text-parchment-dim text-shadow-strong">{{ hero.ancestryName }} · {{ hero.archetypeName }}<span v-if="playerName && playerName.trim().toLowerCase() !== hero.name.trim().toLowerCase()" class="text-parchment-mute"> · {{ playerName }}</span></p>
       <div class="mt-2 flex items-center gap-3" :class="side === 'right' ? 'flex-row-reverse' : ''">
         <div class="h-2.5 w-[9vw] overflow-hidden rounded-full bg-ink-950/80 ring-1 ring-parchment/15" role="meter" :aria-valuenow="hero.sheet.hp" :aria-valuemax="hero.sheet.hpMax" aria-label="Zdrowie">
           <div class="h-full rounded-full bg-gradient-to-r from-blood to-[#e0664f] transition-all duration-700" :style="{ width: `${hpPct}%` }" />
