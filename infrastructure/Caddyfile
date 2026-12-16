@@ -1,12 +1,20 @@
 {
 	auto_https disable_redirects
-	local_certs
 	skip_install_trust
+	# The TV and the phones accept this certificate by hand (the local CA is not trusted on them), so it must not change under a game: Caddy's default of 12 hours swapped it in the middle of the night and the table lost its connection.
+	pki {
+		ca local {
+			intermediate_lifetime 730d
+		}
+	}
 }
 
 :5065 {
-	tls internal {
+	tls {
 		on_demand
+		issuer internal {
+			lifetime 365d
+		}
 	}
 
 	@backend path /api/* /socket.io/* /media/*
