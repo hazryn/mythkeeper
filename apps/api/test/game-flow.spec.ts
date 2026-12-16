@@ -1207,6 +1207,19 @@ describe('game flow (API + Postgres, fake AI)', () => {
       await say(1, { text: 'Kto to powiedział?' });
       const [{ speaker }] = await ds.query(`SELECT speaker FROM transcript_entries WHERE campaign_id = $1 AND text = 'Zamknijcie drzwi, wieje.' ORDER BY id DESC LIMIT 1`, [id]);
       expect(speaker).toBe('extra:Mężczyzna');
+      // The scribe reports the big man behind the counter twice in one answer, label and role swapped (16.12.2026): one barman, not two; and "Barman" later is him again.
+      const big = { label: 'Potężny mężczyzna za ladą', name: null, role: 'Barman', look: 'Mężczyzna z bliznami.', portrait: 'a scarred big man', gender: 'male', same: null };
+      llm.narration.push('NARRATOR: Za ladą stoi potężny mężczyzna i wyciera szklankę.');
+      llm.aftermathPatch = { extras: [big, { ...big, label: 'Barman', role: 'Potężny mężczyzna za ladą' }] };
+      look();
+      await say(1, { text: 'Rozglądam się po barze' });
+      const ids = async () => (await extras()).map((n) => n.id).filter((x) => /potezny|barman/.test(x));
+      expect(await ids()).toEqual(['x-potezny-mezczyzna-za-lada']);
+      llm.narration.push('BARMAN: Czego?');
+      llm.aftermathPatch = { extras: [{ ...big, label: 'Barman', role: 'Barman w Rdzy' }] };
+      look();
+      await say(1, { text: 'Podchodzę do lady' });
+      expect(await ids()).toEqual(['x-potezny-mezczyzna-za-lada']);
       llm.aftermathPatch = {};
       await ds.query(`UPDATE campaigns SET extras = $2::jsonb, npcs_present = $3 WHERE id = $1`, [id, JSON.stringify(before), present]);
     });

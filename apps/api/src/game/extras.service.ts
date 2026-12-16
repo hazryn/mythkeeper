@@ -80,6 +80,17 @@ function callsOf(n: Npc): string[] {
   return [n.name, n.stranger, n.given, ...n.aliases].filter((x): x is string => !!x).map(fold);
 }
 
+/** The head of a role or a label, folded: what is said before any comma or bracket ("Barman, wyciera szklanki" is "barman"). */
+const headOf = (x: string) => fold(x.split(/[,.;:(]/)[0]!.trim());
+
+/** Whether the scribe means this person by their role: the label is their role ("Barman" for the big man behind the counter, a barman), or the role given is their label; the scribe swaps the two for one person, even within one answer (16.12.2026). */
+function byRole(n: Npc, label: string, role: string): boolean {
+  const key = headOf(label);
+  const theirs = headOf(n.role ?? '');
+  const given = headOf(role);
+  return (!!theirs && key === theirs) || (!!given && callsOf(n).includes(given));
+}
+
 /** Whether a label the story uses now ("Mężczyzna", misspelt "Mężyczna") calls this person: the same label, a misspelling of it, or, for a one-word label, the first word of theirs ("Mężczyzna przy ogniu"). */
 function calls(n: Npc, key: string): boolean {
   const one = !key.includes(' ');
@@ -140,7 +151,7 @@ export class ExtrasService {
       const named = name ? (everyone.find((n) => callsExactly(n, fold(name))) ?? kin.find((n) => here.has(n.id)) ?? kin[0] ?? everyone.find((n) => !unseen(n) && calls(n, fold(name)))) : undefined;
       // A voice heard before and never seen anywhere (the man behind the door, on the phone) is the same voice when the label comes back.
       const heard = extras.find((e) => !name && e.stranger && fold(e.stranger) === fold(label) && !(e.id in (l.campaign.whereabouts ?? {})) && !scene.elsewhere.has(e.id) && !(l.campaign.npcsPresent ?? []).includes(e.id));
-      const known = pointed ?? named ?? everyone.find((n) => here.has(n.id) && (calls(n, fold(label)) || calls(n, fold(tag)))) ?? heard;
+      const known = pointed ?? named ?? everyone.find((n) => here.has(n.id) && (calls(n, fold(label)) || calls(n, fold(tag)))) ?? (name ? undefined : everyone.find((n) => here.has(n.id) && byRole(n, label, r.role))) ?? heard;
       if (heard && known === heard && !here.has(heard.id)) {
         // Back as before: who only spoke from behind the door may now come in; the turn decides whether they stand in the scene or are a voice again.
         joined.push(heard.id);
