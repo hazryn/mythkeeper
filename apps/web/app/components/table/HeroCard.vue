@@ -25,7 +25,7 @@ watch(
     <div class="relative shrink-0">
       <div class="absolute -inset-2 rounded-[1.6rem] bg-ember/40 blur-xl transition-opacity duration-500" :class="active ? 'opacity-100' : 'opacity-0'" />
       <div class="relative size-[8.5vw] max-h-44 max-w-44 overflow-hidden rounded-3xl border-2 bg-ink-800 shadow-2xl shadow-black" :class="[down ? 'border-blood' : active ? 'border-ember' : 'border-parchment/25', deltas.some((d) => d.value < 0) ? 'animate-shake' : '']">
-        <img v-if="hero.portrait" :src="hero.portrait" :alt="hero.name" class="size-full object-cover transition duration-700" :class="down ? 'grayscale brightness-50' : ''" />
+        <img v-if="hero.portrait" :src="hero.portrait" :alt="hero.name" class="size-full object-cover object-[50%_15%] transition duration-700" :class="down ? 'grayscale brightness-50' : ''" />
         <div v-if="down" class="absolute inset-x-0 bottom-0 bg-blood/85 py-1 text-center text-[0.85vw] font-bold uppercase tracking-widest">Na krawędzi</div>
         <div v-else class="grid size-full place-items-center font-serif text-[3vw] text-parchment-mute">{{ hero.name[0] }}</div>
         <div v-if="hero.portraitPending" class="absolute inset-0 grid place-items-center bg-ink-950/60 text-sm text-ember"><span class="animate-pulse">maluję…</span></div>

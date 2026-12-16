@@ -10,7 +10,7 @@ const heroes = computed(() => props.state.seats.filter((s) => !s.away).map((s) =
     <div class="flex items-center gap-[3vw]">
       <template v-for="(h, i) in heroes" :key="h.id">
         <div class="flex flex-col items-center">
-          <img :src="h.portrait ?? ''" :alt="h.name" class="size-[13vw] rounded-full border-2 border-ember/50 object-cover shadow-2xl shadow-black" />
+          <img :src="h.portrait ?? ''" :alt="h.name" class="size-[13vw] rounded-full border-2 border-ember/50 object-cover object-[50%_15%] shadow-2xl shadow-black" />
           <p class="mt-3 font-serif text-[2vw] font-semibold">{{ h.name }}</p>
         </div>
         <span v-if="i < heroes.length - 1" class="font-serif text-[4vw] text-ember/70" aria-hidden="true">&amp;</span>

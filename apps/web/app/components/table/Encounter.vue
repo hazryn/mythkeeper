@@ -32,7 +32,7 @@ function barTone(pct: number) {
         :data-hit="hit[f.uid]"
       >
         <div class="relative aspect-[4/5] w-full overflow-hidden rounded-2xl border-2 bg-ink-800 shadow-2xl shadow-black" :class="f.down ? 'border-parchment/15' : 'border-blood/70'">
-          <img v-if="f.portrait" :src="f.portrait" :alt="f.name" class="size-full object-cover" />
+          <img v-if="f.portrait" :src="f.portrait" :alt="f.name" class="size-full object-cover object-[50%_15%]" />
           <div v-if="f.down" class="absolute inset-0 grid place-items-center bg-ink-950/55"><Skull class="size-[3vw] text-parchment-dim" /></div>
         </div>
         <figcaption class="mt-2 w-full">

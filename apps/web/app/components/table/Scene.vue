@@ -73,7 +73,7 @@ function captionOf(n: { caption: string; nameLines: [string, string | null] | st
             :class="[present.length > 5 ? 'w-[6.4vw]' : 'w-[7.2vw]', segment?.speaker === n.id ? 'bg-ember/10' : '']"
           >
             <div class="relative aspect-square overflow-hidden bg-ink-900">
-              <img v-if="n.portrait" :src="n.portrait" :alt="n.name" class="size-full object-cover transition duration-300" :class="segment?.speaker === n.id ? 'scale-105' : 'grayscale-[35%]'" />
+              <img v-if="n.portrait" :src="n.portrait" :alt="n.name" class="size-full object-cover object-[50%_15%] transition duration-300" :class="segment?.speaker === n.id ? 'scale-105' : 'grayscale-[35%]'" />
               <!-- A newcomer's portrait, or one the story changed, is being painted. -->
               <div v-if="n.portraitPending" class="absolute inset-0 grid place-items-center bg-ink-950/50" role="status" aria-label="Maluję portret">
                 <LoaderCircle class="size-[2.4vw] animate-spin text-ember" aria-hidden="true" />
@@ -109,7 +109,7 @@ function captionOf(n: { caption: string; nameLines: [string, string | null] | st
       <TransitionGroup v-if="companions.length" tag="aside" aria-label="Towarzysze drogi" class="absolute bottom-0 left-1/2 flex -translate-x-1/2 items-end gap-[1.2vw]" enter-from-class="opacity-0 translate-y-2" leave-to-class="opacity-0" enter-active-class="transition duration-700" leave-active-class="transition duration-500">
         <figure v-for="n in companions" :key="n.id" class="flex flex-col items-center gap-[0.5vh] transition duration-300" :class="segment?.speaker === n.id ? 'scale-105' : 'opacity-90'">
           <div class="relative size-[5.2vw] overflow-hidden rounded-2xl border-2 bg-ink-800 shadow-xl shadow-black" :class="segment?.speaker === n.id ? 'border-ember' : 'border-parchment/25'">
-            <img v-if="n.portrait" :src="n.portrait" :alt="n.name" class="size-full object-cover" />
+            <img v-if="n.portrait" :src="n.portrait" :alt="n.name" class="size-full object-cover object-[50%_15%]" />
             <div v-else class="grid size-full place-items-center font-serif text-[2vw] text-parchment-mute">{{ n.name[0] }}</div>
             <div v-if="n.portraitPending" class="absolute inset-0 grid place-items-center bg-ink-950/50" role="status" aria-label="Maluję portret">
               <LoaderCircle class="size-[1.8vw] animate-spin text-ember" aria-hidden="true" />

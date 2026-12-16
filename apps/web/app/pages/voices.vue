@@ -253,7 +253,7 @@ useHead({ title: 'Pracownia głosów · Mythkeeper' });
       <ul v-else-if="campaign" class="space-y-3">
         <li v-for="sp in campaign.speakers" :key="sp.id" class="panel grid gap-4 rounded-2xl p-4 sm:grid-cols-[auto_1fr_auto] sm:items-center">
           <div class="flex items-center gap-3">
-            <img v-if="sp.portrait" :src="sp.portrait" :alt="sp.name" class="size-14 rounded-xl object-cover" />
+            <img v-if="sp.portrait" :src="sp.portrait" :alt="sp.name" class="size-14 rounded-xl object-cover object-[50%_15%]" />
             <span v-else class="grid size-14 place-items-center rounded-xl bg-ember/15 font-serif text-2xl text-ember">N</span>
             <p class="w-36 font-serif text-xl font-semibold leading-tight">{{ sp.name }}</p>
           </div>

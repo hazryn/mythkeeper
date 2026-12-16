@@ -73,7 +73,7 @@ async function goOn(pack: CampaignPackSummary) {
 
       <ul v-if="fates.length" class="mt-[3vh] grid w-full gap-[2vw]" :class="fates.length > 1 ? 'grid-cols-2' : 'grid-cols-1 max-w-[32vw]'">
         <li v-for="f in fates" :key="f.hero" class="flex items-center gap-[1.2vw] rounded-2xl bg-ink-900/70 p-[1.2vw] text-left ring-1 ring-parchment/10">
-          <img v-if="f.portrait" :src="f.portrait" :alt="f.hero" class="size-[5vw] shrink-0 rounded-full object-cover ring-2 ring-ember/50" />
+          <img v-if="f.portrait" :src="f.portrait" :alt="f.hero" class="size-[5vw] shrink-0 rounded-full object-cover object-[50%_15%] ring-2 ring-ember/50" />
           <div class="min-w-0">
             <p class="font-serif text-[1.5vw] font-semibold text-ember-bright">{{ f.hero }}</p>
             <p class="mt-1 text-[1.1vw] leading-snug text-parchment-dim">{{ f.text }}</p>

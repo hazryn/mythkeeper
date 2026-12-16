@@ -64,12 +64,12 @@ function heal() {
           :class="chosen?.uid === f.uid ? 'border-blood bg-blood/20 text-parchment' : 'border-parchment/12 text-parchment-dim'"
           @click="target = f.uid"
         >
-          <img v-if="f.portrait" :src="f.portrait" alt="" class="size-8 rounded-full object-cover" />
+          <img v-if="f.portrait" :src="f.portrait" alt="" class="size-8 rounded-full object-cover object-[50%_15%]" />
           <span>{{ f.name }} <span class="text-xs text-parchment-mute">· {{ f.condition }}</span></span>
         </button>
       </div>
       <p v-else-if="chosen" class="mt-3 flex items-center gap-2 text-sm text-parchment-dim">
-        <img v-if="chosen.portrait" :src="chosen.portrait" alt="" class="size-8 rounded-full object-cover" />
+        <img v-if="chosen.portrait" :src="chosen.portrait" alt="" class="size-8 rounded-full object-cover object-[50%_15%]" />
         {{ chosen.name }} <span class="text-parchment-mute">· {{ chosen.condition }}</span>
       </p>
 

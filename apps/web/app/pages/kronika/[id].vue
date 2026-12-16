@@ -88,7 +88,7 @@ function fateOf(name: string) {
         <h2 id="heroes" class="eyebrow mb-4">{{ heroes.length > 1 ? 'Bohaterowie' : 'Bohater' }}</h2>
         <ul class="grid gap-4" :class="heroes.length > 1 ? 'sm:grid-cols-2' : ''">
           <li v-for="h in heroes" :key="h.id" class="panel flex items-center gap-4 rounded-2xl p-4">
-            <img v-if="h.portrait" :src="h.portrait" :alt="h.name" class="size-20 shrink-0 rounded-full object-cover ring-2 ring-ember/40" />
+            <img v-if="h.portrait" :src="h.portrait" :alt="h.name" class="size-20 shrink-0 rounded-full object-cover object-[50%_15%] ring-2 ring-ember/40" />
             <div>
               <p class="font-serif text-2xl font-semibold">{{ h.name }}</p>
               <p class="text-sm text-parchment-mute">{{ h.ancestryName }} · {{ h.archetypeName }} · poziom {{ h.sheet.level }}</p>
@@ -123,7 +123,7 @@ function fateOf(name: string) {
         <p class="mt-4 font-serif text-xl italic leading-relaxed text-parchment">{{ state.finale.epilogue }}</p>
         <ul class="mt-8 space-y-4">
           <li v-for="h in heroes.filter((x) => fateOf(x.name))" :key="h.id" class="flex gap-4">
-            <img v-if="h.portrait" :src="h.portrait" :alt="h.name" class="size-14 shrink-0 rounded-full object-cover" />
+            <img v-if="h.portrait" :src="h.portrait" :alt="h.name" class="size-14 shrink-0 rounded-full object-cover object-[50%_15%]" />
             <p class="leading-relaxed text-parchment-dim"><span class="font-serif text-lg font-semibold text-ember">{{ h.name }}.</span> {{ fateOf(h.name) }}</p>
           </li>
         </ul>

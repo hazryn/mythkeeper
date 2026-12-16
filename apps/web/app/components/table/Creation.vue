@@ -51,7 +51,7 @@ function facts(s: SeatView) {
       <article v-for="s in seats" :key="s.seatNo" class="panel grain relative flex overflow-hidden rounded-[2rem]">
         <div class="relative w-[42%] shrink-0 overflow-hidden bg-ink-850">
           <Transition mode="out-in" enter-from-class="opacity-0 scale-105" enter-active-class="transition duration-700" leave-to-class="opacity-0" leave-active-class="transition duration-300">
-            <img v-if="s.hero?.portrait" :key="s.hero.portrait" :src="s.hero.portrait" :alt="s.hero.name" class="absolute inset-0 size-full object-cover" />
+            <img v-if="s.hero?.portrait" :key="s.hero.portrait" :src="s.hero.portrait" :alt="s.hero.name" class="absolute inset-0 size-full object-cover object-[50%_15%]" />
             <img v-else-if="archetype(s)?.art" :key="archetype(s)!.art" :src="archetype(s)!.art" :alt="archetype(s)!.name" class="absolute inset-0 size-full object-cover opacity-80" />
             <img v-else-if="teaser(s.seatNo)" :key="teaser(s.seatNo)!" :src="teaser(s.seatNo)!" alt="" class="absolute inset-0 size-full object-cover opacity-30 blur-[2px] grayscale" />
           </Transition>

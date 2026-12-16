@@ -39,7 +39,7 @@ async function setAway(s: SeatView, away: boolean) {
     <p class="mb-4 text-sm text-parchment-dim">Bohater wyprowadzony z opowieści nie bierze udziału w turach ani w walce. Jego postać, poziom i rzeczy zostają, a po powrocie dogania drużynę.</p>
     <ul class="flex flex-col gap-2">
       <li v-for="s in heroes" :key="s.seatNo" class="flex items-center gap-3 rounded-2xl bg-ink-850 px-3 py-2.5">
-        <img v-if="s.hero!.portrait" :src="s.hero!.portrait" alt="" class="size-12 rounded-full object-cover" :class="s.away && 'opacity-40 grayscale'" />
+        <img v-if="s.hero!.portrait" :src="s.hero!.portrait" alt="" class="size-12 rounded-full object-cover object-[50%_15%]" :class="s.away && 'opacity-40 grayscale'" />
         <div class="min-w-0 flex-1">
           <p class="truncate font-medium">{{ s.hero!.name }}</p>
           <p class="text-sm text-parchment-mute">{{ s.away ? 'poza opowieścią' : 'w opowieści' }}<template v-if="s.playerName && s.playerName !== s.hero!.name"> · {{ s.playerName }}</template></p>

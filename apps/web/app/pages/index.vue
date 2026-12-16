@@ -211,7 +211,7 @@ function evenings(e: { min: number; max: number }): string {
             <NuxtLink :to="`/table/${c.id}`" class="flex min-w-0 flex-1 items-center gap-4 self-stretch">
               <div class="flex shrink-0 -space-x-4">
                 <template v-if="c.heroes.length">
-                  <img v-for="h in c.heroes" :key="h.name" :src="h.portrait ?? c.cover ?? ''" :alt="h.name" class="size-14 shrink-0 rounded-full border-2 border-ink-900 object-cover" />
+                  <img v-for="h in c.heroes" :key="h.name" :src="h.portrait ?? c.cover ?? ''" :alt="h.name" class="size-14 shrink-0 rounded-full border-2 border-ink-900 object-cover object-[50%_15%]" />
                 </template>
                 <img v-else :src="c.cover ?? ''" alt="" class="size-14 shrink-0 rounded-full border-2 border-ink-900 object-cover" />
               </div>
