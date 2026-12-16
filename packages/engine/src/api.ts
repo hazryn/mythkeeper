@@ -153,6 +153,8 @@ export interface HeroItem {
   image: string | null;
   /** What an elixir does. */
   about?: string;
+  /** An open main goal of the heroes is about this thing (the priority unit to deliver): the phone frames it in gold. */
+  quest?: boolean;
 }
 
 export interface HeroView {

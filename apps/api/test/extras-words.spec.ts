@@ -1,7 +1,7 @@
 import { NarratorService, roleAlias } from '../src/game/narrator.service';
 import { breakInCheck } from '../src/llm/prompts';
 import { labelOf, sameStranger, saysOwnName } from '../src/game/extras.service';
-import { isWeaponEntry } from '../src/game/session.service';
+import { isWeaponEntry, questItem } from '../src/game/session.service';
 import { onlyStandsBy } from '../src/game/narrator.service';
 import { crowdLabel } from '../src/game/cast';
 import { leadsTo } from '../src/game/turn.service';
@@ -415,5 +415,19 @@ describe('comesAlong and showing the way', () => {
     expect(comesAlong('Drugi strażnik wskazuje drogą do wnętrza, robiąc krok w bok.', guard)).toBe(false);
     expect(comesAlong('Strażnik wskazuje wam drogę i idzie przodem.', guard)).toBe(true);
     expect(comesAlong('Strażnik idzie przed wami.', guard)).toBe(true);
+  });
+});
+
+describe('questItem', () => {
+  const goals = ['Dostarczyć jednostkę priorytetową do doków przy nabrzeżu 4 w sektorze Mułu', 'Zdecyduj, co zrobić z zabezpieczonym prototypem'];
+  it('marks the thing an open main goal is about, by every word of its name in any form', () => {
+    expect(questItem('Jednostka priorytetowa', goals)).toBe(true);
+    expect(questItem('Prototyp', goals)).toBe(true);
+  });
+  it('leaves a thing that shares only one word of a longer name, or none', () => {
+    expect(questItem('Kartka z adresem doków', goals)).toBe(false);
+    expect(questItem('Lekki pistolet', goals)).toBe(false);
+    expect(questItem('Butla chłodząca', goals)).toBe(false);
+    expect(questItem('Jednostka priorytetowa', [])).toBe(false);
   });
 });

@@ -12,7 +12,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { config } from '../config';
 import type { GameContext, ItemStory } from '../llm/prompts';
-import { mentionsThing } from './belongings';
+import { mentionsThing, thingWords } from './belongings';
 import { Broadcaster } from './broadcaster.service';
 import { ItemArtService } from './item-art.service';
 import { GM_WIKI_MEANT, GM_WIKI_PAGES, gmWiki, WIKI_MEANT_LINES, wikiMatchPages } from './wiki-gm';
@@ -134,6 +134,12 @@ export function storyThing(ruleset: Ruleset, sheet: CharacterSheet, item: Pick<H
   if (item.kind === 'weapon' || item.kind === 'potion') return false;
   const kit = ruleset.archetypes.find((a) => a.id === sheet.archetype)?.equipment ?? [];
   return !kit.some((k) => fold(itemStack(k).name) === fold(item.name));
+}
+
+/** A thing the heroes' open main goal is about ("Jednostka priorytetowa" for "Dostarczyć jednostkę priorytetową do doków"): every longer word of its name, two at most, is in the goal in any form, so one shared word ("Kartka z adresem doków") is not enough. */
+export function questItem(name: string, goals: readonly string[]): boolean {
+  const words = thingWords(itemStack(name).name).filter((w) => w.length >= 4).length;
+  return words > 0 && goals.some((g) => mentionsThing(g, name) >= Math.min(2, words));
 }
 
 @Injectable()
@@ -550,7 +556,10 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
         ? [{ name: r.terms.potionTitle, kind: 'potion', detail: `×${potionCount(sheet)}`, image: art(r.terms.potionTitle) }]
         : [];
     // Descriptions written earlier for any table come along; elixirs carry their effect from the ruleset. A thing from the story has its own, written for this table.
-    return [...weapons, ...gear, ...bottles].map((i) => (i.about ? i : { ...i, about: (storyThing(r, sheet, i) ? this.itemArt.knownStoryAbout(l.campaign.id, i.name) : this.itemArt.knownAbout(r.id, i.name)) ?? undefined }));
+    const described = [...weapons, ...gear, ...bottles].map((i) => (i.about ? i : { ...i, about: (storyThing(r, sheet, i) ? this.itemArt.knownStoryAbout(l.campaign.id, i.name) : this.itemArt.knownAbout(r.id, i.name)) ?? undefined }));
+    // What the heroes' main goal is about stands out in the pack; an elixir never is the goal itself.
+    const aims = tableGoals(l.campaign, l.bundle.campaign.pack).filter((g) => !g.done && g.kind === 'main').map((g) => g.text);
+    return described.map((i) => (i.kind !== 'potion' && questItem(i.name, aims) ? { ...i, quest: true } : i));
   }
 
   /** What the story said about a thing a hero carries: how it came into the pack (the books' quotes) and the lines that name it, the first few and the latest. */

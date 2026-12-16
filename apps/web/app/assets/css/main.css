@@ -29,6 +29,8 @@
   --color-moss: #7d9b5f;
   --color-blood: #c2453a;
   --color-echo: #79c2b4;
+  /* The heroes' main goal: the same gold in every world, so it never blends with a world's accent. */
+  --color-gold: #e9b949;
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-kenburns: kenburns 48s ease-in-out infinite alternate;
