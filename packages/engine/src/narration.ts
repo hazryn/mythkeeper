@@ -20,6 +20,8 @@ export interface NarrationParserOptions {
   aliases: Record<string, string>;
   /** Sentences shorter than this are merged with the next one of the same speaker (avoids choppy TTS). */
   minSegmentLength?: number;
+  /** Proper names of the world, lower-cased ("vellum", "kasimir"): a label in capitals ("REPREZENTANT VELLUM:") keeps their capital ("Reprezentant Vellum"). */
+  properNouns?: readonly string[];
 }
 
 const NARRATOR = 'narrator';
@@ -27,12 +29,22 @@ const NARRATOR = 'narrator';
 export const EXTRA_SPEAKER = 'extra:';
 const NARRATOR_ALIASES = ['narrator', 'narrator mg', 'mg', 'mistrz gry', 'narrator (mg)'];
 // A label may carry a number ("MĘŻCZYZNA POD DRZWIAMI 31-17:"), but a colon with a digit after it is a clock time ("O 3:17 dzwoni domofon"), not a speaker.
-const PREFIX_RE = /^[\s>*_-]*([\p{L}][\p{L}\p{N} .'/-]{0,38}?)[\s*_]*:(?!\d)\s*/u;
-const SENTENCE_END_RE = /([.!?…]+["”»)]*)(\s+)/u;
+// A label may carry a stage direction in brackets ("VARGA (cicho):"), which nobody reads aloud.
+const PREFIX_RE = /^[\s>*_-]*([\p{L}][\p{L}\p{N} .'/-]{0,38}?)[\s*_]*(?:\([^)\n]{0,60}\)[\s*_]*)?:(?!\d)\s*/u;
+/** A speaker's label in the middle of a line, after a finished sentence ("Varga patrzy. VARGA: To ja pisałem."): a name in capitals, or a known name, then a colon and a capital letter. */
+const INLINE_LABEL_RE = /^\s*([\p{Lu}][\p{L}\p{N} .'-]{1,38}?)[\s*_]*(?:\([^)\n]{0,60}\)[\s*_]*)?:\s+["„«\u2014-]?\s*\p{Lu}/u;
+// A stop followed by a small letter does not end the sentence: "tu konstrukcja ma... niestabilne parametry", "np. kable".
+const SENTENCE_END_RE = /([.!?…]+["”»)]*)(\s+)(?=[^\s\p{Ll}])/u;
 /** Words of a narrator describing how someone speaks, which a speaker does not say of themselves mid-speech. */
 const ASIDE_RE = /(?<![\p{L}])(jej|jego|głos\p{L}*|oddech\p{L}*|westchn\p{L}*|szepn\p{L}*|szepcze|szeptem|mrukn\p{L}*|mruczy|rzekł\p{L}*|dodał\p{L}*|dodaje|powiedział\p{L}*|odpowiedział\p{L}*|zaczął|zaczęła|ciągnął|ciągnęła|wzruszył\p{L}*|uniósł|uniosła|spojrzał\p{L}*)(?![\p{L}])/iu;
 /** Words by which a speaker talks of themselves (or of us), which narration in the second and third person does not use. */
 const FIRST_PERSON_RE = /(?<![\p{L}])(ja|mnie|mi|mną|mój|moja|moje|moją|mojego|mojej|moim|moich|my|nas|nam|nami|nasz|nasza|nasze|naszą|naszego|naszej|naszych|jestem|jesteśmy|byłam|byłem|muszę|mogę|wiem|chcę|znam|widzę)(?![\p{L}])/iu;
+
+/** Words by which a speaker talks to the listener, which a stage direction about the speaker does not use. */
+const SECOND_PERSON_RE = /(?<![\p{L}])(ty|ci|cię|ciebie|tobie|tobą|twój|twoja|twoje|twoją|twojego|twojej|wy|was|wam|wami|wasz|wasza|wasze|waszą|waszego|waszej|pan|pani|pana|panu|panie|państwo)(?![\p{L}])/iu;
+/** A gesture told in the third person present ("poprawia kurtkę", "gładzi brodę", "przebija się świst"): with "jego", "jej" or "się" it describes the speaker instead of being said by them. */
+const GESTURE_RE = /(?<![\p{L}])(poprawia|gładzi|drapie|kiwa|przebija|zerka|spogląda|patrzy|marszczy|wzdycha|pochyla|nachyla|unosi|podnosi|opuszcza|odchrząkuje|wzrusza|krzywi|uśmiecha|rozgląda|ścisza|zaciska|stuka|przestępuje|ociera|przeciera|odkłada|wskazuje|mruży|przełyka|chrząka|kaszle|drży|trzęsą|trzęsie)(?![\p{L}])/iu;
+const ABOUT_SPEAKER_RE = /(?<![\p{L}])(jego|jej|się)(?![\p{L}])/iu;
 
 /** A health or Echo strain count: the word for what is counted next to a number or "points". */
 const TALLY_WHAT = /\b(zdrowi[a-zęó]*|napięci[a-zęó]*|hp|punkt[a-zóy]* życia)\b/i;
@@ -77,8 +89,8 @@ export function cleanSpeech(text: string): string {
       break;
     }
   }
-  // Dialogue dashes (U+2014): a leading one goes, an inner one around "mówi cicho" reads as a comma. The table never shows a long dash.
-  t = t.replace(/^[-–\u2014]\s+/, '').replace(/\s*\u2014\s*([.,!?…]|$)/g, '$1').replace(/\s*\u2014\s*/g, ', ').replace(/,\s*,/g, ',');
+  // Dialogue dashes (U+2014, or an en dash with spaces used as one, "Blok Techniczny – pomieszczenie"): a leading one goes, an inner one reads as a comma. The table never shows a long dash; a range ("8–14") keeps its short one.
+  t = t.replace(/^[-–\u2014]\s+/, '').replace(/\s*(?:\u2014|\s\u2013\s)\s*([.,!?…]|$)/g, '$1').replace(/\s*(?:\u2014|\s\u2013\s)\s*/g, ', ').replace(/,\s*,/g, ',');
   // A quote opened in one sentence and closed in the next leaves dangling marks in both segments: drop them.
   const opening = (t.match(/[„“«]/g) ?? []).length;
   const closing = (t.match(/[”»]/g) ?? []).length;
@@ -88,13 +100,28 @@ export function cleanSpeech(text: string): string {
 }
 
 /** Words in capitals ("Karczmarka JORUNN", a sign that reads "TWOJA TOŻSAMOŚĆ ROZMYWA SIĘ") are read letter by letter by the voice: each such run becomes plain text with a capital first letter. Roman numerals ("III") stay. */
-export function unshout(text: string): string {
-  return text.replace(/(?<!\p{L})\p{Lu}{2,}(?:[\s,;-]+\p{Lu}{2,})*(?!\p{L})/gu, (run) => (/^[IVXLC]+$/.test(run) ? run : run.charAt(0) + run.slice(1).toLowerCase()));
+export function unshout(text: string, names: ReadonlySet<string> = new Set()): string {
+  return text.replace(/(?<!\p{L})\p{Lu}{2,}(?:[\s,;-]+\p{Lu}{2,})*(?!\p{L})/gu, (run) => (/^[IVXLC]+$/.test(run) || (acronym(run) && !names.has(run.toLowerCase())) ? run : run.charAt(0) + run.slice(1).toLowerCase()));
+}
+
+/** Short words a shout is made of ("NIE!", "TAK", "STOP"): lowered like the rest. */
+const SHOUTED_WORDS = new Set(['nie', 'tak', 'co', 'to', 'ja', 'ty', 'my', 'wy', 'on', 'ona', 'ono', 'oni', 'na', 'do', 'za', 'od', 'po', 'bo', 'jak', 'ten', 'ta', 'te', 'aż', 'już', 'hej', 'oj', 'aj', 'no', 'ale', 'lub', 'czy', 'kto', 'ile', 'tu', 'tam', 'hop', 'ha', 'ło', 'ups', 'och', 'ach', 'ech', 'ej', 'też', 'się', 'mi', 'mu', 'go', 'ją', 'je', 'ze', 'we', 'w', 'z', 'a', 'i', 'o', 'u']);
+
+/** A lone short word in capitals that is no Polish word and no name of the story ("YUN" is Yun): an abbreviation ("lampa UV", "DNA"), which stays as written. */
+function acronym(run: string): boolean {
+  return /^\p{Lu}{2,3}$/u.test(run) && !SHOUTED_WORDS.has(run.toLowerCase());
+}
+
+/** Second-person pronouns the model writes with a capital, as in a letter ("ten Twój ton", "czekają na Was"): spoken lines lower them unless they open a sentence. */
+const LETTER_PRONOUNS = /(?<=[\p{L}\p{N},;)]\s+)(Ty|Ci|Cię|Ciebie|Tobie|Tobą|Twój|Twoja|Twoje|Twojego|Twojej|Twojemu|Twoim|Twoją|Twoich|Twoimi|Wy|Was|Wam|Wami|Wasz|Wasza|Wasze|Waszego|Waszej|Waszemu|Waszym|Waszą|Waszych|Waszymi)(?!\p{L})/gu;
+export function unletter(text: string): string {
+  return text.replace(LETTER_PRONOUNS, (w) => w.toLowerCase());
 }
 
 export class NarrationStreamParser {
   private readonly aliases = new Map<string, string>();
   private readonly minLength: number;
+  private readonly proper: Set<string>;
   private line = '';
   private lineSpeaker: string | null = null;
   private currentSpeaker = NARRATOR;
@@ -103,11 +130,14 @@ export class NarrationStreamParser {
   private lastCharacter: string | null = null;
   private handBack = false;
   private lastText = '';
+  /** Sentences already emitted from the current line: only the first one can be a stage direction. */
+  private lineSentences = 0;
 
   constructor(options: NarrationParserOptions) {
     for (const a of NARRATOR_ALIASES) this.aliases.set(a, NARRATOR);
     for (const [label, id] of Object.entries(options.aliases)) this.aliases.set(normalizeLabel(label), id);
     this.minLength = options.minSegmentLength ?? 24;
+    this.proper = new Set((options.properNouns ?? []).map((w) => w.toLowerCase()));
   }
 
   /** Feeds a chunk of model output. Returns segments that are complete and ready for speech. */
@@ -176,13 +206,14 @@ export class NarrationStreamParser {
       const words = label.split(/\s+/);
       const shouted = label.length >= 3 && label === label.toUpperCase() && label !== label.toLowerCase();
       const rest = this.line.slice(m[0].length);
-      const titledLabel = label.length >= 3 && words.length <= 3 && words.every((w) => /^\p{Lu}/u.test(w));
+      // "Windykator 1:" numbers one of a few alike.
+      const titledLabel = label.length >= 3 && words.length <= 3 && /^\p{Lu}/u.test(words[0]) && words.every((w) => /^[\p{Lu}\p{N}]/u.test(w));
       // "Starzec: Możesz..." is speech; "Wtem: za oknem..." is prose. A titled label counts only before a capital, so wait for the first letter.
       if (titledLabel && !rest && !lineComplete) return;
       const titled = titledLabel && /^["„«(\u2014-]?\s*\p{Lu}/u.test(rest);
       if (shouted || titled) {
         // An unlisted extra in the speaker format ("MĘŻCZYZNA PRZY OKNIE: ...", "Starzec: ..."): their own line under their own label, not the narrator reading the label aloud.
-        const name = shouted ? `${label.charAt(0)}${label.slice(1).toLowerCase()}` : label;
+        const name = shouted ? words.map((w, i) => (i === 0 || this.proper.has(w.toLowerCase()) ? w.charAt(0) + w.slice(1).toLowerCase() : w.toLowerCase())).join(' ') : label;
         this.lineSpeaker = `${EXTRA_SPEAKER}${name}`;
         this.currentSpeaker = this.lineSpeaker;
         this.line = rest;
@@ -223,18 +254,55 @@ export class NarrationStreamParser {
   }
 
   private emitSentences(out: NarrationSegment[], flushAll: boolean): void {
+    // A new speaker's label after a finished sentence starts a new line, as if the model had broken it there.
+    if (this.lineSentences > 0 && this.labelInLine()) {
+      this.flushPending(out);
+      this.lineSpeaker = null;
+      this.lineSentences = 0;
+      this.tryResolvePrefix(flushAll);
+      if (this.lineSpeaker === null) return;
+    }
     for (;;) {
       const m = SENTENCE_END_RE.exec(this.line);
       if (this.splitAside(out, m?.index ?? this.line.length)) continue;
       if (!m) break;
       const end = m.index + m[1].length;
-      this.emit(out, this.line.slice(0, end));
+      this.emitSentence(out, this.line.slice(0, end));
       this.line = this.line.slice(end + m[2].length);
     }
     if (flushAll && this.line.trim()) {
-      this.emit(out, this.line);
+      this.emitSentence(out, this.line);
       this.line = '';
     }
+  }
+
+  /** Whether the rest of the line opens with a speaker's label: one in capitals ("VARGA:") or a name the story knows ("Kasimir:"). */
+  private labelInLine(): boolean {
+    const m = INLINE_LABEL_RE.exec(this.line);
+    if (!m) return false;
+    const label = m[1]!.trim();
+    if (label.replace(/[^\p{L}]/gu, '').length >= 3 && label === label.toUpperCase()) return true;
+    const who = this.resolveSpeaker(label);
+    return !!who && who !== this.lineSpeaker;
+  }
+
+  /** Sends what waits to be merged, so the next speaker starts clean. */
+  private flushPending(out: NarrationSegment[]): void {
+    if (!this.pending) return;
+    out.push(this.pending);
+    this.pending = null;
+  }
+
+  /** Emits one sentence of the line, giving a stage direction that opens a character's line to the narrator. */
+  private emitSentence(out: NarrationSegment[], sentence: string): void {
+    if (this.lineSentences++ > 0 || !this.describesSpeaker(sentence)) {
+      this.emit(out, sentence);
+      return;
+    }
+    const who = this.lineSpeaker;
+    this.lineSpeaker = NARRATOR;
+    this.emit(out, sentence);
+    this.lineSpeaker = who;
   }
 
   /**
@@ -254,9 +322,20 @@ export class NarrationStreamParser {
     return true;
   }
 
+  /**
+   * The first sentence of a character's line that is a stage direction about them ("KASIMIR: Przez filtr w jego gardle przebija się świst, gdy poprawia kurtkę. Vellum przysłało mi rachunek..."): a gesture in the third person, with no word of the speaker about themselves or to anyone, and no question, exclamation or quote. It goes to the narrator; the rest of the line stays the character's.
+   */
+  private describesSpeaker(sentence: string): boolean {
+    const who = this.lineSpeaker;
+    if (!who || who === NARRATOR || who.startsWith('seat:')) return false;
+    if (!/\.["”»)]*\s*$/u.test(sentence) || /[?!]/.test(sentence) || /^\s*["„«\u2014-]/u.test(sentence)) return false;
+    return GESTURE_RE.test(sentence) && ABOUT_SPEAKER_RE.test(sentence) && !FIRST_PERSON_RE.test(sentence) && !SECOND_PERSON_RE.test(sentence);
+  }
+
   private finishLine(out: NarrationSegment[]): void {
     this.tryResolvePrefix(true);
     if (this.lineSpeaker !== null) this.emitSentences(out, true);
+    this.lineSentences = 0;
     if (this.lineSpeaker !== null && this.lineSpeaker !== NARRATOR && !this.lineSpeaker.startsWith('seat:')) this.lastCharacter = this.lineSpeaker;
     this.handBack = this.lineSpeaker === NARRATOR && this.lastText.endsWith(':');
     this.line = '';
@@ -269,7 +348,7 @@ export class NarrationStreamParser {
   }
 
   private emit(out: NarrationSegment[], raw: string): void {
-    const text = unshout(dropTallies(cleanSpeech(raw)));
+    const text = unletter(unshout(dropTallies(cleanSpeech(raw)), this.proper));
     if (!text || !/[\p{L}\p{N}]/u.test(text)) return;
     this.lastText = text;
     const speaker = this.lineSpeaker ?? this.currentSpeaker;

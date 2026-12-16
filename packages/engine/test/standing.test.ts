@@ -9,9 +9,9 @@ const factions = [
 ];
 
 describe('faction standing', () => {
-  it('helping a faction sours its foes; a great service warms its allies too', () => {
+  it('a small help stays with that faction; a great service sours its foes and warms its allies', () => {
     const small = applyStanding({}, factions, [{ faction: 'zakon', delta: 1 }]);
-    expect(small.standing).toEqual({ zakon: 1, gasiciele: -1, krag: -1 });
+    expect(small.standing).toEqual({ zakon: 1 });
     const great = applyStanding({}, factions, [{ faction: 'zakon', delta: 2 }]);
     expect(great.standing).toEqual({ zakon: 2, gasiciele: -1, krag: -1, trakty: 1 });
     expect(great.changes.map((c) => c.cause)).toEqual(['direct', 'foe', 'foe', 'ally']);
@@ -24,7 +24,7 @@ describe('faction standing', () => {
   });
 
   it('a faction the heroes dealt with directly is not also moved by a ripple', () => {
-    expect(applyStanding({}, factions, [{ faction: 'zakon', delta: 1 }, { faction: 'gasiciele', delta: 1 }]).standing).toEqual({ zakon: 1, gasiciele: 1, krag: -1 });
+    expect(applyStanding({}, factions, [{ faction: 'zakon', delta: 2 }, { faction: 'gasiciele', delta: 1 }]).standing).toEqual({ zakon: 2, gasiciele: 1, krag: -1, trakty: 1 });
   });
 
   it('names the standing in a word', () => {

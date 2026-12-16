@@ -21,6 +21,8 @@ export const interpretSchema = z.object({
   spell: z.string().nullable().default(null),
   /** USE_ITEM or HEAL: the id of the elixir the hero drinks or gives, or null. */
   item: z.string().nullable().default(null),
+  /** The things the hero must have on them for this ("pigułki" to sell, "lina" to climb down): checked against the hero's pack before the story lets it happen. */
+  uses: z.array(z.string().max(60)).max(3).default([]),
 });
 export type Interpretation = z.infer<typeof interpretSchema>;
 
@@ -95,6 +97,10 @@ export const aftermathSchema = z.object({
   placeChange: z.string().nullable().default(null),
   /** Days that passed in this exchange: a night's sleep is 1, a journey of several days its length; 0 within the same day. */
   daysPassed: z.number().int().min(0).max(30).default(0),
+  /** The time of day after this exchange when it changed (a night's sleep, waiting until evening): rano, południe, popołudnie, wieczór or noc; null when it did not. */
+  timeOfDay: z.string().max(20).nullable().default(null),
+  /** How many minutes this exchange took, roughly: a word or a look 1–5, a walk through a building 5–15, a long search or a job as long as it took. Days slept or travelled go in daysPassed. */
+  minutesPassed: z.number().int().min(0).max(1440).nullable().default(null),
   /** The table's name with a faction changed: the heroes clearly helped (positive) or harmed it (negative) in this exchange. */
   standing: z.array(z.object({ faction: z.string(), delta: z.number().int().min(-2).max(2), reason: z.string() })).max(2).default([]),
   /** People the GM brought into the story who are not in the cast yet and will matter again (they spoke, gave a name, offered help): they join the cast with a portrait and a voice. */
@@ -111,6 +117,8 @@ export const aftermathSchema = z.object({
     .default(null),
   /** What anyone looking at the scene would now see differently (someone lying on the floor, a hand rising from the snow), as an English instruction for editing the scene picture, or null. */
   picture: z.string().nullable().default(null),
+  /** The narration's sentence that shows the change in the picture, copied word for word: code checks it is there and that it happens in this place, not in a room the story only mentions. */
+  pictureSeen: z.string().nullable().default(null),
 });
 export type Aftermath = z.infer<typeof aftermathSchema>;
 
@@ -118,7 +126,7 @@ export type Aftermath = z.infer<typeof aftermathSchema>;
 const seat = z.enum(['1', '2']);
 const quote = z.string().max(300);
 export const ledgerSchema = z.object({
-  coins: z.array(z.object({ seat, delta: z.number().int().min(-1000).max(1000), evidence: quote, consent: quote.nullable().default(null) })).max(3).default([]),
+  coins: z.array(z.object({ seat, delta: z.number().int().min(-100000).max(100000), evidence: quote, consent: quote.nullable().default(null) })).max(3).default([]),
   items: z.array(z.object({ seat, name: z.string().min(2).max(80), count: z.number().int().min(1).max(50).default(1), gone: z.boolean().default(false), evidence: quote, consent: quote.nullable().default(null) })).max(3).default([]),
   elixirs: z.array(z.object({ seat, id: z.string(), count: z.number().int().min(-5).max(5), evidence: quote, consent: quote.nullable().default(null) })).max(3).default([]),
   goalsDone: z.array(z.object({ id: z.number().int(), evidence: quote })).max(3).default([]),
@@ -134,6 +142,13 @@ export const chapterCheckSchema = z.object({
   evidence: z.string(),
 });
 export type ChapterCheck = z.infer<typeof chapterCheckSchema>;
+
+/** Is a clue the scribe wrote worth the heroes' journal: does it move them toward a goal or a secret of the chapter? */
+export const clueCheckSchema = z.object({
+  helps: z.boolean(),
+  /** Why, in a few words, for the log. */
+  why: z.string().max(200),
+});
 
 export const creatorDraftSchema = z.object({
   name: z.string().nullable(),
@@ -215,9 +230,23 @@ export const bondSchema = z.object({
 export type Bond = z.infer<typeof bondSchema>;
 
 /** JSON schema suitable for Ollama structured output. */
+/** The longest bound a grammar may carry: llama.cpp (Ollama 0.31) refuses to build a grammar with a repeat of 2000 or more ("failed to parse grammar"), which broke every adventure at its first step. */
+export const GRAMMAR_MAX_REPEAT = 1999;
+
+/** A longer bound leaves the grammar; the schema still checks the answer once it comes. */
+function fitGrammar(node: unknown): void {
+  if (Array.isArray(node)) return node.forEach(fitGrammar);
+  if (!node || typeof node !== 'object') return;
+  const o = node as Record<string, unknown>;
+  for (const key of ['maxLength', 'maxItems']) if (typeof o[key] === 'number' && (o[key] as number) > GRAMMAR_MAX_REPEAT) delete o[key];
+  for (const key of ['minLength', 'minItems']) if (typeof o[key] === 'number' && (o[key] as number) > GRAMMAR_MAX_REPEAT) o[key] = GRAMMAR_MAX_REPEAT;
+  Object.values(o).forEach(fitGrammar);
+}
+
 export function toJsonSchema(schema: z.ZodType): Record<string, unknown> {
   const json = z.toJSONSchema(schema, { target: 'draft-7' }) as Record<string, unknown>;
   delete json.$schema;
+  fitGrammar(json);
   return json;
 }
 

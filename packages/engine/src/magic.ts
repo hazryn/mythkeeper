@@ -2,6 +2,7 @@ import type { CharacterSheet } from './character';
 import { HEALING_ELIXIR, SPELL_TIERS, fillTerm, type Elixir, type Ruleset, type Spell, type SpellTier } from './ruleset';
 import type { LoreEntry } from './content';
 import { OFFENSIVE_SCHOOLS, potionCount } from './combat';
+import { fold } from './text';
 
 /** Level points a spell costs to learn, by tier. */
 export const SPELL_COST: Record<SpellTier, number> = { sztuczka: 1, czar: 2, rytual: 3 };
@@ -12,6 +13,22 @@ export const SPELL_TIER_LABEL: Record<SpellTier, string> = { sztuczka: 'sztuczka
 export function knownSpells(ruleset: Ruleset, sheet: Pick<CharacterSheet, 'spells'>): Spell[] {
   const known = new Set(sheet.spells ?? []);
   return ruleset.spells.filter((s) => known.has(s.id));
+}
+
+/** Four-letter word starts too common in Polish to tie a sentence to a spell ("przez", "wszystkie", "twoja"). */
+const COMMON_STEMS = new Set(['prze', 'przy', 'wszy', 'ktor', 'tylk', 'jesz', 'kied', 'jesl', 'pote', 'nawe', 'bard', 'twoj', 'swoj', 'moje', 'moja', 'mozn', 'jest', 'beda', 'kazd', 'zaws', 'tego', 'teraz', 'tera', 'albo', 'dopo', 'okol', 'kilk', 'chwi', 'ktos', 'cos']);
+
+function stems(text: string): Set<string> {
+  return new Set((fold(text).match(/\p{L}{5,}/gu) ?? []).map((w) => w.slice(0, 4)).filter((w) => !COMMON_STEMS.has(w)));
+}
+
+/** Does what the player said fit this spell at all? The interpreter picks a hero's only spell for anything technical ("I plug the scanner into the intercom" cast as a blur), so a known spell counts only when the words touch its name or effect, or the player says they cast. Lenient on purpose: one shared word start is enough. */
+export function fitsSpell(ruleset: Pick<Ruleset, 'terms'>, said: string, spell: Pick<Spell, 'name' | 'effect'>): boolean {
+  const casting = [ruleset.terms.cast.me, ruleset.terms.spell, 'czar', 'zaklęcie', 'rzucam'];
+  const words = stems(said);
+  if (casting.some((c) => [...stems(c.length >= 5 ? c : `${c}xx`)].some((x) => words.has(x)))) return true;
+  const own = stems(`${spell.name} ${spell.effect}`);
+  return [...words].some((w) => own.has(w));
 }
 
 /** Above this level a side school teaches nothing more; its rituals never. */

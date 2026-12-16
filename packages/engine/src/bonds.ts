@@ -27,22 +27,35 @@ function settle(b: NpcBond): NpcBond {
   return b;
 }
 
+/** One bad word does not turn a friend into an enemy, nor one kind deed an enemy into a lover: a warm bond (or a warm standing) that would flip to hatred only ends, and the level drops; hatred is earned once the level has sunk to dislike. The same the other way round. */
+function turned(was: NpcBond, kind: BondKind | null, level: number): BondKind | null {
+  if (kind === 'hate' && (was.kind === 'love' || was.kind === 'friend' || level > 0)) return null;
+  if ((kind === 'love' || kind === 'friend') && (was.kind === 'hate' || level < 0)) return null;
+  return kind;
+}
+
 /** How a person stands with the hero in this seat: their own bond, or the attitude toward the whole party. */
 export function bondOf(state: { attitude: number; bonds?: NpcBonds | null }, seat: '1' | '2'): NpcBond {
   return state.bonds?.[seat] ?? { level: state.attitude, kind: null };
 }
 
 /** One change the scribe saw, at most two steps a turn: toward one hero (from the party attitude when they had no bond yet), or toward the whole party and every bond with it. */
-export function applyRelation(state: { attitude: number; bonds?: NpcBonds | null }, r: RelationChange): { attitude: number; bonds: NpcBonds } {
+export function applyRelation(state: { attitude: number; bonds?: NpcBonds | null }, r: RelationChange, seats: readonly ('1' | '2')[] = []): { attitude: number; bonds: NpcBonds } {
   const delta = Math.max(-2, Math.min(2, Math.round(r.delta)));
   const bonds: NpcBonds = { ...(state.bonds ?? {}) };
   if (r.seat === 'all') {
-    for (const k of Object.keys(bonds) as ('1' | '2')[]) bonds[k] = settle({ ...bonds[k]!, level: clamp(bonds[k]!.level + delta) });
+    // A kind of bond with the whole party ("Hanu feeds them and shares what he knows": friendship) is a bond with every hero in the story who has none yet; a lover stays a lover.
+    const given = r.kind && r.kind !== 'none' ? seats.filter((k) => !bonds[k]?.kind) : [];
+    for (const k of given) {
+      const level = clamp(bondOf(state, k).level + delta);
+      bonds[k] = settle({ level, kind: turned(bondOf(state, k), r.kind as BondKind, level) });
+    }
+    for (const k of Object.keys(bonds) as ('1' | '2')[]) if (!given.includes(k)) bonds[k] = settle({ ...bonds[k]!, level: clamp(bonds[k]!.level + delta) });
     return { attitude: clamp(state.attitude + delta), bonds };
   }
   const was = bondOf(state, r.seat);
-  const kind = r.kind === 'none' ? null : (r.kind ?? was.kind);
-  bonds[r.seat] = settle({ level: clamp(was.level + delta), kind });
+  const level = clamp(was.level + delta);
+  bonds[r.seat] = settle({ level, kind: turned(was, r.kind === 'none' ? null : (r.kind ?? was.kind), level) });
   return { attitude: state.attitude, bonds };
 }
 

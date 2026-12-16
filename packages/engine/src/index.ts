@@ -19,6 +19,7 @@ export * from './magic';
 export * from './places';
 export * from './standing';
 export * from './calendar';
+export * from './clock';
 export * from './journey';
 export * from './cues';
 export * from './bonds';

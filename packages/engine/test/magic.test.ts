@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCharacter } from '../src/character';
-import { carriedElixirs, rulesetWikiPages, elixirCount, findKnownSpell, giveElixir, knownSpells, learnableSpells, purse, settleTrade } from '../src/magic';
+import { carriedElixirs, rulesetWikiPages, elixirCount, findKnownSpell, fitsSpell, giveElixir, knownSpells, learnableSpells, purse, settleTrade } from '../src/magic';
 import { purchaseBlocked, purchaseCost, spendPoints } from '../src/progress';
 import { HEALING_ELIXIR, validateRuleset, type Ruleset } from '../src/ruleset';
 import { ruleset as base } from './helpers';
@@ -100,5 +100,20 @@ describe('magic', () => {
     expect(korzen.body).toContain('- **Mowa zwierząt** (poziom 1, Napięcie 1): Rozmowa ze zwierzęciem przez scenę.');
     expect(korzen.body).toContain('test Wiedzy tajemnej 15');
     expect(pages.find((p) => p.id === 'eliksiry')!.body).toContain('**Kocie Oko** (około 40 srebrnych koron)');
+  });
+});
+
+describe('fitsSpell', () => {
+  const terms = { terms: { ...base.terms, spell: 'program', cast: { me: 'Odpalam', you: 'Odpalasz', they: 'odpala' } } };
+  const blur = { name: 'Rozmycie', effect: 'Na kilka chwil twoja sylwetka rozmywa się w deszczu i neonie: masz przewagę na ukrycie się albo zniknięcie w tłumie.' };
+
+  it('refuses a hero\'s only spell for plugging a scanner into the intercom', () => {
+    expect(fitsSpell(terms, 'Podpinam skaner do domofonu w chłodni i puszczam dowód z Laboratorium K na wszystkie domofony w Ulu, niech każdy lokator usłyszy.', blur)).toBe(false);
+  });
+
+  it('takes the spell named, its effect told in other words, or a cast said aloud', () => {
+    expect(fitsSpell(terms, 'Rozmywam się w tłumie przy straganie.', blur)).toBe(true);
+    expect(fitsSpell(terms, 'Znikam między ludźmi, zanim mnie zauważą.', blur)).toBe(true);
+    expect(fitsSpell(terms, 'Odpalam to, co mam w ramieniu.', blur)).toBe(true);
   });
 });

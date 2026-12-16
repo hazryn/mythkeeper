@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { NarrationStreamParser, cleanSpeech, dropTallies, parseNarration } from '../src/narration';
+import { NarrationStreamParser, cleanSpeech, dropTallies, parseNarration, unletter } from '../src/narration';
 
 const aliases = { mira: 'mira', 'mira venn': 'mira', wit: 'wit', grabarz: 'wit' };
 
@@ -128,6 +128,8 @@ describe('misspelled speaker labels', () => {
   it('never shows a long dash: a leading dialogue dash goes, an inner one reads as a comma', () => {
     const segs = parseNarration('NARRATOR: \u2014 Nie znam go \u2014 mówi cicho Jorunn. \u2014 Ale widzę go.', { aliases: {} });
     expect(segs.map((x) => x.text).join(' ')).not.toContain('\u2014');
+    // An en dash with spaces stands for one too; a range keeps its short dash.
+    expect(parseNarration('NARRATOR: Za bramą rozpościera się Blok Techniczny \u2013 pomieszczenie pełne szaf. Pięter jest 8\u201314.', { aliases: {} }).map((x) => x.text).join(' ')).toBe('Za bramą rozpościera się Blok Techniczny, pomieszczenie pełne szaf. Pięter jest 8\u201314.');
     expect(segs[0]!.text).toBe('Nie znam go, mówi cicho Jorunn.');
   });
   it('gives an unlabelled line after a character\'s line back to the narrator', () => {
@@ -161,6 +163,32 @@ describe('misspelled speaker labels', () => {
     // A colon in the character's own words is not an aside.
     expect(parseNarration('KETHRA: Powiem ci tak: kamień nie zapomina.', { aliases }).map((x) => x.speaker)).toEqual(['kethra']);
   });
+  it('gives a stage direction that opens a character\'s line to the narrator', () => {
+    const aliases = { kasimir: 'kasimir' };
+    const text = 'KASIMIR: Przez filtr w jego gardle przebija się świst nerwowego oddechu, gdy poprawia kurtkę Związku Tamy. Vellum przysłało mi rachunek za Pulsar siostry.';
+    expect(parseNarration(text, { aliases }).map((x) => [x.speaker, x.text])).toEqual([
+      ['narrator', 'Przez filtr w jego gardle przebija się świst nerwowego oddechu, gdy poprawia kurtkę Związku Tamy.'],
+      ['kasimir', 'Vellum przysłało mi rachunek za Pulsar siostry.'],
+    ]);
+    // Words about someone else, a gesture said to the listener, or a later sentence stay the character's.
+    for (const said of ['KASIMIR: Jego siostra nie żyje. Ja to wiem.', 'KASIMIR: Pan się uśmiecha, a mnie nie do śmiechu.', 'KASIMIR: Nie wiem. Ona się krzywi, jak o tym mówię.']) {
+      expect(parseNarration(said, { aliases }).map((x) => x.speaker)).toEqual(['kasimir']);
+    }
+  });
+  it('reads a label with a bracketed stage direction or one in the middle of a line as a new speaker', () => {
+    const aliases = { kasimir: 'kasimir', varga: 'kasimir', dess: 'dozorczyni' };
+    const parts = (text: string) => parseNarration(text, { aliases }).map((x) => [x.speaker, x.text]);
+    expect(parts('NARRATOR: Mężczyzna patrzy na Kilona.\nVARGA (zmęczonym głosem): To ja pisałem.')).toEqual([['narrator', 'Mężczyzna patrzy na Kilona.'], ['kasimir', 'To ja pisałem.']]);
+    expect(parts('NARRATOR: Mężczyzna patrzy na Kilona. VARGA: To ja pisałem. Dess: Cisza tam!')).toEqual([['narrator', 'Mężczyzna patrzy na Kilona.'], ['kasimir', 'To ja pisałem.'], ['dozorczyni', 'Cisza tam!']]);
+    expect(parts('NARRATOR: Ktoś pukał. STRAŻNIK: Otwierać!')).toEqual([['narrator', 'Ktoś pukał.'], ['extra:Strażnik', 'Otwierać!']]);
+    // A colon in prose is not a label.
+    expect(parts('NARRATOR: Drzwi skrzypią. Na kartce napis: Nie odbierać.').map((x) => x[0])).toEqual(['narrator']);
+  });
+  it('keeps a short abbreviation in capitals, but not a shouted word or a name', () => {
+    const p = new NarrationStreamParser({ aliases: {}, properNouns: ['yun'] });
+    const segs = [...p.push('NARRATOR: Buczy lampa UV, a na ścianie ktoś napisał NIE i YUN. Test DNA trwa.\n'), ...p.end()];
+    expect(segs.map((x) => x.text).join(' ')).toBe('Buczy lampa UV, a na ścianie ktoś napisał Nie i Yun. Test DNA trwa.');
+  });
   it('drops the unfinished last sentence of an answer cut at the length limit', () => {
     const p = new NarrationStreamParser({ aliases: {} });
     const segs = [...p.push('Chłopak pochyla się do przodu. Szron na rzęsach znów zaczyna osiadać, jakby każ'), ...p.end({ cut: true })];
@@ -172,5 +200,36 @@ describe('misspelled speaker labels', () => {
     const p = new NarrationStreamParser({ aliases: { jorunn: 'jagna', nyela: 'milena' } });
     const segs = [...p.push('NARRATOR: Karczmarka JORUNN odwraca się do ognia, a NYELA podnosi tabliczkę: TWOJA TOŻSAMOŚĆ ROZMYWA SIĘ, BY ON MÓGŁ ZOSTAĆ. Rozdział III się zaczyna.\n'), ...p.end()];
     expect(segs.map((x) => x.text).join(' ')).toBe('Karczmarka Jorunn odwraca się do ognia, a Nyela podnosi tabliczkę: Twoja tożsamość rozmywa się, by on mógł zostać. Rozdział III się zaczyna.');
+  });
+});
+
+describe('unletter', () => {
+  it('lowers second-person pronouns written with a capital inside a sentence', () => {
+    expect(unletter('Chyba że lubi ten Twój ton.')).toBe('Chyba że lubi ten twój ton.');
+    expect(unletter('W głębi korytarza czekają na Was systemy, a Ciebie ktoś woła.')).toBe('W głębi korytarza czekają na was systemy, a ciebie ktoś woła.');
+  });
+  it('keeps them at the start of a sentence and leaves other words alone', () => {
+    expect(unletter('Twoja ręka drży. Wasza drużyna milczy.')).toBe('Twoja ręka drży. Wasza drużyna milczy.');
+    expect(unletter('Mówi do Wyrwidęba i Tytusa.')).toBe('Mówi do Wyrwidęba i Tytusa.');
+  });
+});
+
+describe('shouted labels', () => {
+  it('keeps the capital of the world\'s proper names in a label written in capitals', () => {
+    const p = new NarrationStreamParser({ aliases: {}, properNouns: ['vellum'] });
+    const segs = [...p.push('REPREZENTANT VELLUM: Proszę podać kod autoryzacji wszczepu.\n'), ...p.end()];
+    expect(segs[0]!.speaker).toBe('extra:Reprezentant Vellum');
+  });
+  it('takes a numbered label for one of a few alike', () => {
+    const p = new NarrationStreamParser({ aliases: {} });
+    const segs = [...p.push('Windykator 1: Procedura zakłócona. Proszę o wycofanie się.\n'), ...p.end()];
+    expect(segs.map((s) => s.speaker)).toEqual(['extra:Windykator 1']);
+  });
+});
+
+describe('sentence ends', () => {
+  it('keeps a sentence whole across an ellipsis before a small letter', () => {
+    const segs = parseNarration('YUN: Pamiętajcie o podłożu, tu konstrukcja ma... niestabilne parametry. Idziemy dalej korytarzem.', { aliases: { yun: 'yun' }, minSegmentLength: 1 });
+    expect(segs.map((x) => x.text)).toEqual(['Pamiętajcie o podłożu, tu konstrukcja ma... niestabilne parametry.', 'Idziemy dalej korytarzem.']);
   });
 });

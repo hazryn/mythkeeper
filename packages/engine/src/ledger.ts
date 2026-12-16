@@ -7,6 +7,8 @@ export interface LedgerTurn {
   narration: string;
   /** The seat whose hero the rules already let use an elixir this turn: the rules took it off the count, the books do not take it twice. */
   using?: '1' | '2';
+  /** Each hero's name in all its forms ("Bożena", "Bożeny", "Bożenie"): a thing the story hands over goes to the hero it names. */
+  heroes?: Partial<Record<'1' | '2', string[]>>;
 }
 
 /** What the books may change: the goals still open, who is here and who walks with the heroes. A purse too thin is the trade's business (settleTrades refuses the whole deal and tells the player), not the books'. */
@@ -15,6 +17,8 @@ export interface LedgerState {
   present: string[];
   companions: string[];
   maxCompanions: number;
+  /** What each hero carries (pack entries): a thing the acting hero hands to the other one is theirs to give. */
+  carried?: Partial<Record<'1' | '2', string[]>>;
 }
 
 /** Money or a thing promised, not handed over: "jeśli to zrobisz, dostaniesz pięćdziesiąt", "zapłacę ci po robocie", "dam ci też tę kopertę" (folded). */
@@ -38,7 +42,7 @@ const MIN_QUOTE = 8;
 function normalize(text: string): string {
   return fold(text)
     .replace(/[„”"'«»‚‘’`]/g, '')
-    .replace(/[–—-]/g, ' ')
+    .replace(/[–\u2014-]/g, ' ')
     .replace(/[.,!?;:()…]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
@@ -53,7 +57,8 @@ export function quoted(quote: string | null | undefined, text: string): boolean 
 }
 
 function quotedIn(quote: string, text: string): boolean {
-  const pieces = quote.split(/…|\.\.\./).map(normalize).filter((p) => p.length >= MIN_QUOTE);
+  // A cut in the quote may come bracketed, "[...]" or "(…)", as in print.
+  const pieces = quote.split(/[[(]?(?:…|\.\.\.)[\])]?/).map(normalize).filter((p) => p.length >= MIN_QUOTE);
   if (!pieces.length) return false;
   const hay = ` ${normalize(text)} `;
   let from = 0;
@@ -65,6 +70,12 @@ function quotedIn(quote: string, text: string): boolean {
   return true;
 }
 
+/** The whole sentence of the narration a quote was cut from ("kartę pracowniczą Vellum" from "Bożena dostrzega na blacie notes, kartę pracowniczą Vellum i dwie miseczki."), or the quote itself when no one sentence holds it. */
+function sentenceOf(quote: string, narration: string): string {
+  const plain = narration.replace(/^[\p{L}\d_-]+(?::\d+)?: /gmu, '');
+  return (plain.match(/[^.!?…\n]+[.!?…]*/g) ?? []).find((x) => quotedIn(quote, x)) ?? quote;
+}
+
 /** What the player said as a yes, now: their sentences without the questions, the refusals ("nie płacę") and the yes for later ("zapłacę, jak wrócę"). */
 function yesSentences(said: string): string[] {
   return (said.match(/[^.!?…]+[.!?…]*/g) ?? []).map((x) => x.trim()).filter((x) => x && !x.endsWith('?') && !REFUSAL.test(fold(x)) && !LATER.test(fold(x)));
@@ -72,6 +83,17 @@ function yesSentences(said: string): string[] {
 
 export function yesOf(said: string): string {
   return yesSentences(said).join(' ');
+}
+
+/** A quote that speaks of a thing without naming it: "Urządzenie rozpada się", "To pęka", "rzuca nim". */
+const UNNAMED_THING = /^(urzadzenie|przedmiot|sprzet|rzecz|to|ono|ona|on|obudowa|resztki|szczatki|kawalki)(?![a-z])|(?<![a-z])(nim|nia|je)(?![a-z])/;
+
+/** The sentence just before the quote names the thing ("Bożena uderza nośnikiem o burtę. Urządzenie rozpada się na kawałki"): the story shows it go over two sentences. Only when the quote speaks of it without a name, and never when it names another thing the hero carries. */
+function namedJustBefore(quote: string, narration: string, name: string, carried: string[]): boolean {
+  if (!UNNAMED_THING.test(fold(quote).trim())) return false;
+  const sentences = (narration.replace(/^[\p{L}\d_-]+(?::\d+)?: /gmu, '').match(/[^.!?…\n]+[.!?…]*/g) ?? []).map((x) => x.trim()).filter(Boolean);
+  const at = sentences.findIndex((x) => quoted(quote, x));
+  return at > 0 && names(sentences[at - 1], name) && !carried.some((x) => !names(x, name) && names(quote, x));
 }
 
 /** The text names this thing: one of its longer words in any declined form ("latarka" in "Twoja latarka pęka" for "Latarka czołowa"). */
@@ -164,22 +186,48 @@ export function amountIn(quote: string | null | undefined, n: number): boolean {
   return !!quote && amounts(quote).includes(Math.abs(n));
 }
 
+/** "klucz-serwisowy" as a thing's name: "Klucz serwisowy". */
+function thingName(id: string): string {
+  const words = id.replace(/[-_]+/g, ' ').trim();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 /** Things the model booked as ordinary items that are the world's elixirs ("Medpak" is the medpak): moved to the elixirs, so they count in the hero's kit and a sale or a use takes them off the count. An elixir booked under its name gets its id. */
 export function elixirsBooked(l: Ledger, elixirs: { id: string; name: string }[]): Ledger {
   const which = (name: string) => elixirs.find((e) => fold(e.name) === fold(name).trim() || e.id === fold(name).trim().replace(/\s+/g, '-'));
   const moved = l.items.filter((i) => which(i.name));
   // An elixir booked under its name ("Medpak") instead of its id is the same elixir.
   const named = l.elixirs.map((e) => (elixirs.some((x) => x.id === e.id) ? e : { ...e, id: which(e.id)?.id ?? e.id }));
+  // An id the world has no elixir for ("klucz-serwisowy") is a thing booked in the wrong column: it goes to the things and passes their checks, instead of a "service key in a vial".
+  const unknown = named.filter((e) => !elixirs.some((x) => x.id === e.id));
+  const things = unknown.filter((e) => e.count !== 0).map((e) => ({ seat: e.seat, name: thingName(e.id), count: Math.abs(e.count), gone: e.count < 0, evidence: e.evidence, consent: e.consent }));
   return {
     ...l,
-    items: l.items.filter((i) => !which(i.name)),
-    elixirs: [...named, ...moved.map((i) => ({ seat: i.seat, id: which(i.name)!.id, count: i.gone ? -i.count : i.count, evidence: i.evidence, consent: i.consent }))],
+    items: [...l.items.filter((i) => !which(i.name)), ...things],
+    elixirs: [...named.filter((e) => !unknown.includes(e)), ...moved.map((i) => ({ seat: i.seat, id: which(i.name)!.id, count: i.gone ? -i.count : i.count, evidence: i.evidence, consent: i.consent }))],
   };
 }
 
 /**
  * Keeps only the entries the turn proves. Money paid out needs a narration quote of the handover and its amount said in this turn, and a promise is no payment; money, things or elixirs given away need the yes of that hero's own player in their own words (no question, refusal or yes for later); a thing or an elixir gained needs the narration to hand it over (a promise of it is not that), in a trade the deal too, and nothing comes to anyone when a payment of the turn is refused; something lost without a deal needs the narration to show this very thing go; an elixir the rules let the hero use this turn is the rules' to count, and no more than five change hands at once. A goal closes on what the narration shows (a player saying "done" is no proof); the chapter's goal on the screens (0) too, while it is open. A goal the story made impossible is struck out on the narration's word too, or on the player's own words giving it up, never the chapter's own, and never one the books also call done. Someone joins the heroes only from the people here, on what the narration shows, up to the limit.
  */
+/** A player's words of getting rid of their own thing: "wyrzucam", "oddaję", "zostawiam", "niszczę", "rzucam". */
+const GETS_RID = /(?<![a-z])(?:wy|od|po|z)?rzuc\w*|(?<![a-z])odda\w*|(?<![a-z])zostawi\w*|(?<![a-z])(?:z|roz)?niszcz\w*|(?<![a-z])(?:roz|po|z)lam\w*|(?<![a-z])spal\w*|(?<![a-z])porzuc\w*|(?<![a-z])topi\w*|(?<![a-z])wyrzuc\w*/;
+
+/** A thing that falls or lies about ("czytnik upuszcza na podłogę", "na stole leży klucz", "puszcza z ręki klucz, który uderza o beton") is nobody's yet; the quote has to show a hand take it. */
+const DROPPED = /(?<![a-z])(?:upuszcz|upad|spad|wypad|lezy|leza|lezal|toczy sie|turla|wypuszcz|puszcza z r[ae]k|uderza o (?:beton|podlog|ziemi|posadzk|bruk))\w*/;
+/** Seen, not had: "dostrzega porzuconą baterię", "w koszu błyska obudowa". */
+const SEEN = /(?<![a-z])(?:dostrzeg|zauwaz|widzi|widac|widza|blyska|blyszcz|polyskuj|wystaj|spoczywa|majacz)\w*/;
+/** A dish or a drink served at the table ("Kwit podaje Bożenie talerz zupy") is eaten there, not carried: it is booked only when it goes into a bag or is taken for the road. */
+const MEAL = /(?<![a-z])(?:zup[aeyi]?|potrawk\w*|gulasz\w*|wywar\w*|posil\w*|danie|dania|obiad\w*|kolacj\w*|sniadani\w*|piwo|piwa|herbat\w*|kawa|kawe|kawy|grog\w*|wodk\w*|bimbr?\w*|drink\w*|kanapk\w*)(?![a-z])/;
+const TO_GO = /(?<![a-z])(?:na droge|na wynos|na pozniej|zawin\w*|zawij\w*|zapakow\w*|pakuj\w*|chowa\w*|schowa\w*|do torby|do plecaka|do kieszeni|do sakwy|do manierki|do termosu)(?![a-z])/;
+const TAKEN = /(?<![a-z])(?:bierz|bierze|wezm|wzi|podnios|podnosi|zabier|zgarni|chowa|schowa|wrecz|poda|daje|dal|dala|oddaj|lapie|zlapa|chwyt|przejm|wklada|wlozy|trzyma|sieg|siega|zdobyw|zdoby)\w*/;
+
+/** The story speaking to both heroes: "płaci wam", "każdemu z was", "obojgu". */
+const BOTH = /(?<![a-z])(?:wam|wami|was|wasz\w*|kazde\w*|obojgu|oboje|obu|obydw\w*)(?![a-z])/;
+/** The story speaking to the hero: "podaje ci", "przed tobą", "twój". */
+const YOU = /(?<![a-z])(?:ci|cie|ciebie|tobie|toba|twoj\w*|twoi\w*|wam|wami|was|wasz\w*)(?![a-z])/;
+
 export function verifyLedger(l: Ledger, turn: LedgerTurn, state: LedgerState): { accepted: Ledger; rejected: { entry: unknown; why: string }[] } {
   const all = `${turn.said['1']}\n${turn.said['2']}\n${turn.narration}`;
   const rejected: { entry: unknown; why: string }[] = [];
@@ -193,6 +241,16 @@ export function verifyLedger(l: Ledger, turn: LedgerTurn, state: LedgerState): {
     // A short yes ("Płacę.", "Dobra, biorę.") is consent when it is a whole sentence or a whole part of one.
     return quoted(consent, yes.join(' ')) || (!!consent && !!normalize(consent) && yes.flatMap((s) => s.split(/[,;:]/)).some((s) => normalize(s) === normalize(consent)));
   };
+  // "Podaje go dziewczynie" hands the thing to someone else: a hero whose player did not act gets it only when the quote names them, and no hero gets what the quote hands to the other one.
+  const calls = (seat: '1' | '2', quote: string) => (turn.heroes?.[seat] ?? []).some((n) => new RegExp(`(?<![a-z])${fold(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![a-z])`).test(fold(quote)));
+  const forHero = (seat: '1' | '2', quote: string, name?: string): boolean => {
+    if (!turn.heroes || calls(seat, quote)) return true;
+    const other = seat === '1' ? '2' : '1';
+    // The story's "ci" and "tobie" speak to the hero who acted.
+    if (turn.said[seat].trim()) return YOU.test(fold(quote)) || !calls(other, quote);
+    // "Podajesz mu kryształ": the hero who acted hands over what they carry, so it goes to the other hero.
+    return !!name && !!turn.said[other].trim() && (state.carried?.[other] ?? []).some((x) => fold(x).includes(fold(name)) || fold(name).includes(fold(x)));
+  };
   const coins = l.coins.filter((c) => {
     if (c.delta === 0) return keep(c, 'zero');
     if (!quoted(c.evidence, all)) return keep(c, 'dowodu nie ma w turze');
@@ -201,6 +259,8 @@ export function verifyLedger(l: Ledger, turn: LedgerTurn, state: LedgerState): {
     // The quote shows the money handed over; the amount is often said a line before ("Masz dwieście kredytów." then "Kasimir wręcza ci kopertę").
     if (!amountIn(c.evidence, c.delta) && !amountIn(c.consent, c.delta) && !amountIn(all, c.delta)) return keep(c, 'kwota nie padła w turze');
     if (c.delta < 0 && !agreed(c.seat, c.consent)) return keep(c, 'wydatek bez zgody gracza');
+    // Money laid on the counter for the other hero's meal is not money for that hero: what comes in has to come to this hero, or to both ("płaci wam").
+    if (c.delta > 0 && !forHero(c.seat, c.evidence) && !BOTH.test(fold(c.evidence))) return keep(c, 'cytat nie mówi o tym bohaterze');
     return keep(c, null);
   });
   // Money this hero was to pay: what came in this turn is the other half of a trade, and it comes only with the deal. A payment refused (whoever was to pay, one hero may buy for the other) brings nothing to anyone.
@@ -209,10 +269,20 @@ export function verifyLedger(l: Ledger, turn: LedgerTurn, state: LedgerState): {
   const goods = <T extends { seat: '1' | '2'; evidence: string; consent: string | null }>(e: T, losing: boolean, name?: string): boolean => {
     if (!quoted(e.evidence, all)) return keep(e, 'dowodu nie ma w turze');
     // Given away on the player's own yes (players call things their own way: "korzeń" for the mistletoe root), lost without a word only when the story shows this very thing go.
-    if (losing) return keep(e, agreed(e.seat, e.consent) || (quoted(e.evidence, turn.narration) && (!name || names(e.evidence, name))) ? null : 'strata bez zgody i bez narracji');
+    // The story may say "rzuca nim w stronę nocy" of what the player named themselves this turn ("Wyrzucam komunikator przez okno").
+    const own = !!name && yesSentences(turn.said[e.seat]).some((x) => names(x, name) && GETS_RID.test(fold(x)));
+    if (losing) return keep(e, agreed(e.seat, e.consent) || (quoted(e.evidence, turn.narration) && (!name || names(e.evidence, name) || own || namedJustBefore(e.evidence, turn.narration, name, state.carried?.[e.seat] ?? []))) ? null : 'strata bez zgody i bez narracji');
     // What a hero gets the story has to show: the player's "biorę miecz z gabloty" is a wish until the narration hands it over.
     if (!quoted(e.evidence, turn.narration)) return keep(e, 'zdobyczy nie ma w narracji');
     if (PROMISE.test(fold(e.evidence))) return keep(e, 'obietnica, nie przekazanie');
+    // Read in its whole sentence: "kartę pracowniczą Vellum" may be the end of "Bożena dostrzega na blacie…".
+    const told = fold(sentenceOf(e.evidence, turn.narration));
+    if (DROPPED.test(told) && !TAKEN.test(told)) return keep(e, 'leży, nikt tego nie wziął');
+    if (SEEN.test(told) && !TAKEN.test(told)) return keep(e, 'tylko to widać, nikt tego nie wziął');
+    // A meal the other hero already carries (soup taken for the road last time) is a thing passed between them, and it comes over.
+    const fromHero = !!name && (['1', '2'] as const).some((s) => s !== e.seat && (state.carried?.[s] ?? []).some((x) => fold(x).includes(fold(name)) || fold(name).includes(fold(x))));
+    if (name && MEAL.test(fold(name)) && !TO_GO.test(fold(e.evidence)) && !fromHero) return keep(e, 'posiłek do zjedzenia na miejscu, nie zdobycz');
+    if (!forHero(e.seat, e.evidence, name)) return keep(e, 'cytat nie mówi o tym bohaterze');
     if (refused) return keep(e, 'zapłata odrzucona, więc i towar');
     return keep(e, paying(e.seat) && !agreed(e.seat, e.consent) ? 'wymiana bez zgody gracza' : null);
   };

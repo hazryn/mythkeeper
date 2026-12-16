@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -103,6 +104,15 @@ describe('protocol', () => {
     expect(s.properties.kind.enum).toContain('TABLE_TALK');
     expect(toJsonSchema(aftermathSchema)).toHaveProperty('properties.suggestions1');
     expect(toJsonSchema(creatorTurnSchema)).toHaveProperty('properties.draft');
+  });
+
+  it('keeps bounds of 2000 and more out of the grammar, which Ollama cannot build', () => {
+    const s = toJsonSchema(z.object({ premise: z.string().min(80).max(2200), title: z.string().max(70), list: z.array(z.string().max(3000)).max(5) })) as { properties: Record<string, Record<string, unknown> & { items?: Record<string, unknown> }> };
+    expect(s.properties.premise).not.toHaveProperty('maxLength');
+    expect(s.properties.premise.minLength).toBe(80);
+    expect(s.properties.title.maxLength).toBe(70);
+    expect(s.properties.list.items).not.toHaveProperty('maxLength');
+    expect(s.properties.list.maxItems).toBe(5);
   });
 
   it('extracts JSON from fenced or chatty model output', () => {

@@ -9,7 +9,7 @@ export interface PackFile {
 
 /** Keys in the order the hand-written packs use, so a written pack reads like one of them. */
 const PACK_ORDER: (keyof CampaignPack)[] = [
-  'id', 'world', 'title', 'tagline', 'description', 'players', 'evenings', 'premise', 'opening', 'startLocation', 'startDate', 'worldPlace', 'startNpcs', 'cover', 'map', 'bondQuestion', 'chapters', 'gmSecrets', 'generated',
+  'id', 'world', 'title', 'tagline', 'description', 'players', 'evenings', 'premise', 'opening', 'startLocation', 'startDate', 'startTime', 'worldPlace', 'startNpcs', 'cover', 'map', 'bondQuestion', 'chapters', 'gmSecrets', 'generated',
 ];
 const NPC_ORDER: (keyof Npc)[] = ['id', 'name', 'stranger', 'given', 'family', 'aliases', 'role', 'people', 'appearance', 'personality', 'humor', 'knows', 'secrets', 'attitude', 'voice', 'voiceStyle', 'cast', 'portrait', 'portraitPrompt'];
 const LOCATION_ORDER: (keyof Location)[] = ['id', 'name', 'description', 'mood', 'timeOfDay', 'weather', 'image', 'imagePrompt', 'ambience', 'music', 'exits', 'features', 'threats', 'safe', 'pin', 'hidden'];

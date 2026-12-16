@@ -23,7 +23,7 @@ export interface StandingChange {
 }
 
 /**
- * The table's standing after what the heroes did: each change applied, then the ripples. Helping a faction sours each of its foes by one; a great service (two at once) also warms each ally by one. A ripple never ripples further, and no faction moves more than once from ripples in one exchange.
+ * The table's standing after what the heroes did: each change applied, then the ripples. A small help (one) stays between the heroes and that faction; a great service (two at once) sours each of its foes by one and warms each ally by one, because word of it gets around. A ripple never ripples further, and no faction moves more than once from ripples in one exchange.
  */
 export function applyStanding(standing: Standing, factions: Pick<LoreEntry, 'id' | 'allies' | 'foes'>[], changes: { faction: string; delta: number }[]): { standing: Standing; changes: StandingChange[] } {
   const next: Standing = { ...standing };
@@ -40,11 +40,12 @@ export function applyStanding(standing: Standing, factions: Pick<LoreEntry, 'id'
   const direct = changes.filter((c) => byId.has(c.faction) && c.delta);
   for (const c of direct) move(c.faction, Math.max(-2, Math.min(2, Math.trunc(c.delta))), 'direct');
   const touched = new Set(direct.map((c) => c.faction));
+  // A guard let the heroes in for a joke: the guild across the street never hears of it.
   for (const c of direct) {
-    if (c.delta <= 0) continue;
+    if (c.delta < 2) continue;
     const f = byId.get(c.faction)!;
     for (const foe of f.foes) if (!touched.has(foe)) { touched.add(foe); move(foe, -1, 'foe'); }
-    if (c.delta >= 2) for (const ally of f.allies) if (!touched.has(ally)) { touched.add(ally); move(ally, 1, 'ally'); }
+    for (const ally of f.allies) if (!touched.has(ally)) { touched.add(ally); move(ally, 1, 'ally'); }
   }
   for (const k of Object.keys(next)) if (!next[k]) delete next[k];
   return { standing: next, changes: out };

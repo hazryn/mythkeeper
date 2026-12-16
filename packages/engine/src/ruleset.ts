@@ -20,6 +20,8 @@ export const weaponSchema = z.object({
 export const archetypeSchema = z.object({
   id: z.string(),
   name: z.string(),
+  /** The name for a heroine ("Szwaczka" for "Szwacz"), when it differs. */
+  nameFem: z.string().optional(),
   description: z.string(),
   attributes: attributeBonusSchema,
   trained: z.array(z.string()).min(1),
@@ -45,6 +47,8 @@ export const archetypeSchema = z.object({
 export const ancestrySchema = z.object({
   id: z.string(),
   name: z.string(),
+  /** The name for a heroine ("Szwaczka" for "Szwacz"), when it differs. */
+  nameFem: z.string().optional(),
   description: z.string(),
   /** Fixed attribute bonus; `any: 1` means the player chooses (used by humans). */
   attributes: attributeBonusSchema,
@@ -239,4 +243,9 @@ export function validateRuleset(ruleset: Ruleset): string[] {
   const attrKeys = new Set(ruleset.attributes.map((a) => a.key));
   if (attrKeys.size !== 6) problems.push('ruleset must define each of the 6 attributes exactly once');
   return problems;
+}
+
+/** A path's or a people's name in the hero's grammatical gender: "Przebudowana · Szwaczka" for a heroine. */
+export function heroTitle(x: { name: string; nameFem?: string } | undefined, pronouns: string | undefined): string | undefined {
+  return x && (pronouns === 'ona' && x.nameFem ? x.nameFem : x.name);
 }

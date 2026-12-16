@@ -43,6 +43,7 @@ describe('names the table learns by hearing them', () => {
     expect(nameLines(osmy, { given: true, family: false })).toEqual(['Kostek', null]);
     expect(nameLines(osmy, { given: true, family: true })).toEqual(['Kostek', 'Wierzba']);
     expect(nameLabel(jagna, { given: false, family: true })).toBe('Karczmarka Mrozowa');
+    expect(nameLabel({ id: 'rhee', name: 'Paxton Rhee', given: 'Paxton', family: 'Rhee', stranger: 'Mężczyzna w szarym garniturze' }, { given: false, family: true })).toBe('Rhee');
     expect(nameLines(jarosz, undefined)).toEqual(['Jarosz', null]);
   });
 
@@ -61,7 +62,19 @@ describe('roleCaption', () => {
     expect(roleCaption('wędrowny handlarz relikwii wątpliwego pochodzenia, z ludu Skaari')).toBe('Handlarz');
     expect(roleCaption('Stary kowal')).toBe('Kowal');
     expect(roleCaption('Wiedźma')).toBe('Wiedźma');
+    // A member alone says nothing: the body goes with it.
+    expect(roleCaption('Członek Rady Pokładowej, odpowiedzialny za bezpieczeństwo.')).toBe('Członek Rady');
     expect(roleCaption('')).toBe('');
+  });
+
+  it('keeps nouns that end like adjectives and drops adjectives that look like nouns', () => {
+    expect(roleCaption('Dozorczyni pięter 30–35 w Ulu 14, z ramienia Mavik Habitat')).toBe('Dozorczyni');
+    expect(roleCaption('Zmarła laborantka Vellum z kapsuły 31-17')).toBe('Laborantka');
+    expect(roleCaption('Dziewiętnastoletnia nurka z kapsuły 31-20, sąsiadka Ilse')).toBe('Nurka');
+    expect(roleCaption('Pani domu')).toBe('Pani');
+    expect(roleCaption('Siostra kowala')).toBe('Siostra');
+    expect(roleCaption('Brat zmarłej Ilse, pompiarz z Pompowni Siedem')).toBe('Brat');
+    expect(roleCaption('Przedstawia się jako specjalista Vellum Somatics do spraw opieki pośmiertnej, naprawdę dowódca czyścicieli')).toBe('Specjalista');
   });
 });
 
@@ -79,6 +92,17 @@ describe('names the narrator must not say before the table hears them', () => {
   it('puts the stranger label in place of a bare name in the nominative', () => {
     expect(maskUnheard('Kethra Vethak spogląda na ciebie spod brwi.', all, {})).toBe('Krasnoludzka kurierka spogląda na ciebie spod brwi.');
     expect(maskUnheard('Patrzy na was Kethra, blada jak ściana.', all, {})).toBe('Patrzy na was krasnoludzka kurierka, blada jak ściana.');
+  });
+
+  it('cuts the stranger label before a place the sentence already says', () => {
+    const kasimir = { id: 'kasimir', name: 'Kasimir', stranger: 'mężczyzna pod drzwiami 31-17', given: 'Kasimir', aliases: ['Kasimir'] };
+    expect(maskUnheard('Przy windzie wisi domofon, a pod drzwiami 31-17 stoi Kasimir.', [kasimir], {})).toBe('Przy windzie wisi domofon, a pod drzwiami 31-17 stoi mężczyzna.');
+    expect(maskUnheard('Przy windzie stoi Kasimir.', [kasimir], {})).toBe('Przy windzie stoi mężczyzna pod drzwiami 31-17.');
+    const hanu = { id: 'hanu', name: 'Stary Hanu', stranger: 'Kucharz z baru na parterze', given: 'Hanu', aliases: ['Hanu'] };
+    expect(maskUnheard('Za ladą stoi Hanu.', [hanu], {}, 'Bar Pod Rurą')).toBe('Za ladą stoi kucharz.');
+    expect(maskUnheard('Za ladą stoi Hanu.', [hanu], {}, 'Korytarz piętra 31')).toBe('Za ladą stoi kucharz z baru na parterze.');
+    // A word of the full name before the hidden one stays with it, not glued to the label.
+    expect(maskUnheard('Bożena dociera do baru Pod Rurą Starego Hanu.', [hanu], {}, 'Bar Pod Rurą')).toBe('Bożena dociera do baru Pod Rurą Starego.');
   });
 
   it('keeps what the table already heard and leaves other people alone', () => {

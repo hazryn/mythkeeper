@@ -62,6 +62,63 @@ export function nearDuplicate(text: string, existing: readonly string[]): boolea
   });
 }
 
+/** Joining words that say nothing of what a goal is about. */
+const GOAL_STOP = new Set(['oraz', 'przed', 'przez', 'zanim', 'ktory', 'ktora', 'ktore', 'zeby', 'tego', 'jego', 'albo', 'takze', 'jeszcze', 'potem']);
+
+/** "Ominąć węzeł wentylacyjny, aby dotrzeć do szczeliny na piąty pokład": a goal whose purpose is a goal already open is a step on the way to it, not a goal of its own. */
+export function stepToward(text: string, open: readonly string[]): boolean {
+  const purpose = text.match(/(?<!\p{L})(?:aby|żeby|by)(?!\p{L})(.+)$/iu)?.[1];
+  if (!purpose) return false;
+  const content = (t: string) => new Set(stemList(t).filter((w) => w.length >= 4 && !GOAL_STOP.has(w)));
+  const a = content(purpose);
+  return open.some((other) => {
+    const b = content(other);
+    let shared = 0;
+    for (const w of a) if (b.has(w)) shared++;
+    return shared >= 2 && shared / Math.min(a.size, b.size) >= 0.5;
+  });
+}
+
+/**
+ * True when a new goal is one the heroes already have, said again with a qualifier: "Zdecydować los Ilse oraz dowodu przed przyjściem Czyścicieli" is "Poznać całą prawdę od Babci i zdecydować los Ilse oraz dowodu". Looser than nearDuplicate: three of the shorter goal's words that carry meaning, and most of them.
+ */
+export function sameGoal(text: string, existing: readonly string[]): boolean {
+  if (nearDuplicate(text, existing)) return true;
+  const content = (t: string) => new Set(stemList(t).filter((w) => w.length >= 4 && !GOAL_STOP.has(w)));
+  const a = content(text);
+  return existing.some((other) => {
+    const b = content(other);
+    let shared = 0;
+    for (const w of a) if (b.has(w)) shared++;
+    // Five shared word starts are one fact retold even when the rest is reworded ("Windykatorzy zgodzili się na układ: oddają Babcię…" after "Czyściciele zaakceptowali propozycję…: oddanie Babci…").
+    const part = shared / Math.min(a.size, b.size);
+    return (shared >= 3 && part >= 0.6) || (shared >= 5 && part >= 0.5);
+  });
+}
+
+/** "Pobrać nośnik danych z terminala" while "Odzyskaj nośnik danych…" and "Zabezpieczyć dane z terminala…" are open: a new goal whose every word but its verb already stands in the open goals (two words at least) is those goals again, cut differently. */
+export function restatesOpen(text: string, open: readonly string[]): boolean {
+  const content = (t: string) => stemList(t).filter((w) => w.length >= 4 && !GOAL_STOP.has(w));
+  const [, ...rest] = content(text);
+  if (rest.length < 2) return false;
+  const known = new Set(open.flatMap(content));
+  return rest.every((w) => known.has(w));
+}
+
+/** Verbs of a quick errand, done in the scene ("kupić", "zapytać", "zamówić"): a goal they open is the next step, not a matter to carry. */
+const ERRAND = /^(?:kupi|zamow|zapyt|spyta|popros|zjes|wypi|napi|zaplac|otrzym|podac|poda)/;
+
+/** "Kupić kawę dla Dess i dowiedzieć się, kto jeździł windą" while the player says "Kupuję dwie kawy, jedną dla Dess": a goal that opens with an errand verb and names what the player is doing right now is that very action, not a goal. */
+export function errandOfNow(goal: string, said: string): boolean {
+  const words = stemList(goal);
+  if (!words.length || !ERRAND.test(words[0]!)) return false;
+  const objects = words.slice(1).filter((w) => w.length >= 4 && !GOAL_STOP.has(w));
+  const now = stemList(said).filter((w) => w.length >= 4);
+  // Short words differ by their ending only ("kawę", "kawy"): they count by all letters but the last.
+  const same = (a: string, b: string) => a.slice(0, Math.min(a.length, b.length) - 1) === b.slice(0, Math.min(a.length, b.length) - 1);
+  return objects.length > 0 && objects.some((w) => now.some((x) => same(w, x)));
+}
+
 function stemList(text: string): string[] {
   return fold(text)
     .split(/[^a-z0-9]+/)
@@ -122,6 +179,8 @@ const TICS: { label: string; re: RegExp }[] = [
   { label: 'przerażenie', re: /przeraż/iu },
   { label: 'łzy', re: /(?<!\p{L})łz/iu },
   { label: 'wstrzymany oddech', re: /wstrzym\p{L}*\s+oddech/iu },
+  { label: 'ktoś tylko stoi obok i obserwuje („stoi obok Kilona, obserwując”)', re: /obserwując|(?<!\p{L})(?:stoi|stoją)\s+(?:obok|blisko|z\s+boku)/iu },
+  { label: 'lekki uśmiech', re: /lekki\p{L}*\s+uśmiech/iu },
 ];
 
 /** Stock gestures and feelings the narration has used in at least `min` of these lines, the most used first, with how many lines had them. */
@@ -131,17 +190,17 @@ export function overusedTics(lines: readonly string[], min = 3): { label: string
     .sort((a, b) => b.lines - a.lines);
 }
 
-/** Verbs a player uses to tell what their hero says ("mówię mu, że…", "pytam ich o imiona"), folded; the hero's own words spoken straight ("Ile za wodę?") or thoughts and looks ("zastanawiam się", "patrzę") have none. */
-const SPEECH_VERB = /(?<!\p{L})(?:mowie|mowi|powiem|odpowiadam|odpowiada|odpowiem|pytam|pyta|zapytam|spytam|dopytuje|dziekuje|witam sie|pozdrawiam|zegnam sie|opowiadam|opowiem|tlumacze|wyjasniam|krzycze|wolam|zawolam|szepcze|przekonuje|proponuje|obiecuje|zagaduje|zwracam sie|przedstawiam sie|informuje|ostrzegam|namawiam|zapewniam|odzywam sie)(?!\p{L})/u;
+/** Verbs a player uses to tell what their hero says ("mówię mu, że…", "pytam ich o imiona", "czytam ostatnią stronę na głos"), folded; the hero's own words spoken straight ("Ile za wodę?") or thoughts and looks ("zastanawiam się", "patrzę") have none. */
+const SPEECH_VERB = /(?<!\p{L})(?:mowie|mowi|powiem|odpowiadam|odpowiada|odpowiem|pytam|pyta|zapytam|spytam|dopytuje|dziekuje|witam sie|pozdrawiam|zegnam sie|opowiadam|opowiem|tlumacze|wyjasniam|krzycze|wolam|zawolam|szepcze|przekonuje|proponuje|obiecuje|zagaduje|zwracam sie|przedstawiam sie|informuje|ostrzegam|namawiam|zapewniam|odzywam sie|czytam na glos|czytam glosno|odczytuje|recytuje|deklamuje|spiewam|zaspiewam|nucie|wyrecytuje|przeczytam na glos|przeczytam glosno|czytam (?:\p{L}+ ){0,4}na glos)(?!\p{L})/u;
 
 /** Did the player tell what their hero says, rather than say it themselves? Only then the GM puts those words in the hero's mouth, read in the hero's voice: words the player spoke straight have been heard already, and a thought or a look is not said at all. */
 export function reportsSpeech(said: string): boolean {
   return SPEECH_VERB.test(fold(said));
 }
 
-/** A hero's line that only says again what the player just said (most of its words are the player's): the table would hear the same thing twice. */
+/** A hero's line that only says again what the player just said (most of its words are the player's): the table would hear the same thing twice. Only words that carry meaning count: "Pospiesz się z tym pobieraniem" puts the player's "mówię mu, żeby się pospieszył z tym pobieraniem" in the hero's mouth, and "się" and "z" say nothing of that. */
 export function echoes(line: string, said: string): boolean {
-  const words = (x: string) => fold(x).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const words = (x: string) => fold(x).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3 && w !== 'sie');
   const theirs = new Set(words(said));
   const mine = words(line);
   return mine.length > 0 && mine.filter((w) => theirs.has(w)).length / mine.length >= 0.8;
@@ -163,4 +222,63 @@ export function selfName(line: string, asked: boolean): string | null {
 /** Did the hero ask someone's name ("Jak masz na imię?", "Kim jesteś?")? */
 export function asksName(said: string): boolean {
   return /imi[eę]|nazywasz|nazywacie|kim\s+jeste|jak\s+(?:cię|was|ciebie)\s+(?:zwą|wołają)/iu.test(said);
+}
+
+/** Words the small model cuts short or misspells, as it writes them, with the right form: "kombinez" and "kombinezie" for a jumpsuit (kombinezon), "noż" for a knife. */
+const CUT_WORDS: Record<string, string> = { kombinez: 'kombinezon', kombinezie: 'kombinezonie', kombinezu: 'kombinezonu', kombinezem: 'kombinezonem', noż: 'nóż' };
+
+/** Slips of the small model's Polish that no reader wants to hear, mended before a line is shown and read: a plural order with its ending doubled ("bierzciecie", "skręcajciecie" for "bierzcie", "skręcajcie") and words cut short ("w brudnym kombinezie"). Only forms that are never right are touched. */
+export function mendWords(text: string): string {
+  return text
+    .replace(/(?<!\p{L})(\p{L}{2,}cie)cie(?!\p{L})/gu, '$1')
+    // "Na trzydziestym siódmymym piętrze": an ending said twice.
+    .replace(/(?<!\p{L})(\p{L}{2,}ym)ym(?!\p{L})/gu, '$1')
+    // "Trzy tysiąc osiemset" and "pięć tysiące": thousands agree with the count before them (2–4 tysiące, from 5 tysięcy), the same for millions.
+    .replace(/(?<!\p{L})(dwa|trzy|cztery|dwadzieścia (?:dwa|trzy|cztery)|trzydzieści (?:dwa|trzy|cztery)) (tysiąc|tysiące|tysięcy|milion|miliony|milionów)(?!\p{L})/giu, (_, n: string, w: string) => `${n} ${/^tysi/i.test(w) ? 'tysiące' : 'miliony'}`)
+    .replace(/(?<!\p{L})(pięć|sześć|siedem|osiem|dziewięć|dziesięć|kilka|\p{L}+naście|trzydzieści|czterdzieści|\p{L}+dziesiąt|sto|dwieście|trzysta|czterysta|\p{L}+set) (tysiąc|tysiące|tysięcy|milion|miliony|milionów)(?!\p{L})/giu, (_, n: string, w: string) => `${n} ${/^tysi/i.test(w) ? 'tysięcy' : 'milionów'}`)
+    .replace(/(?<!\p{L})\p{L}+(?!\p{L})/gu, (w) => {
+      const right = CUT_WORDS[w.toLowerCase()];
+      return right ? (w[0] === w[0]!.toUpperCase() ? right[0]!.toUpperCase() + right.slice(1) : right) : w;
+    });
+}
+
+/** The pack's bond question asks a new party what binds them ("Co was łączy i dlaczego…"). Heroes who come back together from the last story know that already: the question keeps only its why and names the story they share. */
+export function sequelBondQuestion(question: string, legacy: readonly { title: string; heroes?: string[] }[], heroes: readonly string[]): string {
+  const last = legacy.at(-1);
+  if (!last || heroes.length < 2 || !heroes.every((h) => last.heroes?.includes(h))) return question;
+  const rest = question.replace(/^\s*co (was|ich) (łączy|połączyło|sprowadza)[^?]*?,? i (?=\p{L})/iu, '');
+  const why = rest === question ? question : rest.charAt(0).toLocaleUpperCase('pl') + rest.slice(1);
+  return `Znacie się z przygody „${last.title}”. ${why}`;
+}
+
+/** Words that open a new clause after a comma: conjunctions, relative words and adverbial participles ("upewniając", "trzymając"). */
+const CLAUSE_START = /^(?:a|ale|lecz|i|oraz|albo|lub|bo|więc|gdy|kiedy|jak|jakby|jakoby|że|żeby|aby|by|choć|chociaż|podczas|zanim|aż|ponieważ|gdzie|dokąd|skąd|co|czym|czego|kto|któr\p{L}*|dopóki|zaś|potem|wtedy|nim|(?:nie\s+)?\p{L}+ąc)(?!\p{L})/iu;
+
+/** The first line of an answer is the one the table waits for: a clone voice takes about 1.3 s plus 25 ms a letter, so a long first sentence is voiced in two parts cut at a comma or a semicolon, and the first words come seconds sooner. The cut needs a clause of `head` letters before it and `tail` after it, and is never made inside a quote. */
+export function voicedParts(text: string, opts: { min?: number; head?: number; tail?: number } = {}): string[] {
+  const { min = 80, head = 30, tail = 30 } = opts;
+  if (text.length < min) return [text];
+  for (const m of text.matchAll(/[,;]\s+/g)) {
+    const at = m.index! + 1;
+    if (at < head) continue;
+    if (text.length - at < tail) break;
+    const before = text.slice(0, at);
+    const opened = (before.match(/[„«]/g) ?? []).length - (before.match(/[”“»]/g) ?? []).length;
+    if (opened > 0 || (before.match(/"/g) ?? []).length % 2) break;
+    // A comma cuts where a new clause begins ("…, a jego palce", "…, upewniając się", "…, który"), never between words of one phrase ("w ciężkie, metalowe drzwi").
+    if (m[0].startsWith(',') && !CLAUSE_START.test(text.slice(at).trimStart())) continue;
+    return [before, text.slice(at).trimStart()];
+  }
+  return [text];
+}
+
+/** Lines as stored, in the order they were said, with a line voiced in two parts (see `voicedParts`) whole again: the part that ends at a comma or a semicolon and the next line of the same speaker in the same turn. */
+export function joinVoiced<T extends { turnId: string; speaker: string; text: string }>(rows: readonly T[]): T[] {
+  const out: T[] = [];
+  for (const row of rows) {
+    const last = out.at(-1);
+    if (last && last.turnId === row.turnId && last.speaker === row.speaker && /[,;]$/.test(last.text)) out[out.length - 1] = { ...last, text: `${last.text} ${row.text}` };
+    else out.push(row);
+  }
+  return out;
 }

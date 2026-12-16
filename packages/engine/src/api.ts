@@ -355,6 +355,8 @@ export interface CampaignState {
   standing: StandingView[];
   /** Today in the world's calendar, or null when the world counts no days. */
   date: GameDate | null;
+  /** The story's clock ("7:05"). */
+  clock: string | null;
   /** For a finished story: the road to each other story of the world, by pack id (days and the regions crossed, by name). */
   journeys: Record<string, { days: number; via: string[] }>;
   title: string;

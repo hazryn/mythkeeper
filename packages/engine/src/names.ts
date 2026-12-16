@@ -52,17 +52,38 @@ function roleStems(p: NamedPerson): string[] {
     .map((w) => w.slice(0, Math.max(4, w.length - 2)));
 }
 
+/** Little words a label's place phrase starts with ("pod drzwiami", "przy barze"). */
+const LABEL_PREPOSITIONS = new Set(['pod', 'przy', 'w', 'we', 'z', 'ze', 'na', 'od', 'u', 'za', 'nad', 'przed', 'obok', 'spod', 'zza', 'do']);
+
+/** The stranger label cut before a phrase the sentence already says, or the place the scene is in: "mężczyzna pod drzwiami 31-17" in "pod drzwiami stoi Kasimir" becomes just "mężczyzna", not "pod drzwiami stoi mężczyzna pod drzwiami 31-17", and in the bar "kucharz z baru na parterze" is just "kucharz". */
+function shortLabel(label: string, rest: string): string {
+  const words = label.split(/\s+/);
+  const content = (w: string) => w.length >= 3 && !LABEL_PREPOSITIONS.has(w);
+  // Two words are one when the shorter starts the longer and the rest is an ending ("bar", "baru"; "drzwi", "drzwiami").
+  const same = (a: string, b: string) => {
+    const [short, long] = a.length <= b.length ? [a, b] : [b, a];
+    return long.startsWith(short.length > 5 ? short.slice(0, 5) : short) && (short.length >= 5 || long.length - short.length <= MAX_ENDING);
+  };
+  const said = (fold(rest).match(/\p{L}+/gu) ?? []).filter(content);
+  const cut = words.findIndex((w, i) => i > 0 && content(fold(w)) && said.some((x) => same(x, fold(w))));
+  if (cut < 0) return label;
+  let end = cut;
+  while (end > 1 && LABEL_PREPOSITIONS.has(fold(words[end - 1]!))) end--;
+  return words.slice(0, end).join(' ');
+}
+
 /**
  * Takes out of the narrator's words the names the table has not heard yet: the model writes "Kethra Vethak spogląda" or "karczmarka Jorunn" before the person ever introduced herself. A name right after a word of the person's role goes ("karczmarka Jorunn" becomes "karczmarka", "handlarza Ssavrina" becomes "handlarza"); a name in the nominative alone becomes the stranger label ("Kethra Vethak spogląda" becomes "Krasnoludzka kurierka spogląda"). Other declined forms stay, as there is no telling their case.
  */
-export function maskUnheard(text: string, people: readonly NamedPerson[], known: Readonly<Record<string, KnownName>>): string {
+export function maskUnheard(text: string, people: readonly NamedPerson[], known: Readonly<Record<string, KnownName>>, here = ''): string {
   let out = text;
   for (const p of people) {
     if (!p.stranger) continue;
     const k = known[p.id];
     const hidden = [p.given && !k?.given ? p.given : null, p.family && !k?.family ? p.family : null].filter((x): x is string => !!x);
     if (!hidden.length) continue;
-    const parts = [p.given, p.family].filter((x): x is string => !!x);
+    // Other words of the full name ("Stary" of "Stary Hanu") belong to the run too: "Pod Rurą Starego Hanu" keeps "Starego", not "Starego kucharz".
+    const parts = [p.given, p.family, ...p.name.split(/\s+/).filter((w) => /^\p{Lu}\p{Ll}{2,}$/u.test(w))].filter((x): x is string => !!x);
     const roles = roleStems(p);
     const words = [...out.matchAll(/\p{L}+/gu)].map((m) => ({ word: m[0], at: m.index!, end: m.index! + m[0].length }));
     // Runs of name words ("Kethra Vethak", "Jorunn"), right to left so the indices hold while the text changes.
@@ -89,7 +110,8 @@ export function maskUnheard(text: string, people: readonly NamedPerson[], known:
       }
       if (!run.every((w) => parts.some((n) => fold(w.word) === fold(n)))) continue;
       const opens = /(^|[.!?…:]\s*["„«]?\s*)$/u.test(out.slice(0, from));
-      const label = opens ? p.stranger.charAt(0).toUpperCase() + p.stranger.slice(1) : p.stranger.charAt(0).toLowerCase() + p.stranger.slice(1);
+      const short = shortLabel(p.stranger, `${out.slice(0, from)} ${out.slice(to)} ${here}`);
+      const label = opens ? short.charAt(0).toUpperCase() + short.slice(1) : short.charAt(0).toLowerCase() + short.slice(1);
       out = out.slice(0, from) + label + out.slice(to);
     }
   }
@@ -127,6 +149,8 @@ export function nameLines(p: NamedPerson, known: KnownName | undefined): [string
   if (!p.stranger) return [p.name, null];
   const nick = known?.nick ? nickname(p) : null;
   const first = known?.given && p.given ? (nick ?? p.given) : p.stranger;
+  // Only the surname heard: "Karczmarka Mrozowa" reads well, "Mężczyzna w szarym garniturze Rhee" does not, so a longer stranger gives way to the surname alone.
+  if (!(known?.given && p.given) && known?.family && p.family && p.stranger.trim().includes(' ')) return [p.family, null];
   return [first, known?.family && p.family ? p.family : null];
 }
 
@@ -143,15 +167,25 @@ export function unheardNames(p: NamedPerson, known: KnownName | undefined): stri
 
 const ROLE_STOP = new Set(['w', 'we', 'z', 'ze', 'od', 'do', 'na', 'u', 'spod', 'zza', 'dla', 'przy', 'który', 'która', 'które', 'o']);
 
-/** Adjectives that open a role ("Królewski poborca", "Milcząca zakonnica"): the caption keeps the noun. */
-const ADJECTIVE_END = /(ski|cki|dzki|ska|cka|ny|na|wy|wa|ty|ta|ący|ąca|ony|ona|ały|ała|my|ma|szy|sza|ry|ra|ni|ki)$/i;
-/** A role cut to a caption under a portrait, so the table remembers who is who: "Karczmarka w Dun Morvah, z ludu Fenrów" -> "Karczmarka", "Królewski poborca podatku od dusz" -> "Poborca". One word: the noun of the first clause, opening adjectives dropped. */
+/** Adjectives that open a role ("Królewski poborca", "Milcząca zakonnica", "Zmarła laborantka", "Dziewiętnastoletnia nurka"): the caption keeps the noun. */
+const ADJECTIVE_END = /(ski|cki|dzki|ska|cka|ny|na|wy|wa|ty|ta|ący|ąca|ony|ona|ły|ła|my|szy|sza|ry|ra|ni|nia|ki|gi)$/i;
+/** Nouns that look like adjectives by their ending: "Dozorczyni", "Gospodyni", "Pani domu", "Siostra kowala", "Żona młynarza", "Specjalista". */
+const NOUN_END = /(yni|ini|ista|^pani|^siostra|^żona|^córka|^szkoła)$/i;
+const isAdjective = (w: string) => ADJECTIVE_END.test(w) && !NOUN_END.test(w);
+/** A role cut to a caption under a portrait, so the table remembers who is who: "Karczmarka w Dun Morvah, z ludu Fenrów" -> "Karczmarka", "Królewski poborca podatku od dusz" -> "Poborca". One word: the noun of the first clause, opening adjectives dropped; "Przedstawia się jako specjalista Vellum" -> "Specjalista". */
+/** Nouns that only mean something with whose they are: "Członek Rady", "Przedstawicielka Gildii". */
+const MEMBER = /^(?:członek|członkini|przedstawiciel|przedstawicielka|delegat|delegatka|rzecznik|rzeczniczka)$/i;
+
 export function roleCaption(role: string): string {
-  const words = role.split(/[,;:.(]/)[0]!.trim().split(/\s+/).filter(Boolean);
+  let words = role.split(/[,;:.(]/)[0]!.trim().split(/\s+/).filter(Boolean);
+  // A role that tells what the person claims to be: the caption is the claim.
+  const as = words.findIndex((w) => w.toLowerCase() === 'jako');
+  if (as >= 0 && as < words.length - 1) words = words.slice(as + 1);
   const cut = words.findIndex((w, i) => i > 0 && ROLE_STOP.has(w.toLowerCase()));
   const clause = cut > 0 ? words.slice(0, cut) : words;
   let start = 0;
-  while (start < clause.length - 1 && ADJECTIVE_END.test(clause[start]!)) start++;
-  const kept = clause[start] ?? '';
+  while (start < clause.length - 1 && isAdjective(clause[start]!)) start++;
+  // A member alone says nothing ("Członek" of "Członek Rady Pokładowej"): the body they belong to goes with it.
+  const kept = MEMBER.test(clause[start] ?? '') && clause[start + 1] ? `${clause[start]} ${clause[start + 1]}` : (clause[start] ?? '');
   return kept ? kept[0]!.toUpperCase() + kept.slice(1) : '';
 }

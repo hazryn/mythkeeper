@@ -133,6 +133,8 @@ export const npcSchema = z.object({
   aliases: z.array(z.string()).default([]),
   role: z.string(),
   appearance: z.string(),
+  /** How this person can be in a scene when not in the flesh (the dead woman who is only a voice from the intercoms): the GM hears it wherever the person is listed, present or not, so a player's "Otwieraj!" does not bring her to the door. */
+  presence: z.string().optional(),
   personality: z.string(),
   humor: z.string(),
   knows: z.array(z.string()).default([]),
@@ -201,6 +203,8 @@ export const campaignPackSchema = z.object({
   startLocation: z.string(),
   /** The day the story starts on, in the world's calendar (the first day of the year when left out). */
   startDate: startDateSchema.optional(),
+  /** The hour the story starts at ("23:05"), so the clock and the time of day are right from the first scene. */
+  startTime: z.string().regex(/^\d{1,2}:\d{2}$/).optional(),
   startNpcs: z.array(z.string()).default([]),
   cover: z.string().optional(),
   /** The place on the world's great map where this story happens. */
