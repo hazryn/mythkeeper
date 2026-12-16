@@ -5,11 +5,11 @@ import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { config } from '../config';
-import { bondOf, restatesOpen, errandOfNow, stepToward, aftermathSchema, roleCaption, findKnownSpell, fitsSpell, carriedElixirs, whereSchema, applyRelation, asksName, ledgerSchema, verifyLedger, quoted, elixirsBooked, type Ledger, selfName, nameFormsSchema, bondSchema, chapterCheckSchema, clueCheckSchema, peopleHereSchema, nearbySchema, interpretSchema, nearDuplicate, sameGoal, logPlace, applyStanding, standingLabel, gameDate, storyDay, advanceClock, clockNow, periodOf, type PlaceEvent, type Aftermath, type Npc, type Location, fold, type Interpretation, type SeatNo, nameLabel, saysName, EXTRA_SPEAKER, unheardNames, unrevealedNames } from '@mythkeeper/engine';
+import { bondOf, restatesOpen, errandOfNow, stepToward, aftermathSchema, roleCaption, findKnownSpell, fitsSpell, carriedElixirs, whereSchema, applyRelation, asksName, ledgerSchema, verifyLedger, quoted, elixirsBooked, type Ledger, selfName, nameFormsSchema, bondSchema, chapterCheckSchema, clueCheckSchema, goneSchema, peopleHereSchema, nearbySchema, interpretSchema, nearDuplicate, sameGoal, logPlace, applyStanding, standingLabel, gameDate, storyDay, advanceClock, clockNow, periodOf, type PlaceEvent, type Aftermath, type Npc, type Location, fold, type Interpretation, type SeatNo, nameLabel, saysName, EXTRA_SPEAKER, unheardNames, unrevealedNames } from '@mythkeeper/engine';
 import { ContentService } from '../content/content.service';
 import { Campaign, GameEvent, JournalEntry, NpcState, TranscriptEntry } from '../entities';
 import { OllamaService } from '../llm/ollama.service';
-import { type GameContext, PACE_PUSH, actionTask, aftermathMessages, whereMessages, ledgerMessages, bondMessages, chapterCheckMessages, clueCheckMessages, goalLostMessages, goalMetMessages, peopleHereMessages, nearbyMessages, nameFormsMessages, gmMessages, gmPrefixes, interpretMessages, joinTask, openingTask, questionTask, rulesTask } from '../llm/prompts';
+import { type GameContext, PACE_PUSH, actionTask, aftermathMessages, whereMessages, ledgerMessages, bondMessages, chapterCheckMessages, clueCheckMessages, goalLostMessages, goalMetMessages, goneMessages, peopleHereMessages, nearbyMessages, nameFormsMessages, gmMessages, gmPrefixes, interpretMessages, joinTask, openingTask, questionTask, rulesTask } from '../llm/prompts';
 import { foldMemory } from './memory';
 import { ExtrasService, saysOwnName } from './extras.service';
 import { LooksService } from './looks.service';
@@ -662,6 +662,31 @@ export class TurnService {
     }
   }
 
+  /** Who of those in the scene walked out while the heroes stayed, asked on its own when the story shows anyone on the move: the scribe lists who took part in the exchange, and a leaving told in other words than the code knows ("Jeden z nich odwraca się w stronę wyjścia, a drugi biegnie za kolegą w stronę klatek schodowych", 16.12.2026) kept two workers on the platform. Only a quote from the story counts; a failed question changes nothing. Companions are left to their own rules. */
+  private async gone(l: Loaded, turnId: string, ctx: GameContext, exchange: string, story: string): Promise<Set<string>> {
+    const along = new Set(l.campaign.companions ?? []);
+    const here = l.campaign.npcsPresent.map((n) => l.bundle.campaign.npcs.find((x) => x.id === n)).filter((x): x is Npc => !!x && !along.has(x.id) && mentions(story, x));
+    if (!here.length || !GOING_AWAY.test(story)) return new Set();
+    try {
+      const asked = goneMessages(ctx, exchange, here.map((n) => ({ id: n.id, label: n.stranger ?? n.name, role: n.role })));
+      const g = await this.llm.json(goneSchema(here.map((n) => n.id)), asked, { temperature: 0, maxTokens: 400 });
+      this.keep(l, turnId, 'gone', asked, g);
+      const out = new Set<string>();
+      for (const x of g.gone) {
+        if (!quoted(x.evidence, story)) {
+          this.log.log(`gone: ${x.id} stays, the quote is not in the story: ${x.evidence}`);
+          continue;
+        }
+        this.log.log(`gone: ${x.id} walked out: ${x.evidence}`);
+        out.add(x.id);
+      }
+      return out;
+    } catch (e) {
+      this.log.warn(`question who walked out failed: ${(e as Error).message}`);
+      return new Set();
+    }
+  }
+
   /** Every question about the turn's consequences with its answer, one JSON line per question in logs/scribe/<campaign>.jsonl, so a wrong move or a lost person can be replayed later exactly as the model saw it. */
   private keep(l: Loaded, turnId: string, kind: string, messages: unknown, output: unknown): void {
     if (!config.scribeLog) return;
@@ -952,6 +977,8 @@ export class TurnService {
     const players = l.seats.map((x) => x.character?.name).filter((n): n is string => !!n);
     const story = exchange.split('\n').filter((line) => !playerLine(line, players)).map((line) => line.replace(/^[\w:-]+: /, '')).join('\n');
     const moved = !!to && to !== here;
+    // Who walked out while the heroes stayed, in whatever words the story said it.
+    const left = moved ? new Set<string>() : await this.gone(l, turnId, ctx, exchange, story);
     // On the way to a new place the scribe likes to bring the old place's people along, or to take a stranger met there for someone of the cast (the trapper from the inn as one of the figures by a fire on the road). From a crowd, someone comes along only when the story says so: they spoke or were named in this exchange, or they were already there. One or two people who walk with the heroes (a guide, a friend) keep walking with them when the exchange speaks of them at all.
     const party = (l.campaign.npcsPresent ?? []).length <= 2;
     const said = exchange.split('\n').filter((line) => playerLine(line, players)).join('\n');
@@ -967,7 +994,7 @@ export class TurnService {
         const npc = l.bundle.campaign.npcs.find((x) => x.id === n)!;
         // Someone new in the same place comes in only when the story brings them: they speak, their name is said, or their whole label ("starzec przy ogniu"). A role word alone is often said of a hero ("głos starca" of an old hero) or of anybody.
         // Someone the story shows walking out ("Kasimir wychodzi w deszczową noc") has gone, though the scribe still lists them.
-        if (!moved) return !walksOff(exchange, npc, players) && (l.campaign.npcsPresent.includes(n) || spoke.has(n) || saysName(told, npc.given ?? npc.name.split(' ')[0]!) || saysLabel(told, npc.stranger));
+        if (!moved) return !left.has(n) && !walksOff(exchange, npc, players) && (l.campaign.npcsPresent.includes(n) || spoke.has(n) || saysName(told, npc.given ?? npc.name.split(' ')[0]!) || saysLabel(told, npc.stranger));
         // "Zostawiając Olava i chłopca przy ognisku": whoever the story leaves behind stays at the old place, whatever the scribe says; so does a companion the books parted from the heroes this turn.
         if (leftBehind(story, npc) || parted.has(n) || stayedBehind(n, npc)) return false;
         // "Idźcie szybko. Trzymajcie się razem": who sees the heroes off stays where they said it, unless they also say they go along.
@@ -1001,7 +1028,7 @@ export class TurnService {
         if (present.includes(n)) continue;
         const npc = l.bundle.campaign.npcs.find((x) => x.id === n);
         // Who spoke in the exchange is here; who was not even mentioned has not left; nor has who the story shows standing by ("Kilon i Varga stoją obok Bożeny").
-        if (npc && !walksOff(exchange, npc, players) && (spoke.has(n) || !mentions(told, npc) || stillHere(told, npc))) present.push(n);
+        if (npc && !left.has(n) && !walksOff(exchange, npc, players) && (spoke.has(n) || !mentions(told, npc) || stillHere(told, npc))) present.push(n);
         else delete whereabouts[n];
       }
     }
@@ -1413,6 +1440,8 @@ export function leftBehind(text: string, npc: Person): boolean {
 
 /** Words of walking out of the place: "wychodzi", "odchodzi", "wybiega", "znika za drzwiami". "Przed wyjściem" and a smile gone from a face are no one leaving; nor is someone who "znika w cieniu regałów", still in the room. */
 const LEAVES = /(?<!\p{L})(?:wychodzi|wychodzą|wyszedł|wyszła|wyszli|odchodzi|odchodzą|odszedł|odeszła|odeszli|wybiega|wybiegają|wybiegł\p{L}*|odjeżdża|odjeżdżają|odjechał\p{L}*|oddala\s+się|oddalają\s+się|znika\s+(?:w(?!\s+cieniu)|za|na)(?!\p{L}))(?!\p{L})/iu;
+/** Any word of someone going away, however told ("biegnie w stronę schodów", "rzuca się do ucieczki", "opuszcza peron", "znika"): only a hint that the question who walked out is worth asking. */
+const GOING_AWAY = /(?<!\p{L})(?:wyjści\p{L}*|wyjść\p{L}*|wychodz\p{L}*|wyszedł|wyszł\p{L}*|wyszli|ucie\p{L}*|uciek\p{L}*|bieg\p{L}*|biegn\p{L}*|pędz\p{L}*|odbieg\p{L}*|wybieg\p{L}*|opuszcz\p{L}*|opuści\p{L}*|opuść\p{L}*|znik\p{L}*|odchodz\p{L}*|odszed\p{L}*|odesz\p{L}*|oddal\p{L}*|odjeżdż\p{L}*|odjecha\p{L}*|odjad\p{L}*|rusza\p{L}*|ruszy\p{L}*|zmyka\p{L}*|rozbieg\p{L}*|ewaku\p{L}*|wynosi|wynoszą|wyprowadz\p{L}*|odprowadz\p{L}*)(?!\p{L})/iu;
 /** Going with the heroes, so not away from them: "wychodzi z wami", "razem z nimi", "przed wami". */
 const WITH_HEROES = /(?<!\p{L})(?:ze?\s+(?:wami|nami|tobą|nimi|bohater\p{L}*)|razem|za\s+(?:wami|tobą))(?!\p{L})/iu;
 

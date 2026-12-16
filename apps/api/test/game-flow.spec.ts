@@ -23,7 +23,7 @@ import { PlaceLoreService } from '../src/game/place-lore.service';
 import { OllamaService } from '../src/llm/ollama.service';
 import { VoiceClient } from '../src/voice/voice.client';
 import { GameGateway } from '../src/game/game.gateway';
-import { NEARBY_MARKER, PEOPLE_MARKER, WHERE_MARKER, aftermathMessages, contextBlock } from '../src/llm/prompts';
+import { GONE_MARKER, NEARBY_MARKER, PEOPLE_MARKER, WHERE_MARKER, aftermathMessages, contextBlock } from '../src/llm/prompts';
 import { FakeImages, FakeLlm, FakeVoice, RecordingBroadcaster } from './fakes';
 
 describe('game flow (API + Postgres, fake AI)', () => {
@@ -1407,6 +1407,40 @@ describe('game flow (API + Postgres, fake AI)', () => {
       expect(taken.find((x) => x.name === 'Kuźnia pod Skałą')!.exits).toContain(from);
       expect(taken.find((x) => x.name === 'Schody do kopalni')!.exits).toContain(taken.find((x) => x.name === 'Kuźnia pod Skałą')!.id);
       await http().delete(`/api/campaigns/${next}`).expect(204);
+    });
+
+    it('asks on its own who walked out when the story tells it in other words, and keeps those it cannot quote', async () => {
+      const ds = app.get(DataSource);
+      const [{ npcs_present: before, whereabouts }] = await ds.query(`SELECT npcs_present, whereabouts FROM campaigns WHERE id = $1`, [id]);
+      const asked = () => llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith(GONE_MARKER)).length;
+      const presentNow = async () => ((await ds.query(`SELECT npcs_present FROM campaigns WHERE id = $1`, [id]))[0].npcs_present as string[]).sort();
+      await ds.query(`UPDATE campaigns SET npcs_present = '{mira,wit}' WHERE id = $1`, [id]);
+      // The scribe keeps listing her, and the leaving is in the next sentence, with no name and no word the code knows (the workers on the platform, 16.12.2026).
+      look();
+      llm.aftermathPatch = { npcsPresent: ['mira', 'wit'], relations: [] };
+      llm.gone = [{ id: 'mira', evidence: 'Po chwili zrywa się od lady i pędzi w stronę schodów.' }];
+      llm.narration = ['NARRATOR: Mira blednie. Po chwili zrywa się od lady i pędzi w stronę schodów.'];
+      let n = asked();
+      await say(1, { text: 'Mówię, że w piwnicy jest pożar' });
+      expect(asked()).toBe(n + 1);
+      expect(await presentNow()).toEqual(['wit']);
+      // Nobody on the move in the story: no question.
+      await ds.query(`UPDATE campaigns SET npcs_present = '{mira,wit}' WHERE id = $1`, [id]);
+      llm.narration = ['NARRATOR: Mira ociera ręce o fartuch.'];
+      n = asked();
+      await say(1, { text: 'Pytam o nocleg' });
+      expect(asked()).toBe(n);
+      expect(await presentNow()).toEqual(['mira', 'wit']);
+      // An answer the story does not bear out changes nothing.
+      llm.gone = [{ id: 'mira', evidence: 'Mira wychodzi z gospody.' }];
+      llm.narration = ['NARRATOR: Mira zerka w stronę wyjścia i wzdycha.'];
+      n = asked();
+      await say(1, { text: 'Czekam' });
+      expect(asked()).toBe(n + 1);
+      expect(await presentNow()).toEqual(['mira', 'wit']);
+      llm.gone = [];
+      llm.narration = [];
+      await ds.query(`UPDATE campaigns SET npcs_present = $2, whereabouts = $3::jsonb WHERE id = $1`, [id, before, JSON.stringify(whereabouts)]);
     });
 
     it('asks on its own who is at a place just reached when the scribe names nobody, and keeps only those the story shows there', async () => {

@@ -525,6 +525,25 @@ Wpis: {label: jak nazwała ich narracja, konkretnie, nigdy numerowane, name: imi
   ];
 }
 
+/** The opening words of the question who walked out: the test LLM knows it by them. */
+export const GONE_MARKER = 'Ustalasz, kto z obecnych opuścił miejsce w tej wymianie.';
+
+/** Who of those in the scene walked out while the heroes stayed, asked on its own: the scribe lists who took part in the exchange, and kept two workers on the platform after "Jeden z nich odwraca się w stronę wyjścia, a drugi biegnie za kolegą w stronę klatek schodowych" (16.12.2026). */
+export function goneMessages(ctx: GameContext, exchange: string, people: readonly { id: string; label: string; role: string }[]): ChatMessage[] {
+  const system = `${GONE_MARKER} Bohaterowie zostają na miejscu; pytanie dotyczy tylko osób z listy obecnych. Zwracasz wyłącznie JSON {gone: [...]}, wpis {id: identyfikator z listy, evidence: dokładny cytat z wymiany, zdanie, które pokazuje, że ta osoba albo grupa opuszcza miejsce}.
+Ktoś opuszcza miejsce, gdy narracja pokazuje, że z niego odchodzi: wychodzi, ucieka, biegnie do wyjścia, na schody albo na zewnątrz, odjeżdża, znika w tłumie, zostaje wyprowadzony albo wyniesiony. Liczy się też, gdy narracja mówi o tym zaimkiem albo o części grupy („jeden z nich biegnie do wyjścia, a drugi za nim”): grupa opuszcza miejsce, gdy odchodzą ci jej członkowie, o których mowa.
+Nie opuszcza miejsca ten, kto przechodzi w jego obrębie (do lady, w kąt, pod okno, do drugiego stolika), tylko patrzy w stronę wyjścia, zapowiada wyjście albo się waha, ani ten, kto na końcu wymiany wraca albo dalej rozmawia z bohaterami. Gdy nikt nie wyszedł, pusta lista.`;
+  const user = `Miejsce: ${ctx.location?.name ?? 'nieznane'}
+Obecni:
+${people.map((p) => `- ${p.id}: ${p.label}${p.role ? ` (${p.role})` : ''}`).join('\n')}
+Wymiana:
+${exchange}`;
+  return [
+    { role: 'system', content: system },
+    { role: 'user', content: user },
+  ];
+}
+
 /** The opening words of the question where the heroes are: the test LLM knows it by them. */
 export const WHERE_MARKER = 'Ustalasz, gdzie są bohaterowie na końcu tej wymiany.';
 
