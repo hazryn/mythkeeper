@@ -146,7 +146,7 @@ const schools = computed(() =>
           <button type="button" class="flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left transition active:bg-ink-800" @click="open = { kind: 'attribute', key: a.key }">
             <span class="w-9 shrink-0 text-center font-serif text-xl font-semibold tabular-nums lining-nums" :class="sheet.attributes[a.key] > 0 ? 'text-ember' : 'text-parchment-mute'">{{ sign(sheet.attributes[a.key]) }}</span>
             <span class="min-w-0 flex-1">
-              <span class="flex items-baseline gap-2"><span class="font-medium">{{ a.name }}</span><span v-if="sheet.attributes[a.key] >= 2" class="text-xs text-ember">mocna strona</span></span>
+              <span class="flex items-center gap-2"><component :is="ATTRIBUTE_ICONS[a.key]" v-if="ATTRIBUTE_ICONS[a.key]" class="size-4 shrink-0 text-parchment-dim" aria-hidden="true" /><span class="font-medium">{{ a.name }}</span><span v-if="sheet.attributes[a.key] >= 2" class="text-xs text-ember">mocna strona</span></span>
               <span class="block truncate text-xs text-parchment-dim">{{ a.description }}</span>
             </span>
             <span v-if="canSpend && upgrade('attribute', a.key) && !upgrade('attribute', a.key)!.blocked" class="grid size-5 shrink-0 place-items-center rounded-full bg-ember text-ink-950" aria-label="można podnieść"><Plus class="size-3.5" /></span>

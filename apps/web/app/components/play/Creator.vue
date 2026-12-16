@@ -14,7 +14,8 @@ const QUESTION: Record<string, string> = {
   confirm: 'Czy tak ma zostać?',
   forging: 'Wykuwam twojego bohatera…',
 };
-const visual = computed(() => props.creator?.stage === 'archetype');
+/** Paths and peoples come as picture tiles when they have pictures; anything else as a list. */
+const visual = computed(() => (props.creator?.stage === 'archetype' || props.creator?.stage === 'ancestry') && props.creator.options.some((o) => o.art));
 const options = computed(() => props.creator?.options.filter((o) => o.id !== 'surprise') ?? []);
 const surprise = computed(() => props.creator?.options.some((o) => o.id === 'surprise'));
 /** The hero is made but its player may still change it by voice before the story starts. */
@@ -26,7 +27,7 @@ const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
   <div class="flex min-h-full flex-col">
     <template v-if="hero && creator?.stage === 'done'">
       <div class="relative -mx-5 -mt-4 aspect-[4/5] overflow-hidden">
-        <img v-if="hero.portrait" :src="hero.portrait" :alt="hero.name" class="size-full object-cover" />
+        <img v-if="hero.portrait" :src="hero.portrait" :alt="hero.name" class="size-full object-cover object-[50%_15%]" />
         <div v-else class="grid size-full place-items-center bg-ink-850"><span class="animate-pulse font-serif text-xl italic text-ember">Malarz kończy portret…</span></div>
         <div class="absolute inset-0 bg-gradient-to-t from-ink-950 via-transparent to-transparent" />
         <div class="absolute inset-x-5 bottom-4">
@@ -38,7 +39,7 @@ const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
       <p class="mt-3 text-parchment-dim">{{ hero.profile.backstory }}</p>
       <p v-if="hero.profile.appearance" class="mt-2 text-sm"><span class="text-parchment-mute">Wygląd:</span> {{ hero.profile.appearance }}</p>
       <ul class="mt-3 flex flex-wrap gap-1.5">
-        <li v-for="a in ruleset?.attributes ?? []" :key="a.key" class="rounded-full bg-ink-850 px-2.5 py-1 text-xs tabular-nums" :class="hero.sheet.attributes[a.key] > 0 ? 'text-ember' : 'text-parchment-mute'">{{ a.name }} {{ sign(hero.sheet.attributes[a.key]) }}</li>
+        <li v-for="a in ruleset?.attributes ?? []" :key="a.key" class="inline-flex items-center gap-1 rounded-full bg-ink-850 px-2.5 py-1 text-xs tabular-nums" :class="hero.sheet.attributes[a.key] > 0 ? 'text-ember' : 'text-parchment-mute'"><component :is="ATTRIBUTE_ICONS[a.key]" v-if="ATTRIBUTE_ICONS[a.key]" class="size-3.5" aria-hidden="true" />{{ a.name }} {{ sign(hero.sheet.attributes[a.key]) }}</li>
       </ul>
       <button v-if="!hero.portraitPending" class="btn btn-ghost mt-4 self-start" @click="emit('reroll')">Namaluj portret jeszcze raz</button>
       <template v-if="polishing">
@@ -67,7 +68,8 @@ const sign = (n: number) => (n > 0 ? `+${n}` : `${n}`);
         </button>
       </div>
       <div v-else-if="options.length" class="mt-5 flex flex-col gap-2">
-        <button v-for="o in options" :key="o.id" class="chip w-full justify-start rounded-2xl! py-3!" :disabled="sending || busy" @click="emit('option', o.id)">
+        <button v-for="o in options" :key="o.id" class="chip w-full justify-start gap-3! rounded-2xl! py-3!" :disabled="sending || busy" @click="emit('option', o.id)">
+          <component :is="ATTRIBUTE_ICONS[o.id]" v-if="creator.stage === 'strength' && ATTRIBUTE_ICONS[o.id]" class="size-6 shrink-0 text-ember" aria-hidden="true" />
           <span>
             <span class="block font-medium">{{ o.label }}</span>
             <span v-if="o.hint" class="mt-0.5 block text-sm text-parchment-mute">{{ o.hint }}</span>
