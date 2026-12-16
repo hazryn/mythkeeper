@@ -3,8 +3,16 @@ import { randomInt } from 'node:crypto';
 import { config } from '../config';
 import { GpuGate } from '../llm/gpu-gate';
 import { OllamaService } from '../llm/ollama.service';
+import { voiceActivity } from '../voice/voice-activity';
+import { shutdown } from '../lifecycle';
 
 export class ImageError extends Error {}
+
+/** A scene redraw stopped on ComfyUI because the voices started on the same GPU; it is run again in the next quiet moment. */
+export class GaveWay extends ImageError {}
+
+/** How many times a scene redraw gives way to the voices before it is let run to the end anyway. */
+const GIVE_WAY = 2;
 
 /** Z-Image Turbo graph (same settings as the local-image tool): 8 steps, about 10 s on an RTX 2080 Ti. */
 export function zImageGraph(prompt: string, width: number, height: number, seed: number): Record<string, unknown> {
@@ -77,13 +85,27 @@ export class ImagesService {
     const host = config.comfyEditUrl;
     if (!host) return Promise.reject(new ImageError('no ComfyUI for scene pictures (COMFY_EDIT_URL)'));
     const job = this.editChain.then(async () => {
-      const form = new FormData();
-      form.append('image', new Blob([new Uint8Array(picture)]), `mythkeeper-scene-${randomInt(1, 2 ** 31)}.png`);
-      form.append('overwrite', 'true');
-      const up = await fetch(`${host}/upload/image`, { method: 'POST', body: form, signal: AbortSignal.timeout(30_000) });
-      if (!up.ok) throw new ImageError(`upload to ComfyUI failed: ${up.status}`);
-      const { name } = (await up.json()) as { name: string };
-      return this.run(host, kontextGraph(name, prompt, randomInt(1, 2 ** 31)));
+      // The painter shares its GPU with the cloned voices: it starts when the GM has finished speaking, and a redraw caught by the next turn stops and starts again later, so the voices never wait for it.
+      for (let attempt = 0; ; attempt++) {
+        const waited = Date.now();
+        // A restart does not wait for a picture: while the table goes on playing, the voices may never fall quiet for it (16.12.2026 a redraw held the restart for two minutes and the turn in play was cut off).
+        await voiceActivity.quiet(3000, 180_000, 500, () => shutdown.requested);
+        if (shutdown.requested) throw new ImageError('the API is restarting, the scene is not redrawn');
+        if (Date.now() - waited > 1000) this.log.log(`scene edit waited ${Math.round((Date.now() - waited) / 1000)}s for the voices to finish`);
+        const form = new FormData();
+        form.append('image', new Blob([new Uint8Array(picture)]), `mythkeeper-scene-${randomInt(1, 2 ** 31)}.png`);
+        form.append('overwrite', 'true');
+        const up = await fetch(`${host}/upload/image`, { method: 'POST', body: form, signal: AbortSignal.timeout(30_000) });
+        if (!up.ok) throw new ImageError(`upload to ComfyUI failed: ${up.status}`);
+        const { name } = (await up.json()) as { name: string };
+        const started = Date.now();
+        try {
+          return await this.run(host, kontextGraph(name, prompt, randomInt(1, 2 ** 31)), attempt < GIVE_WAY ? () => voiceActivity.busy() || shutdown.requested : () => shutdown.requested);
+        } catch (e) {
+          if (!(e instanceof GaveWay)) throw e;
+          this.log.log(`scene edit gave way to the voices after ${Math.round((Date.now() - started) / 1000)}s, it starts again when they are quiet`);
+        }
+      }
     });
     this.editChain = job.catch(() => undefined);
     return job;
@@ -136,7 +158,8 @@ export class ImagesService {
     return this.run(host, zImageGraph(prompt, width, height, randomInt(1, 2 ** 31)));
   }
 
-  private async run(host: string, graph: Record<string, unknown>): Promise<Buffer> {
+  /** Runs one graph and waits for its picture. With `giveWay`, a job still running when it turns true is taken off ComfyUI (only this one: other jobs on the host go on) and GaveWay is thrown. */
+  private async run(host: string, graph: Record<string, unknown>, giveWay?: () => boolean): Promise<Buffer> {
     const t = Date.now();
     const res = await fetch(`${host}/prompt`, {
       method: 'POST',
@@ -159,6 +182,17 @@ export class ImagesService {
         return buf;
       }
       if (Date.now() > deadline) throw new ImageError('ComfyUI timeout');
+      if (giveWay?.()) {
+        await this.drop(host, data.prompt_id);
+        throw new GaveWay('the voices started');
+      }
     }
+  }
+
+  /** Takes one job off a ComfyUI: out of the queue if it waits, interrupted if it runs. */
+  private async drop(host: string, promptId: string): Promise<void> {
+    const post = (path: string, body: unknown) => fetch(`${host}${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(5000) }).catch(() => undefined);
+    await post('/queue', { delete: [promptId] });
+    await post('/interrupt', { prompt_id: promptId });
   }
 }

@@ -36,6 +36,7 @@ interface OllamaChunk {
   eval_count?: number;
   eval_duration?: number;
   load_duration?: number;
+  total_duration?: number;
 }
 
 @Injectable()
@@ -76,23 +77,28 @@ export class OllamaService {
     const reader = res.body!.getReader();
     const decoder = new TextDecoder();
     let buf = '';
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      buf += decoder.decode(value, { stream: true });
-      let nl: number;
-      while ((nl = buf.indexOf('\n')) >= 0) {
-        const line = buf.slice(0, nl).trim();
-        buf = buf.slice(nl + 1);
-        if (!line) continue;
-        const msg = JSON.parse(line) as OllamaChunk;
-        if (msg.error) throw new LlmError(msg.error);
-        if (msg.message?.content) yield msg.message.content;
-        if (msg.done) {
-          this.stats('stream', msg);
-          opts.onEnd?.({ cut: msg.done_reason === 'length' });
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let nl: number;
+        while ((nl = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, nl).trim();
+          buf = buf.slice(nl + 1);
+          if (!line) continue;
+          const msg = JSON.parse(line) as OllamaChunk;
+          if (msg.error) throw new LlmError(msg.error);
+          if (msg.message?.content) yield msg.message.content;
+          if (msg.done) {
+            this.stats('stream', msg);
+            opts.onEnd?.({ cut: msg.done_reason === 'length' });
+          }
         }
       }
+    } finally {
+      // A reader that stops early (the narrator cut a long answer short) closes the connection, so the model stops writing instead of holding the GPU for words nobody reads.
+      await reader.cancel().catch(() => undefined);
     }
   }
 
@@ -126,7 +132,7 @@ export class OllamaService {
   /** Prompt size and where the time went, for tuning latency: prefill (prompt_eval) is what a reused prefix saves. */
   private stats(kind: string, m: OllamaChunk) {
     const s = (ns?: number) => `${((ns ?? 0) / 1e9).toFixed(2)}s`;
-    this.log.log(`${kind}: prompt ${m.prompt_eval_count ?? 0} tok in ${s(m.prompt_eval_duration)}, output ${m.eval_count ?? 0} tok in ${s(m.eval_duration)}, load ${s(m.load_duration)}`);
+    this.log.log(`${kind}: prompt ${m.prompt_eval_count ?? 0} tok in ${s(m.prompt_eval_duration)}, output ${m.eval_count ?? 0} tok in ${s(m.eval_duration)}, load ${s(m.load_duration)}, total ${s(m.total_duration)}`);
     const used = (m.prompt_eval_count ?? 0) + (m.eval_count ?? 0);
     // An answer cut by the window looks like one cut at maxTokens, only far shorter: the narrator said one sentence and fell silent.
     if (used >= NUM_CTX - 8) this.log.warn(`${kind}: the context window (${NUM_CTX}) filled up, the answer was cut by the window, not by maxTokens`);

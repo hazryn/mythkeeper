@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { voiceActivity } from './voice-activity';
 import { spokenNumbers, type VoiceColor, type VoiceSetting } from '@mythkeeper/engine';
 import { config } from '../config';
 
@@ -61,14 +62,16 @@ export class VoiceClient {
   /** `color` lays a people's sound over the line (the Durn's stone hall, the Veyr's second voice); the voice service ignores one it does not know. */
   /** Numbers go out as words ("31-17" as "trzydzieści jeden siedemnaście"): the voices read digits badly, while the subtitles keep them. */
   async speak(text: string, v: VoiceSetting, fallback?: VoiceSetting, color?: VoiceColor): Promise<{ wav: Buffer; fellBack: boolean }> {
-    const res = await this.call('/tts', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text: spokenNumbers(text), voice: v.voice, speed: v.speed, pitch: v.pitch, exaggeration: v.exaggeration, fallback: fallback?.voice, fallback_speed: fallback?.speed, fallback_pitch: fallback?.pitch, color }),
+    return voiceActivity.speaking(async () => {
+      const res = await this.call('/tts', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ text: spokenNumbers(text), voice: v.voice, speed: v.speed, pitch: v.pitch, exaggeration: v.exaggeration, fallback: fallback?.voice, fallback_speed: fallback?.speed, fallback_pitch: fallback?.pitch, color }),
+      });
+      const fellBack = res.headers.get('x-voice-fallback') === '1';
+      if (fellBack) this.log.warn(`clone ${v.voice} could not be made (no room on the GPU or the clone server is off), spoke with ${fallback?.voice}`);
+      return { wav: Buffer.from(await res.arrayBuffer()), fellBack };
     });
-    const fellBack = res.headers.get('x-voice-fallback') === '1';
-    if (fellBack) this.log.warn(`clone ${v.voice} could not be made (no room on the GPU or the clone server is off), spoke with ${fallback?.voice}`);
-    return { wav: Buffer.from(await res.arrayBuffer()), fellBack };
   }
 
   /** The wiki pages the lines are about by meaning (the voice service's Polish embeddings and reranker), the newest line first. Best effort: an empty list when the service or its models are not there, or answer too slowly for a turn. */
