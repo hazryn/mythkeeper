@@ -258,12 +258,15 @@ export function knownPlaces(locations: readonly Location[], visited: Iterable<st
   const seen = new Set(visited);
   if (current) seen.add(current);
   const byId = new Map(locations.map((l) => [l.id, l]));
+  // A road runs both ways: a place found during play knows the way back to where it was found, and that place now leads to it.
+  const roads = new Map<string, string[]>(locations.map((l) => [l.id, [...l.exits]]));
+  for (const l of locations) for (const e of l.exits) if (roads.has(e) && !roads.get(e)!.includes(l.id)) roads.get(e)!.push(l.id);
   const known = new Set<string>();
   for (const id of seen) {
     const l = byId.get(id);
     if (!l?.pin) continue;
     known.add(id);
-    for (const e of l.exits) {
+    for (const e of roads.get(id) ?? []) {
       const next = byId.get(e);
       if (next?.pin && (!next.hidden || seen.has(e))) known.add(e);
     }
@@ -277,7 +280,7 @@ export function knownPlaces(locations: readonly Location[], visited: Iterable<st
       y: l.pin!.y,
       visited: seen.has(l.id),
       current: l.id === current,
-      exits: l.exits.filter((e) => known.has(e)),
+      exits: (roads.get(l.id) ?? []).filter((e) => known.has(e)),
     }));
 }
 

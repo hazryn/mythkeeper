@@ -17,6 +17,7 @@ export * from './api';
 export * from './wiki';
 export * from './magic';
 export * from './places';
+export * from './map-layout';
 export * from './standing';
 export * from './calendar';
 export * from './clock';

@@ -217,6 +217,10 @@ export interface NpcView {
   /** Toward one hero, by seat, where it differs from the party (a lover, an enemy). */
   bonds: NpcBonds;
   met: boolean;
+  /** The place where the heroes last saw them, by name; null when the story never put them anywhere. */
+  stayedAt: string | null;
+  /** A group met in the story ("Pracownicy logistyczni"), not one person: the phone shows them only where they are. */
+  group: boolean;
 }
 
 /** A page in the wiki's index. Pages of people and places from a story appear once the heroes meet them. */
@@ -271,9 +275,10 @@ export interface PlaceEvent {
 export const PLACE_LOG = 12;
 
 export interface MapView {
-  image: string;
-  /** notes: lasting changes left in the place; history: what happened there, oldest first. */
-  places: { id: string; name: string; x: number; y: number; visited: boolean; current: boolean; exits: string[]; notes: string[]; history: PlaceEvent[] }[];
+  /** The drawn map of the area; null for an adventure without one, which the screens draw as a schematic of places and roads. */
+  image: string | null;
+  /** remembered: found in an earlier story at this spot of the world, known to the heroes from then; story: the place has its longer story in the wiki; about: what the place is like, once visited; notes: lasting changes left in the place; history: what happened there, oldest first. */
+  places: { id: string; name: string; x: number; y: number; visited: boolean; current: boolean; remembered: boolean; story: boolean; exits: string[]; about: string; notes: string[]; history: PlaceEvent[] }[];
 }
 
 export interface LocationView {

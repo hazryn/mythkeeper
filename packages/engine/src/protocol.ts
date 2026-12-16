@@ -47,6 +47,9 @@ export const extraSchema = z.object({
   same: z.string().max(60).nullable().default(null),
 });
 
+/** The people the heroes found where they arrived, asked on its own when the scribe's long answer left them out. */
+export const peopleHereSchema = z.object({ people: z.array(extraSchema).max(2).default([]) });
+
 /** A place the story reached that the adventure does not have. */
 export const newPlaceSchema = z.object({
   name: z.string().min(2).max(60),
@@ -59,6 +62,9 @@ export const newPlaceSchema = z.object({
   /** The place is the road itself (on a wagon, a sled, a boat, on foot along a track): the picture shows the travellers on their way. */
   road: z.boolean().default(false),
 });
+
+/** Places next door to one the heroes reach for the first time, made up so the map has somewhere to go: a staircase, a back room, a side street. */
+export const nearbySchema = z.object({ places: z.array(newPlaceSchema.omit({ people: true, road: true })).max(2).default([]) });
 
 /** Where the heroes are when the exchange ends, asked on its own: the quote that shows it, then staying, one of the places they may go to (and nothing else), or a new place with what it looks like. */
 export function whereSchema(places: readonly string[]) {
