@@ -1,7 +1,9 @@
-import { BadRequestException, ConflictException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Like, Not, Repository } from 'typeorm';
 import { randomUUID } from 'node:crypto';
+import { readdir, rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { LegacyEntry, Purchase, SeatNo, VoiceSetting } from '@mythkeeper/engine';
 import { MAX_TONE, echoOf, journey, nextOccurrence, phantomSpeech, rest, spendPoints, storyDay } from '@mythkeeper/engine';
 import { config } from '../config';
@@ -33,9 +35,19 @@ export type Ignored = 'noise' | 'echo' | 'crosstalk' | 'ended' | 'away';
 /** At most this many lines of the table's latest turn are compared with what a phone heard. */
 const ECHO_LINES = 16;
 
+/** Where a campaign keeps its own files, each in a folder named by its id: spoken lines, scene pictures, looks, extras, and the recordings gathered for the players' clones. The heroes' portraits (characters/) and the clones themselves outlive the story. */
+const CAMPAIGN_DIRS = ['campaigns', 'voice-samples'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Removes what one campaign left in storage. */
+export async function removeFiles(id: string): Promise<void> {
+  if (!UUID.test(id)) return;
+  await Promise.all(CAMPAIGN_DIRS.map((d) => rm(join(config.storageDir, d, id), { recursive: true, force: true })));
+}
+
 /** Phase transitions and routing of what players say to the creator, the bond question or the play loop. */
 @Injectable()
-export class CampaignsService {
+export class CampaignsService implements OnApplicationBootstrap {
   private readonly log = new Logger(CampaignsService.name);
 
   constructor(
@@ -180,6 +192,23 @@ export class CampaignsService {
     await this.session.load(id);
     // The players' cloned voices stay in the voice library: they belong to the heroes, who may go on in another story.
     await this.campaigns.delete(id);
+    await removeFiles(id).catch((e: Error) => this.log.warn(`files of campaign ${id} not removed: ${e.message}`));
+  }
+
+  /** Files of stories deleted before their files went with them (or left by a turn that finished after the delete): swept once at start, in the background. */
+  onApplicationBootstrap(): void {
+    void this.sweep().catch((e: Error) => this.log.warn(`storage sweep failed: ${e.message}`));
+  }
+
+  private async sweep(): Promise<void> {
+    const live = new Set((await this.campaigns.find({ select: { id: true } })).map((c) => c.id));
+    const found = new Set<string>();
+    for (const dir of CAMPAIGN_DIRS) {
+      const names = await readdir(join(config.storageDir, dir)).catch(() => [] as string[]);
+      for (const n of names) if (UUID.test(n) && !live.has(n)) found.add(n);
+    }
+    for (const id of found) await removeFiles(id);
+    if (found.size) this.log.log(`storage: removed the files of ${found.size} deleted campaigns`);
   }
 
   async join(id: string, seatNo: SeatNo, playerName: string): Promise<void> {
