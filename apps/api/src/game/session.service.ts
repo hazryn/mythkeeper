@@ -136,6 +136,24 @@ export function storyThing(ruleset: Ruleset, sheet: CharacterSheet, item: Pick<H
   return !kit.some((k) => fold(itemStack(k).name) === fold(item.name));
 }
 
+/** Words that say nothing of a man or a woman ("Ktoś", "Głos zza drzwi", "Dziecko"), folded. */
+const SEXLESS = /^(?:ktos|cos|glos|dziecko|osoba|postac|istota|stworzenie|cien|echo|tlum)$/;
+/** Men's nouns that end like a woman's ("Mężczyzna", "Kierowca", "Zabójca"), folded; a woman's "-ica" ("Carica") is not one. */
+const HE_IN_A = /^(?:mezczyzna|starosta|poeta|sedzia|hrabia|wojewoda|sluga|kaleka)$|(?<!i)ca$/;
+
+/**
+ * Whether the GM's label for someone not in the cast yet calls a man or a woman, by its first word in Polish: a word ending in a consonant or a man's adjective ("Barman", "Wysoki strażnik") is a man, one ending in "-a" ("Kobieta", "Wysoka", "Barmanka") a woman, save the men's nouns that end so too ("Mężczyzna w kurtce"); null when the label does not say. Their first lines are spoken before the scribe adds them to the cast with a voice of their own: a man in a jacket spoke in a woman's voice (16.12.2026).
+ */
+export function labelGender(label: string): 'male' | 'female' | null {
+  const first = fold(label).match(/\p{L}+/u)?.[0];
+  if (!first || SEXLESS.test(first)) return null;
+  if (first === 'pani') return 'female';
+  if (HE_IN_A.test(first)) return 'male';
+  if (first.endsWith('a')) return 'female';
+  if (/[yi]$/.test(first) || /[^aeiouy]$/.test(first)) return 'male';
+  return null;
+}
+
 /** A thing the heroes' open main goal is about ("Jednostka priorytetowa" for "Dostarczyć jednostkę priorytetową do doków"): every longer word of its name, two at most, is in the goal in any form, so one shared word ("Kartka z adresem doków") is not enough. */
 export function questItem(name: string, goals: readonly string[]): boolean {
   const words = thingWords(itemStack(name).name).filter((w) => w.length >= 4).length;
@@ -480,7 +498,12 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
     // Someone not in the cast yet still gets a voice of their own, the same each time, not the narrator's.
     if (speaker.startsWith(EXTRA_SPEAKER)) {
       const narrator = l.campaign.voices.narrator ?? defaultVoices(l.bundle).narrator;
-      const pool = ['piper:pl_PL-darkman-medium', 'piper:pl_PL-mc_speech-medium', 'piper:pl_PL-gosia-medium'].filter((v) => v !== narrator.voice);
+      const men = ['piper:pl_PL-darkman-medium', 'piper:pl_PL-mc_speech-medium'];
+      const women = ['piper:pl_PL-gosia-medium'];
+      // A man by the label speaks in a man's voice, a woman in a woman's; one the label does not tell may get either.
+      const sex = labelGender(speaker.slice(EXTRA_SPEAKER.length));
+      const all = (sex === 'male' ? men : sex === 'female' ? women : [...men, ...women]).filter((v) => v !== narrator.voice);
+      const pool = all.length ? all : sex === 'male' ? men : women;
       const h = [...speaker].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
       return { voice: pool[h % pool.length]!, speed: 1, pitch: (h % 5) - 2, exaggeration: 0.5 };
     }

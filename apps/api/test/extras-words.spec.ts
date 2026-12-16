@@ -1,7 +1,7 @@
 import { NarratorService, roleAlias } from '../src/game/narrator.service';
 import { breakInCheck } from '../src/llm/prompts';
 import { labelOf, sameStranger, saysOwnName } from '../src/game/extras.service';
-import { isWeaponEntry, questItem } from '../src/game/session.service';
+import { isWeaponEntry, labelGender, questItem } from '../src/game/session.service';
 import { onlyStandsBy } from '../src/game/narrator.service';
 import { crowdLabel } from '../src/game/cast';
 import { leadsTo } from '../src/game/turn.service';
@@ -429,5 +429,13 @@ describe('questItem', () => {
     expect(questItem('Lekki pistolet', goals)).toBe(false);
     expect(questItem('Butla chłodząca', goals)).toBe(false);
     expect(questItem('Jednostka priorytetowa', [])).toBe(false);
+  });
+});
+
+describe('labelGender', () => {
+  it('hears a man or a woman in the label the GM gives someone not in the cast yet, so their first lines are not in the wrong voice (16.12.2026)', () => {
+    for (const l of ['Mężczyzna w kurtce', 'Chłopak z piórem', 'Wysoki strażnik', 'Stary rybak', 'Zabójca', 'Barman', 'Potężny mężczyzna za ladą', 'Kierowca']) expect([l, labelGender(l)]).toEqual([l, 'male']);
+    for (const l of ['Kobieta w fartuchu', 'Wysoka kobieta', 'Barmanka', 'Dziewczyna z kapsuły', 'Stara zielarka', 'Kupcowa', 'Pani w futrze']) expect([l, labelGender(l)]).toEqual([l, 'female']);
+    for (const l of ['Dziecko', 'Ktoś', 'Głos zza drzwi', '']) expect([l, labelGender(l)]).toEqual([l, null]);
   });
 });
