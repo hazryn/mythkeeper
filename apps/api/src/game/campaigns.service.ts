@@ -27,6 +27,8 @@ export interface SayInput extends CreatorInput {
   /** Caught by the phone's open microphone rather than a press of the button; `level` is how loud it was there (dBFS). */
   handsFree?: boolean;
   level?: number;
+  /** A question to the GM out of the story: answered from what the heroes know, with no action and no time passing. */
+  ask?: boolean;
 }
 
 /** Why a hands-free utterance was dropped: recogniser noise, the table's own voice, or the other phone heard it louder. */
@@ -364,7 +366,7 @@ export class CampaignsService implements OnApplicationBootstrap {
               }
               return;
             }
-            await this.turns.play(l, seatNo, text, { handsFree: input.handsFree });
+            await this.turns.play(l, seatNo, text, { handsFree: input.handsFree, ask: input.ask });
             return;
         }
       })

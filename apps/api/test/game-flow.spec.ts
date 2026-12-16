@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
@@ -11,6 +11,7 @@ import { ContentService } from '../src/content/content.service';
 import { AppModule } from '../src/app.module';
 import { Broadcaster } from '../src/game/broadcaster.service';
 import { SessionService } from '../src/game/session.service';
+import { CampaignsService } from '../src/game/campaigns.service';
 import { ANSWER_HARD, ANSWER_SOFT } from '../src/game/narrator.service';
 import { TurnService, firstPerson } from '../src/game/turn.service';
 import { ProgressService } from '../src/game/progress.service';
@@ -18,10 +19,11 @@ import { MechanicsService } from '../src/game/mechanics.service';
 import { acceptsHero, firstNamed } from '../src/game/creator.service';
 import { ImagesService } from '../src/images/images.service';
 import { SceneArtService } from '../src/game/scene-art.service';
+import { PlaceLoreService } from '../src/game/place-lore.service';
 import { OllamaService } from '../src/llm/ollama.service';
 import { VoiceClient } from '../src/voice/voice.client';
 import { GameGateway } from '../src/game/game.gateway';
-import { WHERE_MARKER, aftermathMessages, contextBlock } from '../src/llm/prompts';
+import { NEARBY_MARKER, PEOPLE_MARKER, WHERE_MARKER, aftermathMessages, contextBlock } from '../src/llm/prompts';
 import { FakeImages, FakeLlm, FakeVoice, RecordingBroadcaster } from './fakes';
 
 describe('game flow (API + Postgres, fake AI)', () => {
@@ -66,7 +68,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
     await app.init();
     session = app.get(SessionService);
     const ds = app.get(DataSource);
-    await ds.query('TRUNCATE campaigns, seats, characters, transcript_entries, game_events, journal_entries, npc_states CASCADE');
+    await ds.query('TRUNCATE campaigns, seats, characters, transcript_entries, game_events, journal_entries, npc_states, world_places CASCADE');
   });
 
   afterAll(async () => {
@@ -464,6 +466,35 @@ describe('game flow (API + Postgres, fake AI)', () => {
       expect(await checks()).toBe(before);
     });
 
+    it('answers a question asked with the switch, with no action, no scribe and no time passing', async () => {
+      const ds = app.get(DataSource);
+      const clock = async () => (await ds.query(`SELECT clock FROM campaigns WHERE id = $1`, [id]))[0].clock;
+      const before = { calls: llm.calls.length, clock: await clock() };
+      act({ action: 'SKILL_CHECK', skill: 'athletics', difficulty: 10 });
+      await http().post(`/api/campaigns/${id}/seats/1/say`).send({ text: 'Czy mam już numer transportu?', ask: true }).expect(201);
+      await idle();
+      const calls = llm.calls.slice(before.calls);
+      expect(calls.some((c) => c.kind === 'json' && c.messages[0].content.startsWith('Klasyfikujesz'))).toBe(false);
+      expect(calls.some((c) => c.kind === 'json' && c.messages[0].content.startsWith('Jesteś skrybą'))).toBe(false);
+      expect(lastTask()).toContain('zatrzymuje grę i pyta Mistrza Gry: „Czy mam już numer transportu?”');
+      expect(lastTask()).toContain('Ten cel jest już spełniony');
+      expect(await clock()).toEqual(before.clock);
+    });
+
+    it('does not put up a goal the story has met already', async () => {
+      act({ action: 'EXAMINE' });
+      llm.goalMet = (goal) => ({ reached: goal.startsWith('Poznać numer'), evidence: 'Czytnik pokazał numer.' });
+      llm.aftermathPatch = { goals: [{ kind: 'side', text: 'Poznać numer kontenera' }, { kind: 'side', text: 'Odnaleźć zaginionego kupca' }] };
+      try {
+        await say(1, { text: 'Rozglądam się po izbie' });
+      } finally {
+        llm.goalMet = () => ({ reached: false, evidence: '' });
+      }
+      const goals = (await state()).goals.map((g) => g.text);
+      expect(goals).not.toContain('Poznać numer kontenera');
+      expect(goals).toContain('Odnaleźć zaginionego kupca');
+    });
+
     it('moves to the forest edge, where the GM learns what may attack', async () => {
       // In the inn nothing may attack: the GM is told so, or it brings a monster through the door that the engine cannot fight.
       act({ kind: 'GM_QUESTION' });
@@ -673,6 +704,8 @@ describe('game flow (API + Postgres, fake AI)', () => {
       expect(s.location!.id).toBe('plac');
       expect(s.companions).toEqual([]);
       expect(s.npcsPresent).not.toContain('mira');
+      // The phone's people list shows where she stayed.
+      expect(s.npcs.find((n) => n.id === 'mira')!.stayedAt).toBe('Gospoda Mirelli');
       llm.aftermathPatch = {};
       llm.narration = [];
       await ds.query(`UPDATE campaigns SET location_id = $2, npcs_present = $3, whereabouts = '{}', companions = '{}' WHERE id = $1`, [id, from, present]);
@@ -1306,6 +1339,107 @@ describe('game flow (API + Postgres, fake AI)', () => {
       llm.aftermathPatch = { moveTo: from };
       await say(1, { text: 'Wracam' });
       llm.aftermathPatch = {};
+    });
+
+    it('makes up places next door to a place reached for the first time, shows them on the map under the fog, and paints one when the heroes walk in', async () => {
+      const ds = app.get(DataSource);
+      const [{ location_id: from, places: before }] = await ds.query(`SELECT location_id, places FROM campaigns WHERE id = $1`, [id]);
+      const move = { kind: 'GAME_ACTION', action: 'MOVE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 } as const;
+      const nearbyAsked = () => llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith(NEARBY_MARKER)).length;
+      const asked = nearbyAsked();
+      llm.interpret = { ...move };
+      llm.aftermathPatch = { moveTo: null, newPlace: [{ name: 'Kuźnia pod Skałą', description: 'Kuźnia wykuta w zboczu.', mood: 'żar i dym', picture: 'a forge carved into a cliff' }], relations: [] };
+      // One new place, and one the story already has under that name: only the new one is made.
+      llm.nearby = [
+        { name: 'Schody do kopalni', description: 'Kamienne schody w dół, do starej kopalni.', mood: 'chłód i echo', picture: 'stone stairs going down into a mine', ambience: null, music: null },
+        { name: 'Gospoda Mirelli', description: 'Ta sama gospoda.', mood: 'ciepło', picture: 'an inn', ambience: null, music: null },
+      ];
+      llm.narration = ['NARRATOR: Docierasz do kuźni pod skałą. W głębi widać schody prowadzące w dół, do kopalni.'];
+      await say(1, { text: 'Idę do kuźni' });
+      expect(nearbyAsked()).toBe(asked + 1);
+      const prompt = llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith(NEARBY_MARKER)).at(-1)!.messages.at(-1)!.content;
+      expect(prompt).toContain('schody prowadzące w dół');
+      let s = await state();
+      expect(s.location!.id).toBe('p-kuznia-pod-skala');
+      const stairs = s.map!.places.find((p) => p.id === 'p-schody-do-kopalni')!;
+      expect(stairs).toMatchObject({ visited: false, current: false, about: '' });
+      expect(stairs.x).toBeGreaterThan(0);
+      expect(stairs.x).toBeLessThan(100);
+      expect(s.map!.places.find((p) => p.id === 'p-kuznia-pod-skala')!.exits).toEqual(expect.arrayContaining([from, 'p-schody-do-kopalni']));
+      expect(s.map!.places.filter((p) => p.name === 'Gospoda Mirelli')).toHaveLength(1);
+      await idle();
+      await new Promise((r) => setTimeout(r, 50));
+      // Walking in: the place gets its picture now, and the map its description.
+      const rendered = images.rendered.length;
+      llm.nearby = [];
+      llm.interpret = { ...move };
+      llm.aftermathPatch = { moveTo: 'p-schody-do-kopalni', relations: [] };
+      llm.narration = ['NARRATOR: Schodzisz po kamiennych schodach w dół.'];
+      await say(1, { text: 'Schodzę do kopalni' });
+      await idle();
+      await new Promise((r) => setTimeout(r, 50));
+      s = await state();
+      expect(s.location!.id).toBe('p-schody-do-kopalni');
+      expect(images.rendered.length).toBe(rendered + 1);
+      expect(images.rendered.at(-1)).toContain('stone stairs going down into a mine');
+      expect(s.map!.places.find((p) => p.id === 'p-schody-do-kopalni')!.about).toBe('Kamienne schody w dół, do starej kopalni.');
+      // The first visit writes the place's longer story, kept with the world: the wiki shows it and the map marks the place.
+      const story = async () => (await ds.query(`SELECT lore FROM world_places WHERE key = 'schody do kopalni'`))[0]?.lore as string | undefined;
+      for (let i = 0; i < 50 && !(await story()); i++) await new Promise((r) => setTimeout(r, 20));
+      expect(await story()).toBe(`${llm.placeLore} Schody do kopalni`);
+      s = await state();
+      expect(s.map!.places.find((p) => p.id === 'p-schody-do-kopalni')).toMatchObject({ story: true, remembered: false });
+      const page = (await http().get(`/api/wiki/${s.worldId}/miejsce-p-schody-do-kopalni?campaign=${id}`).expect(200)).body as WikiPageView;
+      expect(JSON.stringify(page.blocks)).toContain('Miejsce stoi tu od czasów pierwszych osadników.');
+      // A second visit makes up nothing more.
+      llm.interpret = { ...move };
+      llm.aftermathPatch = { moveTo: 'p-kuznia-pod-skala', relations: [] };
+      llm.narration = ['NARRATOR: Wracasz do kuźni.'];
+      const again = nearbyAsked();
+      await say(1, { text: 'Wracam do kuźni' });
+      expect(nearbyAsked()).toBe(again);
+      llm.aftermathPatch = {};
+      llm.narration = [];
+      await ds.query(`UPDATE campaigns SET location_id = $2, places = $3::jsonb WHERE id = $1`, [id, from, JSON.stringify(before)]);
+      // A later story at the same spot of the world starts with the places found here on its map, joined to its own.
+      const next = (await http().post('/api/campaigns').send({ packId: 'ostatnie-swiatlo' }).expect(201)).body.id as string;
+      const taken = await app.get(PlaceLoreService).takeIn(await session.load(next));
+      expect(taken.find((x) => x.name === 'Kuźnia pod Skałą')!.exits).toContain(from);
+      expect(taken.find((x) => x.name === 'Schody do kopalni')!.exits).toContain(taken.find((x) => x.name === 'Kuźnia pod Skałą')!.id);
+      await http().delete(`/api/campaigns/${next}`).expect(204);
+    });
+
+    it('asks on its own who is at a place just reached when the scribe names nobody, and keeps only those the story shows there', async () => {
+      const ds = app.get(DataSource);
+      const [{ location_id: from, npcs_present: present, extras: before, whereabouts }] = await ds.query(`SELECT location_id, npcs_present, extras, whereabouts FROM campaigns WHERE id = $1`, [id]);
+      const guard = { label: 'Strażnik przy studni', name: null, role: 'Pilnuje studni na placu', look: 'Mężczyzna w kolczudze.', portrait: 'a town guard in mail', gender: 'male', same: null };
+      const trader = { label: 'Kupiec z wozem', name: null, role: 'Handlarz', look: 'Gruby mężczyzna.', portrait: 'a fat trader', gender: 'male', same: null };
+      llm.interpret = { kind: 'GAME_ACTION', action: 'MOVE', target: 'plac', skill: '', difficulty: 0, helped: false, risk: 0 };
+      llm.aftermathPatch = { moveTo: 'plac', npcsPresent: [], extras: [], relations: [] };
+      llm.peopleHere = [guard, trader];
+      const peopleAsked = () => llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith(PEOPLE_MARKER));
+      const earlier = peopleAsked().length;
+      llm.narration = ['NARRATOR: Wychodzisz na plac. Przy studni stoi dwóch strażników w kolczugach i mierzą cię wzrokiem.'];
+      await say(1, { text: 'Idę na plac' });
+      const asked = peopleAsked().slice(earlier);
+      expect(asked).toHaveLength(1);
+      expect(asked[0].messages.at(-1)!.content).toContain('dwóch strażników w kolczugach');
+      let s = await state();
+      expect(s.location!.id).toBe('plac');
+      const added = s.npcs.filter((n) => n.id.startsWith('x-') && !before.some((e: { id: string }) => e.id === n.id)).map((n) => n.id);
+      expect(added).toEqual(['x-straznik-przy-studni']);
+      expect(s.npcsPresent).toContain('x-straznik-przy-studni');
+      // Staying put, or the scribe naming someone itself: no second question.
+      llm.interpret = { kind: 'GAME_ACTION', action: 'NONE', target: null, skill: '', difficulty: 0, helped: false, risk: 0 };
+      llm.aftermathPatch = { npcsPresent: [], relations: [] };
+      await say(1, { text: 'Rozglądam się' });
+      expect(peopleAsked()).toHaveLength(earlier + 1);
+      llm.peopleHere = [];
+      llm.aftermathPatch = {};
+      llm.narration = [];
+      await ds.query(`UPDATE campaigns SET location_id = $2, npcs_present = $3, extras = $4::jsonb, whereabouts = $5::jsonb WHERE id = $1`, [id, from, present, JSON.stringify(before), JSON.stringify(whereabouts)]);
+      s = await state();
+      expect(s.location!.id).toBe(from);
     });
 
     it('keeps a bond with one hero apart from the party: a lover for one, the GM told how she treats each', async () => {
@@ -2194,9 +2328,23 @@ describe('game flow (API + Postgres, fake AI)', () => {
       llm.ledger = { items: [{ seat: '1', name: 'List od Vorna z pieczęcią twierdzy Kar Durn.', gone: false, evidence: 'Strażnik podaje ci list od Vorna' }] };
       await say(1, { text: 'Biorę list od Vorna' });
       expect(await gear()).toContain('List od Vorna z pieczęcią twierdzy Kar Durn');
+      // A thing from the story is described from the story: where it came from (the books' quote) and the lines that named it, for this table only.
+      const letter = 'List od Vorna z pieczęcią twierdzy Kar Durn';
+      const about = async () => (await state()).seats[0].hero!.items.find((i) => i.name === letter)!.about;
+      await http().get(`/api/campaigns/${id}/seats/1/items/about`).query({ name: letter }).expect(200);
+      const asked = llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith('Opisujesz przedmiot')).at(-1)!.messages[1].content;
+      expect(asked).toContain('Jak trafił do ekwipunku (zapis z gry): Strażnik podaje ci list od Vorna');
+      expect(asked).toContain('Narrator: Strażnik podaje ci list od Vorna.');
+      expect(await about()).toBeTruthy();
       look();
       llm.ledger = {};
       await say(1, { text: 'Rozglądam się' });
+      // The story did not speak of it: the description stays. Once it does, it is written anew when next asked for.
+      expect(await about()).toBeTruthy();
+      look();
+      llm.narration.push('NARRATOR: Pieczęć na liście od Vorna pęka w cieple ognia.');
+      await say(1, { text: 'Przyglądam się pieczęci' });
+      expect(await about()).toBeUndefined();
       // The books see what the hero already carries, so a second note is told apart from the first, and the scribe still sees it for the suggestions.
       expect(books()[1].content).toMatch(/gracz 1: [^\n]*ekwipunek: [^\n]*List od Vorna/);
       expect(llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith('Jesteś skrybą')).at(-1)!.messages[1].content).toMatch(/Ekwipunek: [^\n]*:/);
@@ -2770,8 +2918,24 @@ describe('game flow (API + Postgres, fake AI)', () => {
       const ds = app.get(DataSource);
       const gone = (await http().post('/api/campaigns').send({ packId: 'ostatnie-swiatlo' }).expect(201)).body.id as string;
       await ds.query(`UPDATE seats SET voice_sample = '{"cloneId": "clone:tylko-tu", "chars": 90}' WHERE campaign_id = $1 AND seat_no = 1`, [gone]);
+      // What the story made on disk goes with it; the heroes' portraits stay.
+      const files = [join(process.env.STORAGE_DIR!, 'campaigns', gone, 'audio'), join(process.env.STORAGE_DIR!, 'voice-samples', gone, 'seat-1')];
+      for (const f of files) mkdirSync(f, { recursive: true });
+      writeFileSync(join(files[0]!, 'a.wav'), 'x');
       await http().delete(`/api/campaigns/${gone}`).expect(204);
       expect(voice.removed).not.toContain('clone:tylko-tu');
+      expect(existsSync(join(process.env.STORAGE_DIR!, 'campaigns', gone))).toBe(false);
+      expect(existsSync(join(process.env.STORAGE_DIR!, 'voice-samples', gone))).toBe(false);
+    });
+
+    it('sweeps the files of campaigns deleted before', async () => {
+      const orphan = randomUUID();
+      const kept = join(process.env.STORAGE_DIR!, 'campaigns', id, 'audio');
+      mkdirSync(join(process.env.STORAGE_DIR!, 'campaigns', orphan, 'scenes'), { recursive: true });
+      mkdirSync(kept, { recursive: true });
+      await (app.get(CampaignsService) as unknown as { sweep(): Promise<void> }).sweep();
+      expect(existsSync(join(process.env.STORAGE_DIR!, 'campaigns', orphan))).toBe(false);
+      expect(existsSync(kept)).toBe(true);
     });
     it('refuses a sequel in another world or of a campaign that does not exist', async () => {
       await http().post('/api/campaigns').send({ packId: 'stypa-w-zatoce', sequelOf: '00000000-0000-4000-8000-000000000000' }).expect(400);

@@ -5,7 +5,7 @@ import { PortraitJobs, SceneJobs } from '../src/game/painting-jobs';
 function service(): SessionService {
   const itemArt = { onReady: () => undefined };
   const none = undefined as never;
-  return new SessionService(none, none, none, none, none, none, none, none, itemArt as never, new PortraitJobs(), new SceneJobs(), none);
+  return new SessionService(none, none, none, none, none, none, none, none, none, itemArt as never, new PortraitJobs(), new SceneJobs(), none);
 }
 
 describe('restart', () => {

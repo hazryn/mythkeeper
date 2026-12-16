@@ -1,10 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { existsSync, readFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fold } from '@mythkeeper/engine';
 import { z } from 'zod';
 import { OllamaService } from '../llm/ollama.service';
-import { itemAboutMessages, itemPictureMessages } from '../llm/prompts';
+import { itemAboutMessages, itemPictureMessages, itemStoryMessages, type ItemStory } from '../llm/prompts';
 import { config } from '../config';
 import { ImagesService } from '../images/images.service';
 import { MediaService } from '../media/media.service';
@@ -71,6 +72,54 @@ export class ItemArtService {
       .finally(() => this.writing.delete(rel));
     this.writing.set(rel, work);
     return work;
+  }
+
+  /** Where a story item's description is kept: with the campaign, since it tells this story (and goes when the campaign is deleted). */
+  private storyRel(campaignId: string, item: string): string {
+    return `campaigns/${campaignId}/items/${itemSlug(item)}.about.txt`;
+  }
+
+  /** A story item's description when written already; null otherwise. */
+  knownStoryAbout(campaignId: string, item: string): string | null {
+    const rel = this.storyRel(campaignId, item);
+    if (!this.abouts.has(rel)) {
+      const file = join(config.storageDir, rel);
+      this.abouts.set(rel, existsSync(file) ? readFileSync(file, 'utf8').trim() || null : null);
+    }
+    return this.abouts.get(rel) ?? null;
+  }
+
+  /** A description of a thing the hero got in this story (or brought from their own past): written from what the story said about it, then kept until the story speaks of it again. */
+  async storyAbout(campaignId: string, story: ItemStory): Promise<string> {
+    const known = this.knownStoryAbout(campaignId, story.item);
+    if (known) return known;
+    const rel = this.storyRel(campaignId, story.item);
+    const pending = this.writing.get(rel);
+    if (pending) return pending;
+    const work = this.llm
+      .json(aboutSchema, itemStoryMessages(story), { temperature: 0.3, maxTokens: 260 })
+      .then(async ({ about }) => {
+        const text = about.replace(/\s*\u2014\s*/g, ', ').trim();
+        await this.media.save(rel, Buffer.from(text, 'utf8'));
+        this.abouts.set(rel, text);
+        return text;
+      })
+      .finally(() => this.writing.delete(rel));
+    this.writing.set(rel, work);
+    return work;
+  }
+
+  /** The story spoke of these things again: their descriptions are written anew when next asked for. Returns whether any was dropped. */
+  async forgetStory(campaignId: string, items: readonly string[]): Promise<boolean> {
+    let dropped = false;
+    for (const item of items) {
+      const rel = this.storyRel(campaignId, item);
+      if (!this.knownStoryAbout(campaignId, item)) continue;
+      await rm(join(config.storageDir, rel), { force: true });
+      this.abouts.set(rel, null);
+      dropped = true;
+    }
+    return dropped;
   }
 
   /** Called with the campaigns that asked for pictures that are now painted. */

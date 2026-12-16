@@ -2,15 +2,17 @@ import { BeforeApplicationShutdown, Injectable, Logger, NotFoundException, OnApp
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Like, MoreThan, Not, Repository } from 'typeorm';
 import { shutdown } from '../lifecycle';
-import { sequelBondQuestion, joinVoiced, clockLabel, HOUR_OF, parseClock, periodOf, SOUND_CUES, audioCueRules, loadAudioPack, type SoundCue, itemStack, overusedTics, ATTRIBUTE_KEYS, HEALER_ABILITY, isOffensiveSchool, purchaseBlocked, purchaseCost, heardNames, nameLabel, nameLines, roleCaption, healerUsesLeft, heroCondition, knownPlaces, placeHistory, standingLabel, EXTRA_SPEAKER, gameDate, type VoiceColor, storyDay, journey, type GameDate, type LoreEntry, type Location, heroTitle, type StandingView, potionCount, woundLabel, xpToNext, levelProgress, type CampaignState, type CampaignSummary, type CampaignPack, type GoalView, type CharacterSheet, type LoadedWorld, type EncounterView, type Enemy, type HeroItem, type HeroUpgrade, type HeroSpell, type HeroView, type Spell, learnableSpells, knownSpells, carriedElixirs, type MapView, type WorldMapView, type Npc, type Purchase, type Ruleset, type SeatNo, type SeatView, type TableTerms, type TranscriptLine, type VoiceSetting } from '@mythkeeper/engine';
-import { castFor } from './cast';
+import { sequelBondQuestion, joinVoiced, clockLabel, HOUR_OF, parseClock, periodOf, SOUND_CUES, audioCueRules, loadAudioPack, type SoundCue, fold, itemStack, overusedTics, ATTRIBUTE_KEYS, HEALER_ABILITY, isOffensiveSchool, purchaseBlocked, purchaseCost, heardNames, nameLabel, nameLines, roleCaption, healerUsesLeft, heroCondition, knownPlaces, placePins, fitSchematic, placeHistory, standingLabel, EXTRA_SPEAKER, gameDate, type VoiceColor, storyDay, journey, type GameDate, type LoreEntry, type Location, heroTitle, type StandingView, potionCount, woundLabel, xpToNext, levelProgress, type CampaignState, type CampaignSummary, type CampaignPack, type GoalView, type CharacterSheet, type LoadedWorld, type EncounterView, type Enemy, type HeroItem, type HeroUpgrade, type HeroSpell, type HeroView, type Spell, learnableSpells, knownSpells, carriedElixirs, type MapView, type WorldMapView, type Npc, type Purchase, type Ruleset, type SeatNo, type SeatView, type TableTerms, type TranscriptLine, type VoiceSetting } from '@mythkeeper/engine';
+import { castFor, crowdLabel } from './cast';
+import { areaOf, placeKey } from './world-places';
 import { PortraitJobs, SceneJobs } from './painting-jobs';
 import { ContentService, PackBundle } from '../content/content.service';
-import { Campaign, Character, GameEvent, JournalEntry, NpcState, Seat, TranscriptEntry } from '../entities';
+import { Campaign, Character, GameEvent, JournalEntry, NpcState, Seat, TranscriptEntry, WorldPlace } from '../entities';
 import { existsSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { config } from '../config';
-import type { GameContext } from '../llm/prompts';
+import type { GameContext, ItemStory } from '../llm/prompts';
+import { mentionsThing } from './belongings';
 import { Broadcaster } from './broadcaster.service';
 import { ItemArtService } from './item-art.service';
 import { GM_WIKI_MEANT, GM_WIKI_PAGES, gmWiki, WIKI_MEANT_LINES, wikiMatchPages } from './wiki-gm';
@@ -123,6 +125,17 @@ export function isWeaponEntry(entry: string, weapon: string): boolean {
   return bare.startsWith(w) || (w.length >= 4 && bare.split(/\s+/)[0]!.startsWith(stem));
 }
 
+/** How many lines of the story an item's description may read, and how many of them are the first ones that named it (the rest are the latest). */
+const ITEM_LINES = 20;
+const ITEM_LINES_FIRST = 6;
+
+/** A thing in the pack that is not the archetype's starting gear: it came from the story or from the hero's own past, so its description is this story's, not one shared by every table. Weapons and elixirs keep the shared one. */
+export function storyThing(ruleset: Ruleset, sheet: CharacterSheet, item: Pick<HeroItem, 'name' | 'kind'>): boolean {
+  if (item.kind === 'weapon' || item.kind === 'potion') return false;
+  const kit = ruleset.archetypes.find((a) => a.id === sheet.archetype)?.equipment ?? [];
+  return !kit.some((k) => fold(itemStack(k).name) === fold(item.name));
+}
+
 @Injectable()
 export class SessionService implements BeforeApplicationShutdown, OnApplicationBootstrap {
   private readonly log = new Logger(SessionService.name);
@@ -139,6 +152,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
     @InjectRepository(JournalEntry) private readonly journal: Repository<JournalEntry>,
     @InjectRepository(NpcState) private readonly npcStates: Repository<NpcState>,
     @InjectRepository(GameEvent) private readonly gameEvents: Repository<GameEvent>,
+    @InjectRepository(WorldPlace) private readonly worldPlaces: Repository<WorldPlace>,
     private readonly content: ContentService,
     private readonly bus: Broadcaster,
     private readonly itemArt: ItemArtService,
@@ -535,8 +549,29 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       : potionCount(sheet)
         ? [{ name: r.terms.potionTitle, kind: 'potion', detail: `×${potionCount(sheet)}`, image: art(r.terms.potionTitle) }]
         : [];
-    // Descriptions written earlier for any table come along; elixirs carry their effect from the ruleset.
-    return [...weapons, ...gear, ...bottles].map((i) => (i.about ? i : { ...i, about: this.itemArt.knownAbout(r.id, i.name) ?? undefined }));
+    // Descriptions written earlier for any table come along; elixirs carry their effect from the ruleset. A thing from the story has its own, written for this table.
+    return [...weapons, ...gear, ...bottles].map((i) => (i.about ? i : { ...i, about: (storyThing(r, sheet, i) ? this.itemArt.knownStoryAbout(l.campaign.id, i.name) : this.itemArt.knownAbout(r.id, i.name)) ?? undefined }));
+  }
+
+  /** What the story said about a thing a hero carries: how it came into the pack (the books' quotes) and the lines that name it, the first few and the latest. */
+  private async itemStory(l: Loaded, seatNo: SeatNo, sheet: CharacterSheet, item: HeroItem, kind: string): Promise<ItemStory> {
+    const got = (await this.gameEvents.find({ where: { campaignId: l.campaign.id, type: 'item' }, order: { id: 'ASC' } })).filter((e) => Number(e.payload.seatNo) === seatNo && mentionsThing(String(e.payload.name), item.name) > 0);
+    const origin = got.map((e) => String(e.payload.evidence ?? '')).filter(Boolean);
+    const turns = new Set(got.map((e) => e.turnId).filter((t): t is string => !!t));
+    // Each line that names it comes with the one before: who held it out is often said there ("Ines sięga do kieszeni…", then "…podaje kartkę Śrubie").
+    const all = await this.transcript.find({ where: { campaignId: l.campaign.id, channel: 'play' }, order: { id: 'ASC' } });
+    const hit = all.map((t) => (t.turnId && turns.has(t.turnId)) || mentionsThing(t.text, item.name) > 0);
+    const said = all.filter((_, i) => hit[i] || hit[i + 1]);
+    const picked = said.length > ITEM_LINES ? [...said.slice(0, ITEM_LINES_FIRST), ...said.slice(-(ITEM_LINES - ITEM_LINES_FIRST))] : said;
+    const p = sheet.profile;
+    return { item: item.name, kind, mechanics: item.detail, hero: { name: sheet.name, concept: p.concept, backstory: p.backstory }, origin, lines: picked.map((t) => `${t.speakerName}: ${t.text}`), worldSummary: l.bundle.world.world.summary };
+  }
+
+  /** The story spoke of things the heroes carry: their descriptions are written anew next time (the reader that showed a container number now says so). */
+  async storyMentioned(l: Loaded, text: string): Promise<void> {
+    const r = l.bundle.ruleset;
+    const named = l.seats.flatMap((s) => (s.character ? this.items(l, s.character.sheet).filter((i) => storyThing(r, s.character!.sheet, i) && mentionsThing(text, i.name) > 0).map((i) => i.name) : []));
+    if (named.length && (await this.itemArt.forgetStory(l.campaign.id, named))) this.log.log(`item descriptions to rewrite: ${named.join(', ')}`);
   }
 
   /** A few words on one item in a hero's pack, written by the GM model the first time anyone asks. */
@@ -547,6 +582,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
     if (!item) throw new NotFoundException('Bohater nie ma takiego przedmiotu.');
     if (item.about) return { about: item.about };
     const kind = { weapon: 'broń', armor: 'pancerz', potion: l.bundle.ruleset.terms.elixir, gear: 'wyposażenie' }[item.kind];
+    if (storyThing(l.bundle.ruleset, sheet!, item)) return { about: await this.itemArt.storyAbout(campaignId, await this.itemStory(l, seatNo, sheet!, item, kind)) };
     return { about: await this.itemArt.about(l.bundle.ruleset.id, item.name, kind, item.detail, l.bundle.world.world.summary) };
   }
 
@@ -625,23 +661,45 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
     };
   }
 
-  private mapView(l: Loaded, movedTo: string[]): MapView | null {
+  /** The map of the area as the heroes know it. A drawn map shows its pins, and places found during play get theirs beside the place they were found from; an adventure without a drawing gets a schematic of its places and roads, laid out from the start and fitted to the frame. */
+  private mapView(l: Loaded, movedTo: string[], kept: readonly WorldPlace[]): MapView | null {
     const { pack, dir, locations } = l.bundle.campaign;
+    if (l.campaign.phase !== 'playing' || !locations.length) return null;
     const image = this.content.assetUrl(dir, pack.map);
-    if (!image || l.campaign.phase !== 'playing') return null;
     const notes = l.campaign.placeNotes ?? {};
     const log = l.campaign.placeLog ?? {};
-    return { image, places: knownPlaces(locations, [pack.startLocation, ...movedTo], l.campaign.locationId).map((p) => ({ ...p, notes: p.visited ? (notes[p.id] ?? []) : [], history: p.visited ? (log[p.id] ?? []) : [] })) };
+    const byId = new Map(locations.map((x) => [x.id, x]));
+    const keptOf = (id: string) => kept.find((k) => k.key === placeKey(byId.get(id)?.name ?? ''));
+    // A place an earlier story found here is remembered: the heroes know it as if they had been there.
+    const remembered = new Set(locations.filter((x) => x.id.startsWith('p-') && keptOf(x.id)?.found && keptOf(x.id)!.campaignId !== l.campaign.id).map((x) => x.id));
+    const been = new Set([pack.startLocation, ...movedTo]);
+    const known = knownPlaces(placePins(image ? locations : locations.map(({ pin: _, ...x }) => x), pack.startLocation), [...been, ...remembered], l.campaign.locationId);
+    const places = (image ? known : fitSchematic(known)).map((p) => ({
+      ...p,
+      visited: p.visited && (been.has(p.id) || p.current),
+      remembered: remembered.has(p.id) && !been.has(p.id) && !p.current,
+      story: !!keptOf(p.id)?.lore,
+      about: p.visited ? (byId.get(p.id)?.description ?? '') : '',
+      notes: p.visited ? (notes[p.id] ?? []) : [],
+      history: p.visited ? (log[p.id] ?? []) : [],
+    }));
+    return { image, places };
+  }
+
+  /** The kept story of a place for the wiki, if one has been written. */
+  async placeStory(l: Loaded, name: string): Promise<string | null> {
+    return (await this.worldPlaces.findOne({ where: { ...areaOf(l.bundle), key: placeKey(name) } }))?.lore ?? null;
   }
 
   async state(id: string): Promise<CampaignState> {
     const l = await this.load(id);
     const { campaign, bundle } = l;
-    const [transcript, journal, states, moves, sequel] = await Promise.all([
+    const [transcript, journal, states, moves, kept, sequel] = await Promise.all([
       this.transcript.find({ where: { campaignId: id, channel: In(['play', 'system', 'recap']) }, order: { id: 'DESC' }, take: 40 }),
       this.journal.find({ where: { campaignId: id }, order: { createdAt: 'ASC', id: 'ASC' } }),
       this.npcStates.find({ where: { campaignId: id } }),
-      bundle.campaign.pack.map ? this.gameEvents.find({ where: { campaignId: id, type: 'move' }, select: { payload: true } }) : Promise.resolve([]),
+      this.gameEvents.find({ where: { campaignId: id, type: 'move' }, select: { payload: true } }),
+      this.worldPlaces.find({ where: areaOf(bundle) }),
       campaign.completedAt ? this.campaigns.findOne({ where: { sequelOf: id }, select: { id: true } }) : Promise.resolve(null),
     ]);
     const stateOf = new Map(states.map((s) => [s.npcId, s]));
@@ -681,7 +739,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       location: loc
         ? { id: loc.id, name: loc.name, image: this.sceneImage(l, loc.id) ?? this.content.assetUrl(bundle.campaign.dir, loc.image), mood: loc.mood, ambience: loc.ambience, music: campaign.encounter ? 'combat' : loc.music, timeOfDay: loc.timeOfDay, weather: loc.weather, changes: campaign.placeNotes?.[loc.id] ?? [], imagePending: this.sceneJobs.painting(campaign.id).has(loc.id) }
         : null,
-      map: this.mapView(l, moves.map((m) => (m.payload as { to?: string }).to ?? '').filter(Boolean)),
+      map: this.mapView(l, moves.map((m) => (m.payload as { to?: string }).to ?? '').filter(Boolean), kept),
       worldMap: this.worldMapView(l),
       npcsPresent: campaign.npcsPresent,
       companions: (campaign.companions ?? []).filter((n) => campaign.npcsPresent.includes(n)),
@@ -696,6 +754,8 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
         attitude: stateOf.get(n.id)?.attitude ?? n.attitude,
         bonds: stateOf.get(n.id)?.bonds ?? {},
         met: stateOf.get(n.id)?.met ?? false,
+        stayedAt: campaign.whereabouts?.[n.id] ? (this.content.location(bundle, campaign.whereabouts[n.id]!)?.name ?? null) : null,
+        group: n.id.startsWith('x-') && crowdLabel(n.stranger ?? n.name),
       })),
       seats,
       bondQuestion: this.bondQuestion(l),

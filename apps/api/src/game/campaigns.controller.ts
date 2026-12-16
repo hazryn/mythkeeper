@@ -89,6 +89,8 @@ export class CampaignsController {
         text: z.string().max(1000).optional(),
         option: z.string().max(80).optional(),
         handsFree: z.preprocess((v) => v === true || v === '1' || v === 'true', z.boolean()).optional(),
+        // The player asks the GM out of the story (the "Pytanie do MG" switch): no action, no time passing.
+        ask: z.preprocess((v) => v === true || v === '1' || v === 'true', z.boolean()).optional(),
         level: z.coerce.number().min(-120).max(0).optional(),
       }),
       body ?? {},

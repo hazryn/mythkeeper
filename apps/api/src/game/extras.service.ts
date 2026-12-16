@@ -6,7 +6,7 @@ import { Campaign } from '../entities';
 import { ImagesService } from '../images/images.service';
 import { MediaService } from '../media/media.service';
 import { itemSlug } from './item-art.service';
-import { castFor, withExtras } from './cast';
+import { CROWD, castFor, withExtras } from './cast';
 import { Loaded, SessionService } from './session.service';
 import { VoiceClient } from '../voice/voice.client';
 import { castVoices, libraryVoices, type LibraryVoice } from '../voice/casting';
@@ -28,8 +28,6 @@ const EXTRA_PITCH = [-2, 1, -1, 2, 0];
 /** At most this many extras join one story's cast: past it the story is crowded, and the rest stay the narrator's. */
 const MAX_EXTRAS = 24;
 
-/** Every way the table may call a person: name, stranger label, aliases. */
-/** Labels of a group, not of one person. */
 /** A speaker tag the GM puts on someone it has no word for ("Przybyły:", "Nieznajomy:", "Głos z tłumu:"): no label for the cast, which the table would then read in every chip ("Pytam Przybyłego"). */
 const PLACEHOLDER = /^(?:przyby(?:ły|ła|li|sz|szka)|nieznajom(?:y|a)|postać|ktoś|osoba|rozmówc(?:a|zyni)|głos(?: z tłumu| zza drzwi)?)$/iu;
 
@@ -43,7 +41,6 @@ export function labelOf(label: string, role: string): string {
   return out.charAt(0).toUpperCase() + out.slice(1);
 }
 
-const CROWD = /^(?:ludzie|tłum|goście|kupcy|klienci|wędrowcy|podróżni|strażnicy|żołnierze|grupa|kilku|kilka|paru|parę|dwóch|dwie|trzech|trzy|mieszkańcy|bywalcy|chłopi|wieśniacy|postacie|osoby)(?!\p{L})/iu;
 
 /** Two labels of the same stranger, one shortened from the other ("Dziewczyna z kapsuły" and "Dziewczyna z kapsuły 31-20"): the same words from the start, in any declined form, at least two of them real words. */
 /** Words of a stranger label that fit anyone (folded): age, sex, "someone". */

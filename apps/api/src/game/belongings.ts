@@ -18,7 +18,8 @@ const SELF = /^(?:rek|rak|dlon|palc|piesc|glow|nog|stop|oczy|oko|ocz|usta|ust$|w
 /** Words that say the hero takes the thing here and now ("biorę linę z ławki", "kupuję pigułki"): it comes from the scene, not from the pack. */
 const TAKES = /(?<!\p{L})(?:bior\p{L}*|wezm\p{L}*|wziac|podnos\p{L}*|podnies\p{L}*|zabier\p{L}*|zabra\p{L}*|chwyt\p{L}*|chwyc\p{L}*|lapi\p{L}*|zlapa\p{L}*|kupuj\p{L}*|kupi\p{L}*|zdejmuj\p{L}*|zdejm\p{L}*|zrywam|wyrywam|zgarni\p{L}*|szukam|znajduj\p{L}*|pozycz\p{L}*|prosz\p{L}*)(?!\p{L})/u;
 
-function words(text: string): string[] {
+/** The words of a text that may name a thing, without the small ones. */
+export function thingWords(text: string): string[] {
   return (fold(text).match(/\p{L}+/gu) ?? []).filter((w) => w.length >= 3 && !SMALL.has(w));
 }
 
@@ -27,6 +28,12 @@ function sameWord(a: string, b: string): boolean {
   const n = Math.min(a.length, b.length);
   const need = n <= 3 ? n : Math.max(3, Math.min(5, n - 1));
   return a.slice(0, need) === b.slice(0, need);
+}
+
+/** How many words of a thing's name a text has, in any form ("czytnik" in "podłącza czytnik do terminala" for "Czytnik z kodami"): 0 when none. */
+export function mentionsThing(text: string, thing: string): number {
+  const said = thingWords(text);
+  return thingWords(itemStack(thing).name).filter((w) => w.length >= 4 && said.some((x) => sameWord(w, x))).length;
 }
 
 function shares(thing: string[], text: string[]): boolean {
@@ -38,15 +45,15 @@ function shares(thing: string[], text: string[]): boolean {
  * `held` is everything the hero carries, potions and elixirs included; `scene` is what the place and the last lines show.
  */
 export function lacking(uses: readonly string[], said: string, held: readonly string[], others: readonly { name: string; held: readonly string[] }[], scene: string, skip: readonly string[] = []): Lack[] {
-  const own = held.map((e) => words(itemStack(e).name));
-  const skipped = skip.map(words);
-  const seen = words(scene);
+  const own = held.map((e) => thingWords(itemStack(e).name));
+  const skipped = skip.map((x) => thingWords(x));
+  const seen = thingWords(scene);
   const takes = TAKES.test(fold(said));
   const out: Lack[] = [];
   for (const thing of uses) {
-    const w = words(thing).filter((x) => !MONEY.test(x) && !SELF.test(x));
+    const w = thingWords(thing).filter((x) => !MONEY.test(x) && !SELF.test(x));
     if (!w.length || own.some((e) => shares(w, e)) || skipped.some((e) => shares(w, e))) continue;
-    const holder = others.find((o) => o.held.some((e) => shares(w, words(itemStack(e).name))));
+    const holder = others.find((o) => o.held.some((e) => shares(w, thingWords(itemStack(e).name))));
     if (holder) out.push({ thing: thing.trim(), holder: holder.name });
     else if (!takes && !shares(w, seen)) out.push({ thing: thing.trim(), holder: null });
   }

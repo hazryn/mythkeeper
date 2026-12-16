@@ -537,6 +537,8 @@ export class MechanicsService {
       // A purchase the purse cannot cover brings nothing home: the waterskins stay on the trader's counter.
       const thingLines = done.paid ? packItems(sheet, things) : [];
       if (thingLines.length) touched.add(seat);
+      // Where each thing came from, in the books' own quote: its description later tells the story, not a guess.
+      if (done.paid) for (const t of things.filter((x) => !x.gone)) await this.events.save(this.events.create({ campaignId: l.campaign.id, turnId, type: 'item', payload: { seatNo: seat.seatNo, name: itemStack(t.name.trim().replace(/[.!]+$/, '')).name, evidence: t.evidence ?? '' } }));
       const lines: string[] = [];
       if (!done.paid) {
         lines.push(`${t.purse} nie wystarcza: brakuje ${done.short} ${sk}, więc do zakupu nie dochodzi. Masz ${purse(sheet)} ${sk}.`);
@@ -571,7 +573,7 @@ export class MechanicsService {
   }
 }
 
-type Thing = { seat: '1' | '2'; name: string; gone: boolean; count?: number };
+type Thing = { seat: '1' | '2'; name: string; gone: boolean; count?: number; evidence?: string };
 /** Who spoke this turn and what they said. */
 type Speaker = { seat: '1' | '2'; said: string };
 

@@ -3,6 +3,8 @@ import { breakInCheck } from '../src/llm/prompts';
 import { labelOf, sameStranger, saysOwnName } from '../src/game/extras.service';
 import { isWeaponEntry } from '../src/game/session.service';
 import { onlyStandsBy } from '../src/game/narrator.service';
+import { crowdLabel } from '../src/game/cast';
+import { leadsTo } from '../src/game/turn.service';
 import { comesAlong, farLabel, preparedPlace, samePlaceName, callsPlace, callsWholePlace, calledAlong, firstPerson, headsOff, named, onlyTheHour, aboutAJoke, passedThrough, showsArrival, onlyOutside, stillHere, placeIn, goesWith, leftBehind, playerLine, sendsOff, seenHere, onTheLine, properPlaceName, timeOfDay, timePasses, walksOff, castKey, idleAnswer, mentions } from '../src/game/turn.service';
 
 /** Who an improvised label is, and who talks as one of those on the way. */
@@ -40,6 +42,28 @@ describe('extras words', () => {
     expect(leftBehind('Meduza zostaje w kapsule.', juno)).toBe(true);
     expect(leftBehind('Zostawiacie dziewczynę z kapsuły 31-20 przy drzwiach.', juno)).toBe(true);
     expect(walksOff('narrator: Ktoś z kapsuły obok wychodzi na korytarz.', juno)).toBe(false);
+  });
+  it('takes a made-up place for a road when it only leads to another place of the story', () => {
+    const others = [{ name: 'Strefa przeładunkowa' }, { name: 'Hala Zegarów' }];
+    const platforms = 'Niższe poziomy stacji. Z peronów prowadzi schodowa kładka do strefy przeładunkowej.';
+    expect(leadsTo('Schodowa kładka', 'Metalowa konstrukcja łącząca perony z niższymi poziomami.', platforms, others)).toBe(true);
+    expect(leadsTo('Kładka', 'Betonowa konstrukcja prowadząca w górę do strefy przeładunkowej.', 'Perony.', others)).toBe(true);
+    expect(leadsTo('Zaplecze logistyczne', 'Wąska przestrzeń za kontenerami.', platforms, others)).toBe(false);
+  });
+  it('tells a group from one person by the label', () => {
+    for (const g of ['Mężczyźni w kapturach', 'Pracownicy logistyczni', 'Strażnicy miejscy', 'Panowie z ochrony', 'Młodzi gońcy', 'Dwaj tragarze', 'Kobiety przy studni']) expect([g, crowdLabel(g)]).toEqual([g, true]);
+    for (const one of ['Mężczyzna w kapturze', 'Pracownik logistyczny', 'Obcy w płaszczu', 'Pani z kwiaciarni', 'Gospodyni', 'Stary rybak', 'Wysoki strażnik', 'Ines Okafor']) expect([one, crowdLabel(one)]).toEqual([one, false]);
+  });
+  it('knows a stranger by a word for anyone with the rest of the label, when the story shows them go', () => {
+    const hood = { id: 'x-mezczyzna-w-kapturze', name: 'Mężczyzna w kapturze', stranger: 'Mężczyzna w kapturze', aliases: [] };
+    const out = 'x-mezczyzna-w-kapturze: Dobrze, idę stąd. Tylko nie myśl, że jesteś taki sprytny, chłopcze.\nnarrator: Postać w kapturze odwraca się na pięcie i znika w gęstym tłumie pasażerów przemieszczających się w stronę kładek.';
+    expect(walksOff(out, hood)).toBe(true);
+    expect(named('Nieznajomy w kapturze stoi przy filarze.', hood)).toBe(true);
+    expect(named('Kobieta w płaszczu stoi przy filarze.', hood)).toBe(false);
+    expect(named('Ktoś w kapturze przemyka obok.', hood)).toBe(false);
+    const juno = { id: 'juno', name: 'Juno Abara', stranger: 'Dziewczyna z kapsuły 31-20', aliases: [] };
+    expect(named('Postać z kapsuły 31-18 wychodzi.', juno)).toBe(false);
+    expect(named('Postać z kapsuły 31-20 wychodzi.', juno)).toBe(true);
   });
   it('sees someone walk out of the place, the last word about them deciding', () => {
     const kasimir = { id: 'kasimir', name: 'Kasimir Varga', aliases: ['Kasimir'] };

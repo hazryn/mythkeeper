@@ -2,6 +2,18 @@ import type { Location, Npc } from '@mythkeeper/engine';
 import type { PackBundle } from '../content/content.service';
 import type { CastLook } from '../entities/campaign.entity';
 
+/** Labels of a group, not of one person. */
+export const CROWD = /^(?:ludzie|tłum|goście|kupcy|klienci|wędrowcy|podróżni|strażnicy|żołnierze|grupa|kilku|kilka|paru|parę|dwóch|dwaj|dwie|obaj|obie|trzech|trzy|czterech|mieszkańcy|bywalcy|chłopi|wieśniacy|postacie|osoby|kobiety|dziewczyny|dziewczęta|dzieci|bracia|siostry|panie|panowie)(?!\p{L})/iu;
+/** The first word of a label in the plural of men or of mixed company: "Pracownicy", "Mężczyźni", "Panowie", "Młodzi". "Obcy" and "pani" are one person. */
+const PLURAL_HEAD = /(?:cy|owie|źni|zni|ani|ści|dzi|rzy)$/u;
+const ONE = new Set(['obcy', 'pani']);
+
+/** Tells whether a label names a group ("Mężczyźni w kapturach", "Pracownicy logistyczni"), not one person. */
+export function crowdLabel(label: string): boolean {
+  const head = (label.trim().match(/\p{L}+/u)?.[0] ?? '').toLowerCase();
+  return CROWD.test(label.trim()) || (head.length >= 4 && PLURAL_HEAD.test(head) && !ONE.has(head));
+}
+
 /** The pack's cast with the people the GM brought into this story; they then speak, show and remember like anyone else in it. */
 export function withExtras(bundle: PackBundle, extras: Npc[] | null | undefined): PackBundle {
   if (!extras?.length) return bundle;

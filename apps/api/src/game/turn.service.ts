@@ -5,11 +5,11 @@ import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { config } from '../config';
-import { bondOf, restatesOpen, errandOfNow, stepToward, aftermathSchema, roleCaption, findKnownSpell, fitsSpell, carriedElixirs, whereSchema, applyRelation, asksName, ledgerSchema, verifyLedger, quoted, elixirsBooked, type Ledger, selfName, nameFormsSchema, bondSchema, chapterCheckSchema, clueCheckSchema, interpretSchema, nearDuplicate, sameGoal, logPlace, applyStanding, standingLabel, gameDate, storyDay, advanceClock, clockNow, periodOf, type PlaceEvent, type Aftermath, type Npc, type Location, fold, type Interpretation, type SeatNo, nameLabel, saysName, EXTRA_SPEAKER, unheardNames, unrevealedNames } from '@mythkeeper/engine';
+import { bondOf, restatesOpen, errandOfNow, stepToward, aftermathSchema, roleCaption, findKnownSpell, fitsSpell, carriedElixirs, whereSchema, applyRelation, asksName, ledgerSchema, verifyLedger, quoted, elixirsBooked, type Ledger, selfName, nameFormsSchema, bondSchema, chapterCheckSchema, clueCheckSchema, peopleHereSchema, nearbySchema, interpretSchema, nearDuplicate, sameGoal, logPlace, applyStanding, standingLabel, gameDate, storyDay, advanceClock, clockNow, periodOf, type PlaceEvent, type Aftermath, type Npc, type Location, fold, type Interpretation, type SeatNo, nameLabel, saysName, EXTRA_SPEAKER, unheardNames, unrevealedNames } from '@mythkeeper/engine';
 import { ContentService } from '../content/content.service';
 import { Campaign, GameEvent, JournalEntry, NpcState, TranscriptEntry } from '../entities';
 import { OllamaService } from '../llm/ollama.service';
-import { type GameContext, PACE_PUSH, actionTask, aftermathMessages, whereMessages, ledgerMessages, bondMessages, chapterCheckMessages, clueCheckMessages, goalLostMessages, nameFormsMessages, gmMessages, gmPrefixes, interpretMessages, joinTask, openingTask, questionTask, rulesTask } from '../llm/prompts';
+import { type GameContext, PACE_PUSH, actionTask, aftermathMessages, whereMessages, ledgerMessages, bondMessages, chapterCheckMessages, clueCheckMessages, goalLostMessages, goalMetMessages, peopleHereMessages, nearbyMessages, nameFormsMessages, gmMessages, gmPrefixes, interpretMessages, joinTask, openingTask, questionTask, rulesTask } from '../llm/prompts';
 import { foldMemory } from './memory';
 import { ExtrasService, saysOwnName } from './extras.service';
 import { LooksService } from './looks.service';
@@ -21,8 +21,11 @@ import { Broadcaster } from './broadcaster.service';
 import { NarratorService, SpokenLine, type TurnTiming } from './narrator.service';
 import { Loaded, SessionService, inStory, tableGoals } from './session.service';
 import { withPlaces } from './cast';
+import { PlaceLoreService } from './place-lore.service';
+import { keptLocation, placeKey } from './world-places';
+import type { WorldPlace } from '../entities';
 import { itemSlug } from './item-art.service';
-import { type Lack, lacking, lackLine } from './belongings';
+import { type Lack, lacking, lackLine, mentionsThing } from './belongings';
 
 const SUMMARY_EVERY = 24;
 /** Lasting marks kept per place: the newest ones, so the prompt stays short. */
@@ -51,6 +54,7 @@ export class TurnService {
     private readonly sceneArt: SceneArtService,
     private readonly extras: ExtrasService,
     private readonly looks: LooksService,
+    private readonly placeLore: PlaceLoreService,
     @InjectRepository(Campaign) private readonly campaigns: Repository<Campaign>,
     @InjectRepository(GameEvent) private readonly events: Repository<GameEvent>,
     @InjectRepository(JournalEntry) private readonly journal: Repository<JournalEntry>,
@@ -77,7 +81,9 @@ export class TurnService {
     this.primes.set(l.campaign.id, ctrl);
     this.warmed.set(l.campaign.id, Date.now());
     // The story so far is folded first, outside the turn: the next player need not wait for it, and their turn cuts it short (it is folded after a later turn). The summary is part of the GM prompt, so the priming comes after it.
+    // So are the stories of places visited for the first time (and of those visited before there were stories): a call of its own would push the primed prompt out of the model's cache.
     void (summarise ? this.maybeSummarise(l, ctrl.signal) : Promise.resolve())
+      .then(() => (ctrl.signal.aborted ? undefined : this.placeLore.fill(l.campaign.id, ctrl.signal)))
       .then(() => (ctrl.signal.aborted ? undefined : this.session.context(l)))
       .then((ctx) => (ctx ? this.llm.prime(gmPrefixes(ctx), ctrl.signal) : undefined))
       .catch((e: Error) => this.log.warn(`prime failed: ${e.message}`));
@@ -130,7 +136,18 @@ export class TurnService {
     l.campaign.locationId = pack.startLocation;
     l.campaign.npcsPresent = [...pack.startNpcs];
     l.campaign.whereabouts = Object.fromEntries(pack.startNpcs.map((n) => [n, pack.startLocation]));
-    await this.campaigns.update(l.campaign.id, { phase: 'playing', chapterId: l.campaign.chapterId, locationId: l.campaign.locationId, npcsPresent: l.campaign.npcsPresent, whereabouts: l.campaign.whereabouts });
+    // Places earlier stories found at this spot of the world join the map next door to the places they were found by.
+    const remembered = await this.placeLore.takeIn(l).catch((e: Error) => (this.log.warn(`places of earlier stories not taken in: ${e.message}`), []));
+    if (remembered.length) {
+      l.campaign.places = [...(l.campaign.places ?? []), ...remembered];
+      l.bundle = withPlaces(l.bundle, remembered);
+      this.log.log(`places of earlier stories on the map: ${remembered.map((x) => x.id).join(', ')}`);
+    }
+    await this.campaigns.update(l.campaign.id, { phase: 'playing', chapterId: l.campaign.chapterId, locationId: l.campaign.locationId, npcsPresent: l.campaign.npcsPresent, whereabouts: l.campaign.whereabouts, ...(remembered.length ? { places: l.campaign.places } : {}) });
+    for (const p of remembered) {
+      const kept = (await this.placeLore.kept(l)).find((k) => k.name === p.name);
+      if (kept?.image) await this.placeLore.showPicture(l.campaign.id, p.id, kept.image);
+    }
     await this.progress.chapterEntry(l, pack.chapters[0].title);
     for (const id of pack.startNpcs) await this.npcStates.upsert({ campaignId: l.campaign.id, npcId: id, met: true, attitude: this.content.npc(l.bundle, id)?.attitude ?? 0 }, ['campaignId', 'npcId']);
     await this.session.broadcast(l.campaign.id);
@@ -176,7 +193,7 @@ export class TurnService {
   }
 
   /** One player utterance during play. Hands-free speech comes from an open microphone, so the players' own deliberation is more likely table talk. */
-  async play(l: Loaded, seatNo: SeatNo, text: string, opts: { handsFree?: boolean } = {}): Promise<void> {
+  async play(l: Loaded, seatNo: SeatNo, text: string, opts: { handsFree?: boolean; ask?: boolean } = {}): Promise<void> {
     const turnId = randomUUID();
     const seat = this.session.seat(l, seatNo);
     const hero = seat.character;
@@ -195,10 +212,11 @@ export class TurnService {
       const tContext = Date.now();
       let interp: Interpretation;
       try {
-        interp = await this.llm.json(interpretSchema, interpretMessages(ctx, heroName, text, opts.handsFree), { temperature: 0.1, maxTokens: 300, signal });
+        // The player switched to asking the GM: no guess whether it is an action.
+        interp = opts.ask ? { ...NO_ACTION, kind: 'GM_QUESTION' } : await this.llm.json(interpretSchema, interpretMessages(ctx, heroName, text, opts.handsFree), { temperature: 0.1, maxTokens: 300, signal });
       } catch (e) {
         this.log.warn(`interpret failed, treating as action: ${(e as Error).message}`);
-        interp = { kind: 'GAME_ACTION', action: 'NONE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: null, uses: [] };
+        interp = NO_ACTION;
       }
       // A hero's only spell gets picked for anything technical ("I plug the scanner into the intercom" cast as a blur, its strain paid): a known spell the words do not touch is a plain check of the same skill.
       const meant = interp.action === 'CAST_SPELL' && hero ? findKnownSpell(l.bundle.ruleset, hero.sheet, interp.spell) : null;
@@ -299,7 +317,7 @@ export class TurnService {
   /** Consequences: journal, relations, movement, who is present, suggestions. Runs after the voice, so it never delays narration. */
   /** Where the heroes really go when the scribe says they moved. A hidden place they cannot reach yet (the well seen from the inn) puts them next door to it instead, which is as close to the told story as the map allows. */
   /** A place the heroes reached that the adventure does not have: one already made under that name is gone back to; a new one joins the story's places next door to where they came from, and gets its picture painted. Returns its id. */
-  private improvisePlace(l: Loaded, p: Aftermath['newPlace'][number], from: string, patch: Partial<Campaign>, near: readonly string[], told = '', visited: ReadonlySet<string> = new Set()): string | null {
+  private improvisePlace(l: Loaded, p: Aftermath['newPlace'][number], from: string, patch: Partial<Campaign>, near: readonly string[], told = '', visited: ReadonlySet<string> = new Set(), kept: readonly WorldPlace[] = []): string | null {
     const name = p.name.trim().replace(/[.!]+$/, '');
     if (!name) return null;
     // A name the map already has means that place when it is a step away: "Karczma" in a town is not the inn back in the village. A proper name ("Bar Pod Rurą", "Kapsuła 31-17") is that one place wherever the heroes walk in from.
@@ -313,14 +331,37 @@ export class TurnService {
       return prepared.id;
     }
     const here = l.bundle.campaign.locations.find((x) => x.id === from);
+    // A place an earlier story found at this spot of the world comes back as it was, with its picture.
+    const old = kept.find((k) => k.key === placeKey(name));
+    if (old) {
+      const place = keptLocation(old, [from], this.placeLore.freeId(old.name, l.bundle.campaign.locations));
+      this.addPlaces(l, patch, [place]);
+      this.log.log(`place of an earlier story ${place.id} (${old.name}) next to ${from}`);
+      void this.placeLore.remember(l, place, here ? [here.name] : [], true);
+      if (old.image) void this.placeLore.showPicture(l.campaign.id, place.id, old.image);
+      else if (place.imagePrompt) this.sceneArt.paintPlace(l.campaign.id, place.id, this.placePicture(place, place.imagePrompt));
+      return place.id;
+    }
+    const place = this.freshPlace(l, { ...p, name }, from);
+    this.addPlaces(l, patch, [place]);
+    this.log.log(`new place ${place.id} (${name}) next to ${from}`);
+    void this.placeLore.remember(l, place, here ? [here.name] : [], true);
+    const picture = place.imagePrompt && p.road ? this.roadPicture(l, place.imagePrompt, here) : place.imagePrompt;
+    if (picture) this.sceneArt.paintPlace(l.campaign.id, place.id, this.placePicture(place, picture));
+    return place.id;
+  }
+
+  /** A place the story adds next door to another: its own id, the hour and weather of the place it is found from, and sounds the table has. */
+  private freshPlace(l: Loaded, p: Pick<Aftermath['newPlace'][number], 'name' | 'description' | 'mood' | 'picture' | 'ambience' | 'music'>, from: string, taken: readonly Location[] = []): Location {
+    const here = l.bundle.campaign.locations.find((x) => x.id === from);
     const sounds = this.session.placeSounds(l);
-    const base = `p-${itemSlug(name).slice(0, 30) || 'miejsce'}`;
+    const base = `p-${itemSlug(p.name).slice(0, 30) || 'miejsce'}`;
     let id = base;
-    for (let k = 2; l.bundle.campaign.locations.some((x) => x.id === id); k++) id = `${base}-${k}`;
-    const place: Location = {
+    for (let k = 2; [...l.bundle.campaign.locations, ...taken].some((x) => x.id === id); k++) id = `${base}-${k}`;
+    return {
       id,
-      name,
-      description: p.description.trim() || name,
+      name: p.name,
+      description: p.description.trim() || p.name,
       mood: p.mood.trim() || here?.mood || '',
       timeOfDay: l.campaign.timeOfDay ?? here?.timeOfDay ?? 'wieczór',
       weather: here?.weather ?? '',
@@ -333,17 +374,59 @@ export class TurnService {
       safe: false,
       hidden: false,
     };
-    patch.places = [...(patch.places ?? l.campaign.places ?? []), place];
-    // Kept on the loaded campaign as well: the cast is rebuilt from it when someone joins in the same turn (the innkeeper of this very place).
+  }
+
+  /** Puts new places into the story, on the patch and on the loaded campaign: the cast is rebuilt from it when someone joins in the same turn (the innkeeper of this very place). */
+  private addPlaces(l: Loaded, patch: Partial<Campaign>, places: Location[]): void {
+    patch.places = [...(patch.places ?? l.campaign.places ?? []), ...places];
     l.campaign.places = patch.places;
-    l.bundle = withPlaces(l.bundle, [place]);
-    this.log.log(`new place ${id} (${name}) next to ${from}`);
-    // The weather and the hour go with the place (a blizzard night stays one on the new street); the words are Polish, the painter reads them.
+    l.bundle = withPlaces(l.bundle, places);
+  }
+
+  /** The painter's words for a place found during play. The weather and the hour go with the place (a blizzard night stays one on the new street); the words are Polish, the painter reads them. An inner room keeps the rain outside: "ulewa za oknem" painted into a cellar came out as rain falling between the lockers. */
+  private placePicture(place: Location, picture: string): string {
     const sky = [place.timeOfDay, place.weather].filter(Boolean).join(', ');
-    const picture = place.imagePrompt && p.road ? this.roadPicture(l, place.imagePrompt, here) : place.imagePrompt;
-    // An inner room keeps the rain outside: "ulewa za oknem" painted into a cellar came out as rain falling between the lockers.
-    if (picture) this.sceneArt.paintPlace(l.campaign.id, id, sky ? `${picture}. Time of day and weather outside (Polish): ${sky}. If this is an interior, the weather shows only through a window or not at all, never rain or snow inside the room` : picture);
-    return id;
+    return sky ? `${picture}. Time of day and weather outside (Polish): ${sky}. If this is an interior, the weather shows only through a window or not at all, never rain or snow inside the room` : picture;
+  }
+
+  /** Places next door to one the heroes reach for the first time, so the map has somewhere to go (a staircase, a back room, a side street): known by name only, under the fog, and painted when the heroes first walk in. Only where the place has few roads, and never past MAX_PLACES made in one story. */
+  private async nearby(l: Loaded, ctx: GameContext, to: string, told: string, patch: Partial<Campaign>): Promise<void> {
+    const locations = l.bundle.campaign.locations;
+    const place = locations.find((x) => x.id === to);
+    if (!place || !told) return;
+    const roads = locations.filter((x) => x.id !== to && (place.exits.includes(x.id) || x.exits.includes(to)));
+    const want = Math.min(2, NEAR_ROADS - roads.length);
+    if (want <= 0 || (l.campaign.places ?? []).length >= MAX_PLACES) return;
+    try {
+      // Places earlier stories found at this spot of the world are offered first: the street keeps the shops it had.
+      const kept = await this.placeLore.elsewhere(l).catch(() => []);
+      const { places } = await this.llm.json(nearbySchema, nearbyMessages(ctx, place, told, roads.map((x) => x.name), locations.map((x) => x.name), kept.map((k) => ({ name: k.name, description: k.location.description }))), { temperature: 0.6, maxTokens: 600 });
+      const added: Location[] = [];
+      for (const p of places.slice(0, want)) {
+        const name = p.name.trim().replace(/[.!]+$/, '');
+        if (name.length < 2 || [...locations, ...added].some((x) => samePlaceName(x.name, name))) continue;
+        const old = kept.find((k) => k.key === placeKey(name));
+        if (old) {
+          const back = keptLocation(old, [to], this.placeLore.freeId(old.name, [...locations, ...added]));
+          added.push(back);
+          if (old.image) void this.placeLore.showPicture(l.campaign.id, back.id, old.image);
+          continue;
+        }
+        // The stairs to the loading zone are the road there, not a place of their own: the model takes them from the place's own description.
+        const others = locations.filter((x) => x.id !== to);
+        if (leadsTo(name, p.description, place.description, others)) {
+          this.log.log(`not a place next to ${to}, a road to another one: ${name}`);
+          continue;
+        }
+        added.push(this.freshPlace(l, { ...p, name }, to, added));
+      }
+      if (!added.length) return;
+      this.addPlaces(l, patch, added);
+      for (const x of added) void this.placeLore.remember(l, x, [place.name], true);
+      this.log.log(`places found next to ${to}: ${added.map((x) => `${x.id} (${x.name})`).join(', ')}`);
+    } catch (e) {
+      this.log.warn(`places next to ${to} not made up: ${(e as Error).message}`);
+    }
   }
 
   /** A road is painted with those on it: the same vehicle as in the place they set off from (its picture's words), and exactly the heroes and their companions, each as their portrait shows them, so the wagon keeps its cover and the old man his pointed hat. */
@@ -496,7 +579,35 @@ export class TurnService {
     }
   }
 
-  /** Where the heroes are when the exchange ends: staying (no move), one of the places they may go to, or a new place. Falls back to the scribe's moveTo and newPlace when the question fails. */
+  /** Who the narration shows at the place the heroes just reached, after the sentence where they get there; only people it really names there join (the model's guess of a guard at the gate does not). */
+  private async peopleHere(l: Loaded, ctx: GameContext, to: string, exchange: string, reached: string | undefined, around: string[]): Promise<Aftermath['extras']> {
+    const told = afterArrival(exchange, reached);
+    if (!told) return [];
+    const place = l.bundle.campaign.locations.find((x) => x.id === to)?.name ?? to;
+    const known = l.bundle.campaign.npcs.filter((n) => around.includes(n.id)).map((n) => nameLabel(n, ctx.knownNames[n.id]));
+    try {
+      const { people } = await this.llm.json(peopleHereSchema, peopleHereMessages(ctx, place, told, known), { temperature: 0.1, maxTokens: 500 });
+      const shown = people.filter((p) => (p.name && saysName(told, p.name)) || named(told, { id: '', name: p.label, stranger: p.label, aliases: [] }) || mentionsThing(told, p.label) > 0);
+      if (people.length) this.log.log(`people found at ${to}: ${people.map((p) => `${p.label}${shown.includes(p) ? '' : ' (not in the story, dropped)'}`).join(', ')}`);
+      return shown;
+    } catch (e) {
+      this.log.warn(`people at ${to} not asked: ${(e as Error).message}`);
+      return [];
+    }
+  }
+
+  /** Whether the story so far already meets a goal the scribe has just written down; a failed check says no, so the goal is kept. */
+  private async metAlready(ctx: GameContext, goal: string): Promise<boolean> {
+    try {
+      const check = await this.llm.json(chapterCheckSchema, goalMetMessages(ctx, goal), { temperature: 0, maxTokens: 200 });
+      if (check.reached) this.log.log(`goal dropped, the story has met it already (${check.evidence}): ${goal}`);
+      return check.reached;
+    } catch (e) {
+      this.log.warn(`check of a new goal failed, keeping it: ${(e as Error).message}`);
+      return false;
+    }
+  }
+
   /** Whether a clue leads toward a goal or a secret of the chapter; a failed check keeps it, as before the check existed. */
   private async clueHelps(ctx: GameContext, clue: string): Promise<boolean> {
     try {
@@ -509,6 +620,7 @@ export class TurnService {
     }
   }
 
+  /** Where the heroes are when the exchange ends: staying (no move), one of the places they may go to, or a new place. Falls back to the scribe's moveTo and newPlace when the question fails. */
   private async where(l: Loaded, turnId: string, ctx: GameContext, exchange: string, scribe: Aftermath, moving = false): Promise<Pick<Aftermath, 'moveTo' | 'newPlace'> & { seen?: string }> {
     const here = l.campaign.locationId;
     const ids = ctx.places.filter((p) => p !== here);
@@ -629,6 +741,8 @@ export class TurnService {
       const entry = await this.journal.save(this.journal.create({ campaignId: id, seat: j.seat, kind: j.kind, text: j.text.trim() }));
       this.bus.toCampaign(id, 'journal.added', { id: Number(entry.id), seat: entry.seat, kind: entry.kind, text: entry.text, createdAt: entry.createdAt.toISOString() });
     }
+    // A thing the heroes carry that the story spoke of again gets its description written anew.
+    await this.session.storyMentioned(l, exchange).catch((e: Error) => this.log.warn(`item descriptions not refreshed: ${e.message}`));
     const npcIds = new Set(l.bundle.campaign.npcs.map((n) => n.id));
     // A seat with no hero in the story (an empty chair) gets no bond; the party's attitude moves for "all".
     const heroSeats = new Set(l.seats.filter(inStory).map((x) => String(x.seatNo)));
@@ -715,6 +829,8 @@ export class TurnService {
         this.log.log(`goal dropped, it names what nobody said yet (${leaked.join(', ')}): ${text}`);
         continue;
       }
+      // "Uzyskać identyfikator transportu i czas wyjazdu" written down after the reader had shown both (16.12.2026): a goal the story has already met would hang open on the screen.
+      if (await this.metAlready(ctx, text)) continue;
       goals.push({ id: Math.max(0, ...goals.map((x) => x.id)) + 1, kind: g.kind, text, done: false, doneAt: null });
       added.add(goals.at(-1)!.id);
       goalsChanged = true;
@@ -787,7 +903,7 @@ export class TurnService {
     if (!to && here && a.newPlace[0]) {
       const before = new Set(campaign.locations.map((x) => x.id));
       const visited = new Set([l.bundle.campaign.pack.startLocation, ...(await this.events.find({ where: { campaignId: l.campaign.id, type: 'move' }, select: { payload: true } })).map((m) => (m.payload as { to?: string }).to ?? '')]);
-      to = this.improvisePlace(l, a.newPlace[0], here, patch, await this.session.places(l), exchange, visited);
+      to = this.improvisePlace(l, a.newPlace[0], here, patch, await this.session.places(l), exchange, visited, await this.placeLore.elsewhere(l).catch(() => []));
       // Only a place made just now brings its people from the scribe's doorway view; a known place has its own.
       improvised = !!to && !before.has(to);
     }
@@ -802,7 +918,16 @@ export class TurnService {
       if (!shown) this.log.log(`not joining, the story does not show them at the new place: ${p.label}`);
       return shown;
     });
-    const joined = await this.extras.register(l, [...seen, ...a.extras, ...this.introductions(l, exchange)], { around, elsewhere, told: exchange });
+    // The scribe's long answer often leaves out the people of a scene just reached: then they are asked for on their own, from the narration after the arrival.
+    const found = to && to !== here && !a.extras.length && !seen.length ? await this.peopleHere(l, ctx, to, exchange, reached, [...around]) : [];
+    if (to && to !== here) {
+      const been = new Set([l.bundle.campaign.pack.startLocation, ...(await this.events.find({ where: { campaignId: id, type: 'move' }, select: { payload: true } })).map((m) => (m.payload as { to?: string }).to ?? '')]);
+      if (!been.has(to)) await this.nearby(l, ctx, to, afterArrival(exchange, reached), patch);
+      // A place found next door earlier and only now walked into gets its picture; one made this very turn is being painted already.
+      const place = l.bundle.campaign.locations.find((x) => x.id === to);
+      if (place?.imagePrompt && !place.image && !improvised && !this.session.sceneImage(l, to) && !this.sceneArt.painting(id, to)) this.sceneArt.paintPlace(id, to, this.placePicture(place, place.imagePrompt));
+    }
+    const joined = await this.extras.register(l, [...seen, ...a.extras, ...found, ...this.introductions(l, exchange)], { around, elsewhere, told: exchange });
     // What changed before the eyes gets drawn into the place's picture; a lasting mark stays in it. Not on the way out: the next place shows its own picture.
     const picture = seenHere(a, exchange, here, campaign.locations);
     if (a.picture && !picture) this.log.log(`picture kept out (${quoted(a.pictureSeen, exchange) ? `another place named, not ${here}` : 'sentence not in the exchange'}): ${a.picture} / ${a.pictureSeen ?? 'no sentence'}`);
@@ -1209,14 +1334,42 @@ export function farLabel(label: string): boolean {
   return /^glos(?![a-z])|(?<![a-z])(?:w oddali|z oddali|zza \w+|z glebi|z dolu|z gory|z ciemnosci)(?![a-z])/.test(fold(label));
 }
 
+/** Words for a person that say nothing of who they are: with the rest of a stranger's label ("postać w kapturze") they call the "Mężczyzna w kapturze". "Ktoś" is anyone, not him. */
+const ANYONE = ['postać', 'osoba', 'nieznajomy', 'obcy', 'sylwetka'];
+
+/** Tells whether a text calls someone by their whole stranger label ("stary strażnik"), each word in any declined form, or by a word for anyone with the rest of it ("postać w kapturze" for the "Mężczyzna w kapturze"); a number in the label has to be said too. */
+export function saysStranger(text: string, label: string | undefined): boolean {
+  if (saysLabel(text, label)) return true;
+  const rest = (label ?? '').trim().split(/\s+/).slice(1).join(' ');
+  if (!/\p{L}{4,}/u.test(rest) || !(rest.match(/\d+/g) ?? []).every((d) => text.includes(d))) return false;
+  return ANYONE.some((w) => saysLabel(text, `${w} ${rest}`));
+}
+
 export function named(text: string, npc: Person): boolean {
-  if (saysOwnName(text, npc) || saysLabel(text, npc.stranger)) return true;
+  if (saysOwnName(text, npc) || saysStranger(text, npc.stranger)) return true;
   // The noun of the label only: "techniczny" of "Pracownik techniczny" is said of the block the heroes walk to, not of him.
   const head = roleCaption(npc.stranger ?? '').toLowerCase();
   const stems = (head.match(/\p{L}+/gu) ?? []).filter((w) => w.length >= 4 && !STOP_WORDS.has(w)).map((w) => w.slice(0, Math.max(4, w.length - 2)));
   const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
   return stems.some((stem) => words.some((w) => w.startsWith(stem)));
 }
+
+/** Whether a made-up place is only the road to another place of the story: its description names that place, or a sentence of the place it was found at names both ("Z peronów prowadzi schodowa kładka do strefy przeładunkowej"). */
+export function leadsTo(name: string, about: string, from: string, others: readonly { name: string }[]): boolean {
+  const named = (text: string) => others.some((o) => saysLabel(text, o.name));
+  return named(about) || from.split(/(?<=[.!?])\s+/).some((sentence) => saysLabel(sentence, name) && named(sentence));
+}
+
+/** The exchange from the sentence where the heroes reach a place, or all of it but the player's own words when that sentence is not known. */
+function afterArrival(exchange: string, reached: string | undefined): string {
+  const at = reached ? exchange.indexOf(reached) : -1;
+  return (at >= 0 ? exchange.slice(at) : exchange.split('\n').slice(1).join('\n')).trim();
+}
+
+/** A place the heroes reach for the first time gets places made up next door until it has this many roads. */
+const NEAR_ROADS = 3;
+/** At most this many places made during one story: past it the map stops growing on its own. */
+const MAX_PLACES = 40;
 
 /** How many goals may be open at once. */
 const OPEN_GOALS = 3;
@@ -1341,6 +1494,9 @@ const FIRST_PERSON: Record<string, string> = {
   // Misspelt infinitives the model writes ("Przyjrzyć") and imperatives ("i słuchaj", "Sprawdź").
   przyjrzyc: 'Przyglądam', zakonczyc: 'Kończę', skonczyc: 'Kończę', sluchaj: 'Słucham',
 };
+/** An utterance read as nothing in particular: what the turn falls back on when the interpreter fails. */
+const NO_ACTION: Interpretation = { kind: 'GAME_ACTION', action: 'NONE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: null, uses: [] };
+
 /** Actions the pack check leaves alone: a spell and a potion have their own rules, a rest and a flight need nothing. */
 const PACK_FREE = new Set<Interpretation['action']>(['CAST_SPELL', 'HEAL', 'FLEE', 'REST']);
 

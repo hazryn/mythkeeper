@@ -181,7 +181,7 @@ const gmRulesShared = (currency: string) => `Jesteś Mistrzem Gry. Prowadzisz po
 FORMAT
 - Każda linia zaczyna się od mówiącego. NARRATOR: opisuje świat, działania i ich skutki.
 - ETYKIETA: tylko słowa, które ta postać mówi na głos, jej własnymi słowami. Etykiety bierz z listy obecnych. Nowa postać, która rozmawia z bohaterami, dostaje krótką etykietę WIELKIMI LITERAMI, np. KOWAL:, i trzyma ją do końca sceny; gdy poda imię, dalej mów jej imieniem. Ktoś z tłumu, kto rzuca jedno zdanie, mówi w linii GŁOS Z TŁUMU:.
-- Słowa postaci nigdy nie trafiają do linii NARRATOR: ani w cudzysłowie, ani streszczone mową zależną („Valerius mówi, że…”).
+- Słowa postaci nigdy nie trafiają do linii NARRATOR: ani w cudzysłowie, ani streszczone mową zależną („Valerius mówi, że…”). I odwrotnie: pytanie do graczy, co robią („Co robisz?”, „Co dalej?”), zadaje NARRATOR we własnej linii, nigdy postać na końcu swojej kwestii.
 - Bohaterowie graczy mówią w twoich liniach tylko wtedy, gdy zadanie każe napisać ich linię. Nie dopisuj im słów, myśli, uczuć ani decyzji. Bohater, który w tej turze nie działał, nic nie mówi: gdy ktoś zadaje mu pytanie, kończysz na tym pytaniu, a odpowiada jego gracz. Nie dopisuj mu też linii, że stoi obok i obserwuje: co robi, powie jego gracz.
 - Pytanie jednej postaci niezależnej do drugiej nie zostaje w powietrzu: zapytana postać odpowiada jeszcze w tej odpowiedzi, choćby wymijająco, zbywając albo kłamiąc, a dopiero potem oddajesz głos graczom. Na pytaniu kończysz tylko wtedy, gdy jest zadane bohaterowi gracza.
 - Zwykle 3–5 krótkich linii, najwyżej 6. Małe liczby słownie (dwie kawy, trzy piętra), a duże kwoty, godziny, numery drzwi i kody cyframi (3870 kredytów, 3:17, 31-17): głos odczyta je sam. Bez list, markdown, emoji i nawiasów z didaskaliami.
@@ -399,7 +399,10 @@ export function actionTask(heroName: string, said: string, check: { skillName: s
 }
 
 export function questionTask(heroName: string, said: string): string {
-  return `Gracz prowadzący bohatera ${heroName} pyta Mistrza Gry: „${said}”\nOdpowiedz tylko jako NARRATOR, 1–3 zdania z tego, co bohater widzi, słyszy albo wie. Gdy tego nie wie albo nie da się tego stąd ocenić, powiedz to. Bez działań, upływu czasu i wypowiedzi postaci.`;
+  return `Gracz prowadzący bohatera ${heroName} zatrzymuje grę i pyta Mistrza Gry: „${said}”
+Czas w opowieści stoi, nic się teraz nie dzieje. Odpowiedz tylko jako NARRATOR, 1–4 krótkie zdania, prosto i konkretnie, jak Mistrz Gry, który porządkuje graczowi sytuację. Opieraj się na tym, co bohaterowie widzieli, słyszeli i zapisali w dzienniku (podawaj konkretne nazwy, numery, godziny i imiona, które już padły), na ich celach i na wiedzy o świecie, którą bohater mógłby mieć.
+Gdy pyta o cel albo czy coś już ma, powiedz wprost, co już zdobyli i skąd to wiedzą, a czego jeszcze brakuje; gdy cel jest już spełniony tym, co wiedzą, powiedz to zdaniem „Ten cel jest już spełniony: …”. Gdy pyta, co robić, podsuń jedną, dwie możliwości, nie decydując za niego.
+Nie zdradzaj sekretów ani tego, czego bohater nie może wiedzieć; gdy tego nie wie albo nie da się tego stąd ocenić, powiedz to i dodaj, skąd mógłby się dowiedzieć. Bez działań, upływu czasu, nowych wydarzeń i wypowiedzi postaci.`;
 }
 
 export function rulesTask(said: string, ruleset: Ruleset): string {
@@ -459,6 +462,67 @@ function lookList(present: Npc[]): string {
 /** What a new place has to say about itself, for the scribe and for the question where the heroes are: the same words in both, so the place comes out the same. */
 function newPlaceEntry(ctx: Pick<GameContext, 'sounds'>, people: string): string {
   return `{name: krótka nazwa jak na mapie, np. „Dziedziniec Kar Durn”, description: jedno, dwa zdania po polsku, co tam widać, mood: kilka słów nastroju, picture: to miejsce po angielsku dla malarza: budowle, krajobraz, światło, pogoda, pora dnia, bez postaci na pierwszym planie, ambience: dźwięk tła, jeden z: ${ctx.sounds.ambience.join(', ')}, music: muzyka, jedna z: ${ctx.sounds.music.join(', ')} (karczma ma swoją, gwarną; inne miejsce co innego niż droga, którą przyszli), people: osoby, które należą do tego miejsca i widać je od progu (karczmarz albo karczmarka za ladą, kowal przy kowadle, strażnik w bramie), zero, jedna albo dwie, ${people}; nie goście ani tłum, nie bohaterowie; w karczmie, kuźni czy sklepie prawie zawsze jest ktoś, kto je prowadzi, nawet gdy narracja go nie wymieniła}`;
+}
+
+/** The opening words of the request for a place's longer story: the test LLM knows it by them. */
+export const PLACE_LORE_MARKER = 'Piszesz hasło do wiki świata o miejscu, które bohaterowie właśnie odwiedzili.';
+
+/** What the place's story is written from: the world, the spot of its great map and the region (public lore only, it goes to the players' wiki), the place itself and what happened there. */
+export interface PlaceLoreInput {
+  world: string;
+  area: string | null;
+  region: string | null;
+  place: { name: string; description: string; features: string[] };
+  happened: string[];
+}
+
+/** A longer story of a place for the wiki, written on the first visit so the world grows richer: its past, who runs it or comes there, what it is known for, what people say. Plain Markdown paragraphs, no secrets of the story in play. */
+export function placeLoreMessages(input: PlaceLoreInput): ChatMessage[] {
+  const system = `${PLACE_LORE_MARKER} Piszesz po polsku 3 albo 4 akapity, razem 150–260 słów, w tonie encyklopedii świata pisanej przez kogoś stąd: skąd się to miejsce wzięło i jak się zmieniało, kto je prowadzi albo kto tu bywa, z czego słynie, co ludzie o nim mówią (jedna, dwie plotki, podane jako plotki). Zgodnie ze światem i opisem miejsca; nowe imiona tylko dla dawnych założycieli czy właścicieli, nie dla postaci, które bohaterowie mogą tu spotkać. Bez tajemnic toczącej się historii, bez rozwiązań, bez wskazówek, co bohaterowie mają zrobić. Zwykłe akapity, bez nagłówków, list i cudzysłowów wokół całości.`;
+  const user = [
+    `Świat: ${input.world}`,
+    input.area ? `Miejsce na mapie świata:\n${input.area}` : '',
+    input.region ? `Kraina:\n${input.region}` : '',
+    `Miejsce: ${input.place.name}\n${input.place.description}${input.place.features.length ? `\nCo tu widać: ${input.place.features.join(', ')}` : ''}`,
+    input.happened.length ? `Co się tu działo przy bohaterach (nie opisuj tego, tylko nie przecz temu):\n${input.happened.map((h) => `- ${h}`).join('\n')}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  return [
+    { role: 'system', content: system },
+    { role: 'user', content: user },
+  ];
+}
+
+/** The opening words of the question what lies next door to a place just reached: the test LLM knows it by them. */
+export const NEARBY_MARKER = 'Wymyślasz zwykłe miejsca tuż obok tego, do którego doszli bohaterowie.';
+
+/** Places next door to one the heroes reach for the first time, so the map has somewhere to go: ordinary surroundings that fit the place and the world, first those the narration mentioned in passing, never a new turn of the story. */
+export function nearbyMessages(ctx: GameContext, place: Pick<Location, 'name' | 'description'>, told: string, roads: readonly string[], all: readonly string[], earlier: readonly { name: string; description: string }[] = []): ChatMessage[] {
+  return [
+    {
+      role: 'system',
+      content: `${NEARBY_MARKER} Zwracasz wyłącznie JSON {places: [...]}: najwyżej dwa zwykłe miejsca, do których stąd da się przejść w minutę albo dwie: schody, korytarz, zaplecze, podwórze, boczna uliczka, tunel serwisowy, sąsiedni sklep, polana za zagajnikiem; pasują do tego miejsca i do świata. Najpierw te, o których narracja wspomniała mimochodem (drzwi, schody, przejście, kładka), jeśli jeszcze ich nie ma na liście. Nigdy miejsca z listy istniejących ani ich innej nazwy; nigdy też drogi do nich (schody, kładka czy korytarz do strefy z listy to droga do niej, nie nowe miejsce), choćby opis miejsca o niej wspominał. Nie nowe miejsca fabuły: żadnych kryjówek, skarbów, tajnych przejść do celu, nic, co rozwiązuje albo zmienia historię; bez ludzi i imion. Gdy nic nie pasuje (otwarta droga, pojazd w ruchu), pusta lista.
+Wpis: {name: krótka nazwa jak na mapie, np. „Schody serwisowe” albo „Zaplecze kawiarni”, description: jedno zdanie po polsku, co tam jest, mood: kilka słów nastroju, picture: to miejsce po angielsku dla malarza: budowle, wnętrze albo krajobraz, światło, pora dnia, bez postaci na pierwszym planie, ambience: dźwięk tła, jeden z: ${ctx.sounds.ambience.join(', ')}, music: muzyka, jedna z: ${ctx.sounds.music.join(', ')}}.`,
+    },
+    { role: 'user', content: `Świat: ${ctx.bundle.world.world.name}\nMiejsce: ${place.name}: ${place.description}\nDrogi stąd prowadzą już do: ${roads.join(', ') || 'nigdzie'}\nMiejsca tej historii (nie powtarzaj ich): ${all.join(', ')}${earlier.length ? `\nMiejsca znane w tej okolicy z wcześniejszych historii; gdy któreś pasuje tuż obok, weź je zamiast wymyślać nowe, pod dokładnie tą nazwą:\n${earlier.map((e) => `- ${e.name}: ${e.description}`).join('\n')}` : ''}\nNarracja od chwili dotarcia:\n${told}` },
+  ];
+}
+
+/** The opening words of the question who the heroes found on arrival: the test LLM knows it by them. */
+export const PEOPLE_MARKER = 'Ustalasz, kogo bohaterowie zastali w miejscu, do którego właśnie doszli.';
+
+/** Who stands in the place the heroes just reached, from the narration after their arrival: asked on its own, since in the scribe's long list the people of a new scene were one field among twenty and got left out ("dwóch pracowników logistycznych" on the platform, 16.12.2026). */
+export function peopleHereMessages(ctx: GameContext, place: string, told: string, known: readonly string[]): ChatMessage[] {
+  const speech = Object.keys(ctx.bundle.world.world.speech);
+  return [
+    {
+      role: 'system',
+      content: `${PEOPLE_MARKER} Zwracasz wyłącznie JSON {people: [...]}. people: najwyżej dwie konkretne osoby, które narracja pokazała w tym miejscu po dotarciu bohaterów: stoją, pilnują, pracują, czekają, rozmawiają. Z grupy („dwóch pracowników w kamizelkach”, „para strażników”) bierzesz jedną osobę, tę, która mówi albo stoi najbliżej, z etykietą w liczbie pojedynczej („Pracownik logistyczny”, „Strażnik przy studni”): w obsadzie jest tylko pojedyncza osoba z jednym głosem. Nie tłum, nie przechodnie mijający bohaterów, nie bohaterowie graczy, nie osoby z listy już znanych. Gdy narracja nikogo takiego nie pokazała, pusta lista.
+Wpis: {label: jak nazwała ich narracja, konkretnie, nigdy numerowane, name: imię, jeśli padło, inaczej null, role: kim są w kilku słowach, look: wygląd jednym zdaniem po polsku, portrait: ten wygląd po angielsku dla malarza portretów (płeć, wiek, budowa, twarz, włosy, strój z kolorami, co ma przy sobie), gender: "female" albo "male", people: lud, jeden z: ${speech.join(', ') || 'brak'}, gdy narracja go pokazała, inaczej null, same: null}.`,
+    },
+    { role: 'user', content: `Miejsce: ${place}\nJuż znani (nie dodawaj ich): ${known.join(', ') || 'nikt'}\nNarracja od chwili dotarcia:\n${told}` },
+  ];
 }
 
 /** The opening words of the question where the heroes are: the test LLM knows it by them. */
@@ -622,6 +686,15 @@ export function clueCheckMessages(ctx: GameContext, clue: string): ChatMessage[]
   ];
 }
 
+/** The marker of the check whether a goal the scribe just wrote down is met already. */
+export const NEW_GOAL_MARKER = 'To nowo zapisany cel bohaterów.';
+
+/** Has the story already met a goal the scribe has just written down? The chapter check's question, asked of a fresh goal. */
+export function goalMetMessages(ctx: GameContext, goal: string): ChatMessage[] {
+  const [system, user] = chapterCheckMessages(ctx, goal);
+  return [{ ...system!, content: `${NEW_GOAL_MARKER} Sprawdź, czy bohaterowie nie mają go już za sobą: czy to, czego wymaga, już się wydarzyło albo już to wiedzą z opowieści. ${system!.content}` }, user!];
+}
+
 /** Has the story made this goal impossible for good? The second look before a goal is struck out as lost, asked on its own like a goal reached; the answer comes in the chapter check's shape (reached: lost for good). */
 export function goalLostMessages(ctx: GameContext, goal: string): ChatMessage[] {
   return [
@@ -762,6 +835,33 @@ export function itemPictureMessages(item: string, worldSummary: string): ChatMes
 }
 
 /** A few words on an item in a hero's pack, for the phone: what it is and what it is good for, in the world's own voice. */
+/** What the story said about one thing a hero carries, for its description. */
+export interface ItemStory {
+  item: string;
+  kind: string;
+  mechanics: string | null;
+  hero: { name: string; concept: string; backstory: string };
+  /** How it came into the pack, in the books' quotes, oldest first; empty when it was there from the hero's creation or before the books kept such notes. */
+  origin: string[];
+  /** Lines of the story that name it (or may), in order. */
+  lines: string[];
+  worldSummary: string;
+}
+
+/** A thing from the story (or from the hero's own past): described from what was said about it, never from a guess of where such things come from. */
+export function itemStoryMessages(s: ItemStory): ChatMessage[] {
+  return [
+    {
+      role: 'system',
+      content: `Opisujesz przedmiot z ekwipunku bohatera gry fabularnej, tak jak zna go ten bohater. Zwracasz wyłącznie JSON z polem about: po polsku, 2–3 krótkie zdania. Pierwsze: jak przedmiot wygląda i skąd bohater go ma, dokładnie według zapisów poniżej (kto mu go dał, gdzie leżał, od kogo go wziął albo kupił). Potem: co wiadomo o jego zawartości albo działaniu, znów tylko z opowieści (co pokazał, gdy go użyto, czego dotyczy). Korzystaj tylko z fragmentów, które naprawdę mówią o tym przedmiocie; resztę pomiń. Nie wymyślaj pochodzenia, właścicieli, miejsc ani zawartości, których zapisy nie podają: gdy opowieść o nich milczy, a bohater nie ma tego z własnej historii, opisz tylko wygląd i to, do czego może się przydać. O bohaterze pisz w trzeciej osobie, jego imieniem. Bez liczb punktów i zasad gry, bez długich myślników. Świat: ${s.worldSummary}`,
+    },
+    {
+      role: 'user',
+      content: `Przedmiot: „${s.item}” (${s.kind}${s.mechanics ? `, ${s.mechanics}` : ''})\nBohater: ${s.hero.name}. ${s.hero.concept}\nHistoria bohatera: ${s.hero.backstory || 'brak'}\nJak trafił do ekwipunku (zapis z gry): ${s.origin.join(' | ') || 'brak zapisu'}\nFragmenty opowieści, w których pada:\n${s.lines.map((x) => `- ${x}`).join('\n') || 'brak'}`,
+    },
+  ];
+}
+
 export function itemAboutMessages(item: string, kind: string, mechanics: string | null, worldSummary: string): ChatMessage[] {
   return [
     {
