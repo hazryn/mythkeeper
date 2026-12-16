@@ -23,7 +23,7 @@ import { PlaceLoreService } from '../src/game/place-lore.service';
 import { OllamaService } from '../src/llm/ollama.service';
 import { VoiceClient } from '../src/voice/voice.client';
 import { GameGateway } from '../src/game/game.gateway';
-import { GONE_MARKER, NEARBY_MARKER, PEOPLE_MARKER, WHERE_MARKER, aftermathMessages, contextBlock } from '../src/llm/prompts';
+import { GONE_MARKER, NEARBY_MARKER, NEXT_GOAL_MARKER, PEOPLE_MARKER, WHERE_MARKER, aftermathMessages, contextBlock } from '../src/llm/prompts';
 import { FakeImages, FakeLlm, FakeVoice, RecordingBroadcaster } from './fakes';
 
 describe('game flow (API + Postgres, fake AI)', () => {
@@ -2640,6 +2640,37 @@ describe('game flow (API + Postgres, fake AI)', () => {
       look();
       await say(1, { text: 'Rozglądam się' });
       expect(books()).not.toContain(`0. ${lead.text}`);
+      await ds.query(`UPDATE campaigns SET goals = $2::jsonb WHERE id = $1`, [id, JSON.stringify(kept)]);
+    });
+
+    it('puts up the next main goal the story names once the chapter goal is reached and no other is open, also after a question', async () => {
+      const ds = app.get(DataSource);
+      const [{ goals: kept }] = await ds.query(`SELECT goals FROM campaigns WHERE id = $1`, [id]);
+      const at = new Date().toISOString();
+      await ds.query(`UPDATE campaigns SET goals = $2::jsonb WHERE id = $1`, [id, JSON.stringify((kept as { done: boolean; doneAt: string | null }[]).map((g) => ({ ...g, done: true, doneAt: g.doneAt ?? at })))]);
+      const asked = () => llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith(NEXT_GOAL_MARKER)).length;
+      // The chapter goal is reached in the answer to a question, and the GM says what comes next (the priority unit to the pickup point, 16.12.2026): it goes up as the main goal.
+      llm.narration.push('NARRATOR: Masz już to, po co przyszedłeś. Głównym zadaniem jest teraz zanieść kamień do kapliczki za wsią przed świtem.');
+      llm.ledger = { goalsDone: [{ id: 0, evidence: 'Masz już to, po co przyszedłeś' }] };
+      llm.nextGoal = { evidence: 'Głównym zadaniem jest teraz zanieść kamień do kapliczki za wsią przed świtem', goal: 'Zanieś kamień do kapliczki za wsią przed świtem.' };
+      const n = asked();
+      await http().post(`/api/campaigns/${id}/seats/1/say`).send({ text: 'Czy mam już to, czego szukałem?', ask: true }).expect(201);
+      await idle();
+      llm.ledger = {};
+      expect(asked()).toBe(n + 1);
+      expect((await state()).goals.filter((g) => !g.done)).toEqual([expect.objectContaining({ kind: 'main', text: 'Zanieś kamień do kapliczki za wsią przed świtem' })]);
+      // With a main goal open, nothing more is asked.
+      look();
+      await say(1, { text: 'Ruszam' });
+      expect(asked()).toBe(n + 1);
+      // A goal the story does not say is not put up.
+      await ds.query(`UPDATE campaigns SET goals = (SELECT jsonb_agg(g || '{"done": true}'::jsonb) FROM jsonb_array_elements(goals) g) WHERE id = $1`, [id]);
+      llm.nextGoal = { evidence: 'Gospodyni prosi was o odnalezienie męża', goal: 'Odnajdź męża gospodyni' };
+      look();
+      await say(1, { text: 'Rozglądam się' });
+      expect(asked()).toBe(n + 2);
+      expect((await state()).goals.filter((g) => !g.done)).toEqual([]);
+      llm.nextGoal = { evidence: '', goal: null };
       await ds.query(`UPDATE campaigns SET goals = $2::jsonb WHERE id = $1`, [id, JSON.stringify(kept)]);
     });
 

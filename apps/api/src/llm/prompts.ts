@@ -525,6 +525,25 @@ Wpis: {label: jak nazwała ich narracja, konkretnie, nigdy numerowane, name: imi
   ];
 }
 
+/** The opening words of the question what the heroes are after now: the test LLM knows it by them. */
+export const NEXT_GOAL_MARKER = 'Ustalasz, jaki główny cel mają teraz bohaterowie.';
+
+/** The heroes' next main goal, asked on its own once no main goal is open: the chapter's goal was reached early (the container opened two turns into the chapter, 16.12.2026) and the GM told the next step aloud ("Głównym zadaniem pozostaje teraz dostarczenie jej do magazynu przy nabrzeżu 4"), yet nothing wrote it down, as the scribe does not run after a question. */
+export function nextGoalMessages(ctx: GameContext, reached: readonly string[], open: readonly string[]): ChatMessage[] {
+  const system = `${NEXT_GOAL_MARKER} Ostatni główny cel został osiągnięty albo żadnego nie ma, a opowieść toczy się dalej. Z ostatnich wypowiedzi (narracji, słów postaci i odpowiedzi Mistrza Gry na pytania graczy) ustal, co bohaterowie mają teraz zrobić jako następny duży krok. Zwracasz wyłącznie JSON.
+- evidence: dokładny cytat z ostatnich wypowiedzi, który ten cel wskazuje: polecenie albo prośba zleceniodawcy, słowa Mistrza Gry o głównym zadaniu, umowa, termin. Gdy nic takiego nie padło, pusty napis.
+- goal: cel w trybie rozkazującym, krótko jak na liście zadań (najwyżej 12 słów), konkretnie: co, dokąd albo komu, do kiedy, jeśli to padło, np. „Dostarcz chip do punktu odbioru przy nabrzeżu 4 przed 20:30”. Nigdy cel już osiągnięty ani żaden z listy, nie drobny ruch tej chwili („wycofaj się”, „rozejrzyj się”), nie wybór między dwiema rzeczami. null, gdy opowieść żadnego nie wskazała.`;
+  const user = `Osiągnięte cele: ${reached.join('; ') || 'brak'}
+Otwarte cele poboczne: ${open.join('; ') || 'brak'}
+Streszczenie dotychczasowej gry: ${ctx.summary || 'brak'}
+Ostatnie wypowiedzi:
+${ctx.recent.map((r) => `${r.speakerName}: ${r.text}`).join('\n') || 'brak'}`;
+  return [
+    { role: 'system', content: system },
+    { role: 'user', content: user },
+  ];
+}
+
 /** The opening words of the question who walked out: the test LLM knows it by them. */
 export const GONE_MARKER = 'Ustalasz, kto z obecnych opuścił miejsce w tej wymianie.';
 

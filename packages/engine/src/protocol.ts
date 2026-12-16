@@ -66,6 +66,9 @@ export const newPlaceSchema = z.object({
 /** Places next door to one the heroes reach for the first time, made up so the map has somewhere to go: a staircase, a back room, a side street. */
 export const nearbySchema = z.object({ places: z.array(newPlaceSchema.omit({ people: true, road: true })).max(2).default([]) });
 
+/** The heroes' next main goal as the story names it, with the line that names it; null when it names none. */
+export const nextGoalSchema = z.object({ evidence: z.string().max(400).default(''), goal: z.string().max(200).nullable().default(null) });
+
 /** Who of those in the scene walked out of the place in this exchange, each with the quote that shows it: asked on its own when the story shows anyone going. */
 export function goneSchema(ids: readonly string[]) {
   return z.object({ gone: z.array(z.object({ id: z.enum(ids as [string, ...string[]]), evidence: z.string().max(300) })).max(6).default([]) });

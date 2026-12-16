@@ -20,7 +20,7 @@ import {
 } from '@mythkeeper/engine';
 import type { z } from 'zod';
 import type { ChatMessage, ChatOptions } from '../src/llm/ollama.service';
-import { GONE_MARKER, NEARBY_MARKER, NEW_GOAL_MARKER, PEOPLE_MARKER, PLACE_LORE_MARKER, WHERE_MARKER } from '../src/llm/prompts';
+import { GONE_MARKER, NEARBY_MARKER, NEW_GOAL_MARKER, NEXT_GOAL_MARKER, PEOPLE_MARKER, PLACE_LORE_MARKER, WHERE_MARKER } from '../src/llm/prompts';
 import { Broadcaster } from '../src/game/broadcaster.service';
 
 const emptyDraft: CreatorDraftView = { name: null, archetype: null, ancestry: null, strength: null, concept: null, appearance: null, fear: null, pronouns: null };
@@ -45,6 +45,8 @@ export class FakeLlm {
   nearby: Record<string, unknown>[] = [];
   /** Who walked out, as the question who left answers it. */
   gone: { id: string; evidence: string }[] = [];
+  /** The next main goal, as the question what the heroes are after now answers it. */
+  nextGoal: { evidence: string; goal: string | null } = { evidence: '', goal: null };
   /** The answer to the second look at a clue: does it lead anywhere. */
   clueCheck: (clue: string) => { helps: boolean; why: string } = () => ({ helps: true, why: 'prowadzi dalej' });
   /** Overrides merged into the scripted aftermath (combat, moveTo, ...). */
@@ -116,6 +118,7 @@ export class FakeLlm {
     if (s === bondSchema) return { bond: 'Oboje są winni Mirze pieniądze.', say: 'Długi łączą mocniej niż krew.' } as T;
     if (s === chapterCheckSchema && messages[0].content.startsWith(NEW_GOAL_MARKER)) return chapterCheckSchema.parse(this.goalMet(messages[1].content.split('\n')[0]!.replace('Cel do sprawdzenia: ', ''))) as T;
     if (s === chapterCheckSchema) return chapterCheckSchema.parse(this.chapterCheck) as T;
+    if (messages[0].content.startsWith(NEXT_GOAL_MARKER)) return { ...this.nextGoal } as T;
     if (messages[0].content.startsWith(GONE_MARKER)) return { gone: this.gone } as T;
     if (messages[0].content.startsWith(NEARBY_MARKER)) return nearbySchema.parse({ places: this.nearby }) as T;
     if (messages[0].content.startsWith(PEOPLE_MARKER)) return peopleHereSchema.parse({ people: this.peopleHere }) as T;

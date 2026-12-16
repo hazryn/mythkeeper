@@ -5,11 +5,11 @@ import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { config } from '../config';
-import { bondOf, restatesOpen, errandOfNow, stepToward, aftermathSchema, roleCaption, findKnownSpell, fitsSpell, carriedElixirs, whereSchema, applyRelation, asksName, ledgerSchema, verifyLedger, quoted, elixirsBooked, type Ledger, selfName, nameFormsSchema, bondSchema, chapterCheckSchema, clueCheckSchema, goneSchema, peopleHereSchema, nearbySchema, interpretSchema, nearDuplicate, sameGoal, logPlace, applyStanding, standingLabel, gameDate, storyDay, advanceClock, clockNow, periodOf, type PlaceEvent, type Aftermath, type Npc, type Location, fold, type Interpretation, type SeatNo, nameLabel, saysName, EXTRA_SPEAKER, unheardNames, unrevealedNames } from '@mythkeeper/engine';
+import { bondOf, restatesOpen, errandOfNow, stepToward, aftermathSchema, roleCaption, findKnownSpell, fitsSpell, carriedElixirs, whereSchema, applyRelation, asksName, ledgerSchema, verifyLedger, quoted, elixirsBooked, type Ledger, selfName, nameFormsSchema, bondSchema, chapterCheckSchema, clueCheckSchema, goneSchema, nextGoalSchema, peopleHereSchema, nearbySchema, interpretSchema, nearDuplicate, sameGoal, logPlace, applyStanding, standingLabel, gameDate, storyDay, advanceClock, clockNow, periodOf, type PlaceEvent, type Aftermath, type Npc, type Location, fold, type Interpretation, type SeatNo, nameLabel, saysName, EXTRA_SPEAKER, unheardNames, unrevealedNames } from '@mythkeeper/engine';
 import { ContentService } from '../content/content.service';
 import { Campaign, GameEvent, JournalEntry, NpcState, TranscriptEntry } from '../entities';
 import { OllamaService } from '../llm/ollama.service';
-import { type GameContext, PACE_PUSH, actionTask, aftermathMessages, whereMessages, ledgerMessages, bondMessages, chapterCheckMessages, clueCheckMessages, goalLostMessages, goalMetMessages, goneMessages, peopleHereMessages, nearbyMessages, nameFormsMessages, gmMessages, gmPrefixes, interpretMessages, joinTask, openingTask, questionTask, rulesTask } from '../llm/prompts';
+import { type GameContext, PACE_PUSH, actionTask, aftermathMessages, whereMessages, ledgerMessages, bondMessages, chapterCheckMessages, clueCheckMessages, goalLostMessages, goalMetMessages, goneMessages, nextGoalMessages, peopleHereMessages, nearbyMessages, nameFormsMessages, gmMessages, gmPrefixes, interpretMessages, joinTask, openingTask, questionTask, rulesTask } from '../llm/prompts';
 import { foldMemory } from './memory';
 import { ExtrasService, saysOwnName } from './extras.service';
 import { LooksService } from './looks.service';
@@ -573,9 +573,44 @@ export class TurnService {
   private async books(l: Loaded, turnId: string, exchange: string, turn: PlayerTurn): Promise<void> {
     try {
       await this.settle(l, turnId, await this.session.context(l), exchange, turn);
+      await this.nextGoal(l, turnId, exchange);
       await this.session.broadcast(l.campaign.id);
     } catch (e) {
       this.log.warn(`ledger after a question failed: ${(e as Error).message}`);
+    }
+  }
+
+  /** The next main goal once none is open: the chapter's goal reached before the chapter may close (it closes only after enough turns), and the story's own main goals all reached. The story names what comes next (the client's order, the GM's answer to a question), and a quote of it puts it up as the main goal; a story that names nothing leaves the goals as they are. */
+  private async nextGoal(l: Loaded, turnId: string, exchange: string): Promise<void> {
+    if (l.campaign.completedAt) return;
+    const goals = l.campaign.goals ?? [];
+    const shown = tableGoals(l.campaign, l.bundle.campaign.pack);
+    if (shown.some((g) => !g.done && g.kind === 'main')) return;
+    try {
+      const ctx = await this.session.context(l, { wiki: false });
+      const reached = goals.filter((g) => g.done && !g.lost).map((g) => g.text);
+      const open = shown.filter((g) => !g.done).map((g) => g.text);
+      const asked = nextGoalMessages(ctx, reached, open);
+      const answer = await this.llm.json(nextGoalSchema, asked, { temperature: 0.1, maxTokens: 300 });
+      this.keep(l, turnId, 'next-goal', asked, answer);
+      const text = answer.goal?.trim().replace(/\s+/g, ' ').replace(/[.!]+$/, '') ?? '';
+      if (!text) return;
+      const told = [exchange, ...ctx.recent.map((r) => r.text)].join('\n');
+      if (!quoted(answer.evidence, told)) {
+        this.log.log(`next goal dropped, the story does not say it (${answer.evidence || 'no quote'}): ${text}`);
+        return;
+      }
+      if (sameGoal(text, open)) {
+        this.log.log(`next goal dropped, an open one says it already: ${text}`);
+        return;
+      }
+      if (await this.metAlready(ctx, text)) return;
+      const next = [...goals.map((g) => ({ ...g })), { id: Math.max(0, ...goals.map((x) => x.id)) + 1, kind: 'main' as const, text, done: false, doneAt: null }];
+      await this.campaigns.update(l.campaign.id, { goals: next });
+      l.campaign.goals = next;
+      this.log.log(`next main goal: ${text} (${answer.evidence})`);
+    } catch (e) {
+      this.log.warn(`question of the next goal failed: ${(e as Error).message}`);
     }
   }
 
@@ -1118,6 +1153,7 @@ export class TurnService {
       // The epilogue may fail (the model, the voice); the turn itself is done, and the table can still close the story by hand.
       await this.chronicle.finale(l).catch((e: Error) => this.log.warn(`finale after the last chapter failed: ${e.message}`));
     } else if (closed === 'chapter') await this.reviewGoals(l);
+    if (closed !== 'end') await this.nextGoal(l, turnId, exchange);
     await this.session.broadcast(id);
   }
 
