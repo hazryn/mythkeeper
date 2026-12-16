@@ -10,6 +10,7 @@ import type { SceneArt } from '../entities/campaign.entity';
 import { ImagesService } from '../images/images.service';
 import { MediaService } from '../media/media.service';
 import { SceneJobs } from './painting-jobs';
+import { PlaceLoreService } from './place-lore.service';
 import { SessionService } from './session.service';
 
 /** A change to draw into one place's picture. Lasting ones (a body left in the cellar) become the place's picture for good; a moment (a hand rising from the snow) shows while the heroes stay. */
@@ -45,6 +46,7 @@ export class SceneArtService {
     private readonly session: SessionService,
     private readonly content: ContentService,
     private readonly jobs: SceneJobs,
+    private readonly placeLore: PlaceLoreService,
   ) {}
 
   get enabled(): boolean {
@@ -111,6 +113,11 @@ export class SceneArtService {
     }
   }
 
+  /** Whether that place's picture is being painted now. */
+  painting(campaignId: string, location: string): boolean {
+    return this.jobs.painting(campaignId).has(location);
+  }
+
   /** Paints a place the heroes reached that the adventure has no picture for (a town gate), from its English description in the world's style; the screens get it when it is ready. */
   paintPlace(campaignId: string, location: string, prompt: string): void {
     this.jobs.start(campaignId, location);
@@ -121,6 +128,7 @@ export class SceneArtService {
         const painted = await this.images.render(`${prompt}. Wide establishing view of the place, no close-up figures. ${l.bundle.world.world.artStyle}`, PLACE_SIZE.width, PLACE_SIZE.height);
         const url = await this.media.save(`campaigns/${campaignId}/scenes/${location}-${Date.now()}.png`, painted);
         await this.campaigns.query(`UPDATE campaigns SET scene_art = jsonb_set(scene_art, ARRAY['base', $2::text], to_jsonb($3::text)) WHERE id = $1`, [campaignId, location, url]);
+        await this.placeLore.painted(campaignId, location, painted).catch((e: Error) => this.log.warn(`picture of ${location} not kept with the world: ${e.message}`));
         this.log.log(`place ${location} painted in ${((Date.now() - t) / 1000).toFixed(0)}s`);
         await this.session.broadcast(campaignId);
       } catch (e) {

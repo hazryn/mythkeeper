@@ -67,14 +67,22 @@ export class WikiService {
         const npc = campaign.npcs.find((x) => x.id === n.id)!;
         return { id: `postac-${n.id}`, title: n.name, kind: 'person', summary: n.role, image: n.portrait, body: `${npc.appearance}\n\n*${campaign.pack.title}*` };
       });
-    const places: Page[] = (state.map?.places ?? [])
-      .filter((p) => p.visited)
-      .map((p) => {
-        const loc = campaign.locations.find((x) => x.id === p.id)!;
-        const changes = p.notes.length ? `\n\n## Co tu zostawiliście\n${p.notes.map((n) => `- ${n}`).join('\n')}` : '';
-        const history = p.history.length ? `\n\n## Co się tu wydarzyło\n${p.history.map((e) => `- ${e.kind === 'milestone' ? `**${e.text}**` : e.text}`).join('\n')}` : '';
-        return { id: `miejsce-${p.id}`, title: p.name, kind: 'place', summary: firstWords(loc.description, 160), image: this.content.assetUrl(campaign.dir, loc.image), body: `${loc.description}${changes}${history}\n\n*${campaign.pack.title}*` };
-      });
+    // A place the heroes have been to, in this story or an earlier one here: its longer story once written, else what it looks like.
+    const places: Page[] = await Promise.all(
+      (state.map?.places ?? [])
+        .filter((p) => p.visited || p.remembered)
+        .map(async (p) => {
+          const loc = campaign.locations.find((x) => x.id === p.id)!;
+          const story = await this.session.placeStory(l, loc.name);
+          const changes = p.notes.length ? `\n\n## Co tu zostawiliście\n${p.notes.map((n) => `- ${n}`).join('\n')}` : '';
+          const history = p.history.length ? `\n\n## Co się tu wydarzyło\n${p.history.map((e) => `- ${e.kind === 'milestone' ? `**${e.text}**` : e.text}`).join('\n')}` : '';
+          // The page opens with what the place looks like: the body goes on with the rest of it, whole sentences, and only then the story.
+          const summary = firstWords(loc.description, 160);
+          const rest = summary.endsWith('…') ? loc.description : loc.description.slice(summary.length).trim();
+          const body = [rest, story ?? ''].filter(Boolean).join('\n\n');
+          return { id: `miejsce-${p.id}`, title: p.name, kind: 'place' as const, summary, image: this.content.assetUrl(campaign.dir, loc.image) ?? this.session.sceneImage(l, loc.id), body: `${body}${changes}${history}\n\n*${campaign.pack.title}*`.trimStart() };
+        }),
+    );
     return [...lore, ...places, ...people];
   }
 

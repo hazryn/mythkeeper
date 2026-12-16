@@ -97,7 +97,7 @@ describe('bot table (real model, capture)', () => {
         throw e;
       }
     };
-    await app.get(DataSource).query('TRUNCATE campaigns, seats, characters, transcript_entries, game_events, journal_entries, npc_states CASCADE');
+    await app.get(DataSource).query('TRUNCATE campaigns, seats, characters, transcript_entries, game_events, journal_entries, npc_states, world_places CASCADE');
   });
 
   afterAll(async () => {

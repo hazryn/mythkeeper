@@ -28,6 +28,7 @@ import { HeroVoiceService } from './game/hero-voice.service';
 import { SceneArtService } from './game/scene-art.service';
 import { ItemArtService } from './game/item-art.service';
 import { WikiService } from './game/wiki.service';
+import { PlaceLoreService } from './game/place-lore.service';
 import { WikiController } from './game/wiki.controller';
 import { GpuGate } from './llm/gpu-gate';
 import { OllamaService } from './llm/ollama.service';
@@ -42,6 +43,6 @@ import { VoiceClient } from './voice/voice.client';
     PortraitJobs,
     SceneJobs,
     LooksService,
-    HeroVoiceService, ItemArtService, WikiService, ChronicleService, CrosstalkService, TurnService, CampaignsService, GameGateway, AdventuresService],
+    HeroVoiceService, ItemArtService, PlaceLoreService, WikiService, ChronicleService, CrosstalkService, TurnService, CampaignsService, GameGateway, AdventuresService],
 })
 export class AppModule {}
