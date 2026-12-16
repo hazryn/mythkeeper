@@ -102,6 +102,14 @@ export class Campaign {
   @Column({ name: 'game_day', type: 'int', nullable: true })
   gameDay: number | null;
 
+  /** The time of day the story has reached (rano, południe, popołudnie, wieczór, noc); null until it first changes, then it stands over each place's own time of day. */
+  @Column({ name: 'time_of_day', type: 'varchar', length: 20, nullable: true })
+  timeOfDay: string | null;
+
+  /** The story's clock in minutes since midnight of the game day; null until the story first moves it, then the time of day follows from it. */
+  @Column({ type: 'int', nullable: true })
+  clock: number | null;
+
   /** When the last chapter closed and the epilogue was told; null while the story goes on. */
   @Column({ name: 'completed_at', type: 'timestamptz', nullable: true })
   completedAt: Date | null;
