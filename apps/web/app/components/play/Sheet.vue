@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import type { HeroItem, HeroSpell, HeroUpgrade, HeroView, Ruleset } from '@mythkeeper/engine';
-import { Backpack, BookOpen, ChevronRight, Coins, FlaskConical, HeartPulse, Info, LoaderCircle, Plus, Shield, Sparkles, Swords } from 'lucide-vue-next';
+import type { HeroSpell, HeroUpgrade, HeroView, Ruleset } from '@mythkeeper/engine';
+import { BookOpen, ChevronRight, Info, Plus, Shield, Sparkles } from 'lucide-vue-next';
 
 /** The hero's sheet on the phone: short on the screen, the longer story of anything a tap away. */
 const props = defineProps<{ hero: HeroView; ruleset: Ruleset | null; spending?: boolean; campaignId: string; worldId: string }>();
@@ -29,13 +29,6 @@ const spendHint = computed(() => {
   return `Stuknij cechę, umiejętność albo ${terms.value.spell}, żeby je podnieść.`;
 });
 const sheet = computed(() => props.hero.sheet);
-
-const KIND = {
-  weapon: { icon: Swords, text: 'text-ember', border: 'border-ember/30' },
-  armor: { icon: Shield, text: 'text-parchment-dim', border: 'border-parchment/15' },
-  potion: { icon: FlaskConical, text: 'text-moss', border: 'border-moss/30' },
-  gear: { icon: Backpack, text: 'text-parchment-dim', border: 'border-parchment/10' },
-} as const;
 
 function sign(n: number) {
   return n > 0 ? `+${n}` : n < 0 ? `${n}` : '0';
@@ -66,8 +59,7 @@ type Open =
   | { kind: 'attribute'; key: string }
   | { kind: 'skill'; key: string }
   | { kind: 'ability'; id: string }
-  | { kind: 'spell'; spell: HeroSpell }
-  | { kind: 'item'; item: HeroItem };
+  | { kind: 'spell'; spell: HeroSpell };
 const open = ref<Open | null>(null);
 const close = () => (open.value = null);
 const attr = computed(() => (open.value?.kind === 'attribute' ? (props.ruleset?.attributes.find((a) => a.key === (open.value as { key: string }).key) ?? null) : null));
@@ -87,26 +79,9 @@ const detailsTitle = computed(() => {
   if (o.kind === 'attribute') return attr.value?.name ?? '';
   if (o.kind === 'skill') return skill.value?.name ?? '';
   if (o.kind === 'ability') return ability.value?.name ?? '';
-  if (o.kind === 'spell') return o.spell.name;
-  return o.item.name;
+  return o.spell.name;
 });
-const detailsEyebrow = computed(() => ({ level: 'Rozwój', points: 'Rozwój', attribute: 'Cecha', skill: 'Umiejętność', ability: 'Zdolność', spell: capitalize(terms.value.spell), item: 'Ekwipunek' })[open.value?.kind ?? 'level']);
-const ITEM_KIND = computed(() => ({ weapon: 'Broń', armor: 'Pancerz', potion: capitalize(terms.value.elixir), gear: 'Wyposażenie' }));
-
-// An item's description is written by the GM the first time anyone asks, then kept.
-const api = useApi();
-const about = ref<{ name: string; text: string | null; failed: boolean } | null>(null);
-async function openItem(item: HeroItem) {
-  open.value = { kind: 'item', item };
-  if (item.about) return void (about.value = { name: item.name, text: item.about, failed: false });
-  about.value = { name: item.name, text: null, failed: false };
-  try {
-    const r = await api.get<{ about: string }>(`/campaigns/${props.campaignId}/seats/${props.hero.seatNo}/items/about?name=${encodeURIComponent(item.name)}`);
-    if (about.value?.name === item.name) about.value.text = r.about;
-  } catch {
-    if (about.value?.name === item.name) about.value.failed = true;
-  }
-}
+const detailsEyebrow = computed(() => ({ level: 'Rozwój', points: 'Rozwój', attribute: 'Cecha', skill: 'Umiejętność', ability: 'Zdolność', spell: capitalize(terms.value.spell) })[open.value?.kind ?? 'level']);
 const wikiBook = (school: string) => ({ path: `/wiki/${props.worldId}/ksiega-${school}`, query: { c: props.campaignId } });
 
 const schools = computed(() =>
@@ -229,26 +204,6 @@ const schools = computed(() =>
       </details>
     </section>
 
-    <section>
-      <h3 class="eyebrow mb-2">Ekwipunek</h3>
-      <div class="mb-2 flex flex-wrap gap-2">
-        <span class="inline-flex items-center gap-1.5 rounded-full bg-ember/10 px-3 py-1.5 text-sm text-ember-bright"><Coins class="size-4" />{{ sheet.coins ?? 0 }} {{ terms.currency }}</span>
-        <span v-if="hero.healerUses !== null" class="inline-flex items-center gap-1.5 rounded-full bg-moss/15 px-3 py-1.5 text-sm text-moss"><HeartPulse class="size-4" />{{ terms.healerLabel }}: {{ hero.healerUses }}/3 dziś</span>
-      </div>
-      <ul class="grid grid-cols-3 gap-2">
-        <li v-for="item in hero.items" :key="item.name">
-          <button type="button" class="block w-full overflow-hidden rounded-xl border bg-ink-850 text-left transition active:scale-[0.97]" :class="KIND[item.kind].border" @click="openItem(item)">
-            <span class="relative block aspect-square bg-ink-900">
-              <img v-if="item.image" :src="item.image" :alt="item.name" class="size-full object-cover" loading="lazy" />
-              <span v-else class="grid size-full place-items-center"><component :is="KIND[item.kind].icon" class="size-8 opacity-40" :class="KIND[item.kind].text" /></span>
-              <span v-if="item.detail" class="absolute right-1 top-1 rounded-full bg-ink-950/80 px-1.5 py-0.5 text-[11px] font-medium tabular-nums" :class="KIND[item.kind].text">{{ item.detail }}</span>
-            </span>
-            <span class="line-clamp-2 px-2 py-1.5 text-xs leading-snug">{{ item.name }}</span>
-          </button>
-        </li>
-      </ul>
-    </section>
-
     <section class="space-y-3 rounded-2xl bg-ink-850 p-4">
       <h3 class="eyebrow">Kim jestem</h3>
       <p class="font-serif text-lg italic">{{ hero.profile.concept }}</p>
@@ -300,20 +255,6 @@ const schools = computed(() =>
       </template>
       <p v-else-if="open?.kind === 'ability' && ability" class="text-parchment-dim">{{ ability.text }}</p>
       <PlaySpell v-else-if="open?.kind === 'spell'" :spell="open.spell" :blocked="spellBlocked" />
-      <template v-else-if="open?.kind === 'item'">
-        <div class="flex gap-4">
-          <div class="size-28 shrink-0 overflow-hidden rounded-2xl border bg-ink-900" :class="KIND[open.item.kind].border">
-            <img v-if="open.item.image" :src="open.item.image" :alt="open.item.name" class="size-full object-cover" />
-            <div v-else class="grid size-full place-items-center"><component :is="KIND[open.item.kind].icon" class="size-10 opacity-40" :class="KIND[open.item.kind].text" /></div>
-          </div>
-          <div class="min-w-0 flex-1 text-sm">
-            <p :class="KIND[open.item.kind].text">{{ ITEM_KIND[open.item.kind] }}<template v-if="open.item.detail"> · {{ open.item.kind === 'weapon' ? `obrażenia ${open.item.detail}` : open.item.detail }}</template></p>
-          </div>
-        </div>
-        <p v-if="about?.text" class="mt-4 text-parchment-dim">{{ about.text }}</p>
-        <p v-else-if="about?.failed" class="mt-4 text-sm text-parchment-mute">Mistrz Gry nie zdążył tego opisać. Spróbuj za chwilę.</p>
-        <p v-else class="mt-4 flex items-center gap-2 text-sm text-parchment-mute"><LoaderCircle class="size-4 animate-spin" />Mistrz Gry przygląda się przedmiotowi…</p>
-      </template>
     </CommonDetails>
   </div>
 </template>

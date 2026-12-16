@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { NarrationSegmentEvent, SeatNo, TranscriptLine, WikiIndex } from '@mythkeeper/engine';
-import { BookOpen, CircleHelp, Flame, Footprints, Hand, Library, Map as MapIcon, MessageCircle, User, Users, X } from 'lucide-vue-next';
+import { Backpack, BookOpen, CircleHelp, Flame, Footprints, Hand, Library, Map as MapIcon, MessageCircle, User, Users, X } from 'lucide-vue-next';
 
 const route = useRoute();
 const id = route.params.id as string;
@@ -15,7 +15,7 @@ useWakeLock();
 const seat = computed(() => state.value?.seats.find((s) => s.seatNo === seatNo) ?? null);
 const hero = computed(() => seat.value?.hero ?? null);
 const ruleset = useRuleset(toRef(() => state.value?.rulesetId));
-const tab = ref<'act' | 'hero' | 'journal' | 'map' | 'people'>('act');
+const tab = ref<'act' | 'hero' | 'gear' | 'journal' | 'map' | 'people'>('act');
 // Wiki pages this table unlocked (people met, places visited) that this phone has not opened yet: counted whenever the journal tab opens.
 const wikiNew = ref(0);
 watch([tab, () => state.value?.worldId], async ([t, world]) => {
@@ -32,6 +32,7 @@ const marked = computed(() => [...(state.value?.map?.places ?? [])].filter((p) =
 const tabs = computed(() => [
   { id: 'act' as const, label: 'Akcja', icon: MessageCircle },
   { id: 'hero' as const, label: 'Postać', icon: User },
+  { id: 'gear' as const, label: 'Ekwipunek', icon: Backpack },
   { id: 'journal' as const, label: 'Dziennik', icon: BookOpen },
   ...(state.value?.map || state.value?.worldMap ? [{ id: 'map' as const, label: 'Mapa', icon: MapIcon }] : []),
   { id: 'people' as const, label: 'Relacje', icon: Users },
@@ -61,6 +62,20 @@ function walkTo(p: AreaPlace) {
 }
 const worldPlace = computed(() => state.value?.worldMap?.places.find((p) => p.id === worldPick.value) ?? null);
 const suggestions = ref<string[]>([]);
+// Things the player has looked at on the gear tab: a new one lights a dot on the tab until they do. The kit the hero starts with counts as seen.
+const gearKey = `mk-gear-${id}-${seatNo}`;
+const gearSeen = ref<string[] | null>(JSON.parse(localStorage.getItem(gearKey) ?? 'null'));
+const gearNew = computed(() => (gearSeen.value ? (hero.value?.items ?? []).filter((i) => !gearSeen.value!.includes(i.name)).length : 0));
+watch(
+  [() => hero.value?.items, tab],
+  () => {
+    const names = hero.value?.items.map((i) => i.name);
+    if (!names || (gearSeen.value !== null && tab.value !== 'gear')) return;
+    gearSeen.value = names;
+    localStorage.setItem(gearKey, JSON.stringify(names));
+  },
+  { immediate: true },
+);
 const secretsKey = `mk-secrets-${id}-${seatNo}`;
 const secrets = ref<string[]>(JSON.parse(localStorage.getItem(secretsKey) ?? '[]'));
 const starting = ref(false);
@@ -349,6 +364,7 @@ useHead({ title: () => (hero.value ? `${hero.value.name} · Mythkeeper` : 'Mythk
           </ol>
           <p v-if="thinking" class="mt-4 flex items-center gap-2 font-serif italic text-parchment-mute"><img src="/icon.svg" alt="" class="size-5 animate-flicker" />Mistrz Gry myśli…</p>
         </template>
+        <PlayGear v-else-if="tab === 'gear' && hero" :hero="hero" :campaign-id="id" />
         <PlaySheet v-else-if="tab === 'hero' && hero" :hero="hero" :ruleset="ruleset" :spending="spending" :campaign-id="id" :world-id="state.worldId" @spend="spend" />
         <template v-else-if="tab === 'journal'">
           <NuxtLink :to="{ path: `/wiki/${state.worldId}`, query: { c: id } }" class="panel mb-4 flex min-h-14 items-center gap-3 rounded-2xl px-4 py-3"><Library class="size-5 text-ember" /><span><span class="block font-medium">Wiki świata<span v-if="wikiNew" class="ml-2 rounded-full bg-ember px-2 py-0.5 text-xs font-bold text-ink-950">{{ wikiNew }} {{ wikiNew === 1 ? 'nowa' : wikiNew < 5 ? 'nowe' : 'nowych' }}</span></span><span class="block text-sm text-parchment-mute">Krainy, ludy, wierzenia i to, kogo już poznaliście</span></span></NuxtLink>
@@ -439,7 +455,7 @@ useHead({ title: () => (hero.value ? `${hero.value.name} · Mythkeeper` : 'Mythk
         </div>
         <nav class="mt-2 grid border-t border-parchment/8 bg-ink-900 pb-[env(safe-area-inset-bottom)]" :style="{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }" aria-label="Zakładki">
           <button v-for="t in tabs" :key="t.id" class="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs transition-colors" :class="tab === t.id ? 'text-ember' : 'text-parchment-mute'" :aria-current="tab === t.id ? 'page' : undefined" @click="tab = t.id">
-            <component :is="t.icon" class="size-5" />{{ t.label }}
+            <span class="relative"><component :is="t.icon" class="size-5" /><span v-if="t.id === 'gear' && gearNew" class="absolute -right-1.5 -top-1 size-2.5 rounded-full bg-ember ring-2 ring-ink-900" aria-hidden="true" /></span>{{ t.label }}<span v-if="t.id === 'gear' && gearNew" class="sr-only"> (nowe rzeczy: {{ gearNew }})</span>
           </button>
         </nav>
       </div>
