@@ -1,7 +1,8 @@
 import { BeforeApplicationShutdown, Injectable, Logger, NotFoundException, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Like, MoreThan, Not, Repository } from 'typeorm';
-import { SOUND_CUES, audioCueRules, loadAudioPack, type SoundCue, itemStack, overusedTics, ATTRIBUTE_KEYS, HEALER_ABILITY, isOffensiveSchool, purchaseBlocked, purchaseCost, heardNames, nameLabel, nameLines, roleCaption, healerUsesLeft, heroCondition, knownPlaces, placeHistory, standingLabel, EXTRA_SPEAKER, gameDate, type VoiceColor, storyDay, journey, type GameDate, type LoreEntry, type StandingView, potionCount, woundLabel, xpToNext, levelProgress, type CampaignState, type CampaignSummary, type CampaignPack, type GoalView, type CharacterSheet, type LoadedWorld, type EncounterView, type Enemy, type HeroItem, type HeroUpgrade, type HeroSpell, type HeroView, type Spell, learnableSpells, knownSpells, carriedElixirs, type MapView, type WorldMapView, type Npc, type Purchase, type Ruleset, type SeatNo, type SeatView, type TableTerms, type TranscriptLine, type VoiceSetting } from '@mythkeeper/engine';
+import { shutdown } from '../lifecycle';
+import { sequelBondQuestion, joinVoiced, clockLabel, HOUR_OF, parseClock, periodOf, SOUND_CUES, audioCueRules, loadAudioPack, type SoundCue, itemStack, overusedTics, ATTRIBUTE_KEYS, HEALER_ABILITY, isOffensiveSchool, purchaseBlocked, purchaseCost, heardNames, nameLabel, nameLines, roleCaption, healerUsesLeft, heroCondition, knownPlaces, placeHistory, standingLabel, EXTRA_SPEAKER, gameDate, type VoiceColor, storyDay, journey, type GameDate, type LoreEntry, type Location, heroTitle, type StandingView, potionCount, woundLabel, xpToNext, levelProgress, type CampaignState, type CampaignSummary, type CampaignPack, type GoalView, type CharacterSheet, type LoadedWorld, type EncounterView, type Enemy, type HeroItem, type HeroUpgrade, type HeroSpell, type HeroView, type Spell, learnableSpells, knownSpells, carriedElixirs, type MapView, type WorldMapView, type Npc, type Purchase, type Ruleset, type SeatNo, type SeatView, type TableTerms, type TranscriptLine, type VoiceSetting } from '@mythkeeper/engine';
 import { castFor } from './cast';
 import { PortraitJobs, SceneJobs } from './painting-jobs';
 import { ContentService, PackBundle } from '../content/content.service';
@@ -113,6 +114,15 @@ export function rememberedDeeds(all: DeedRecord[], here: string | null, present:
     .slice(-DEEDS_SHOWN);
 }
 
+/** A pack entry that is one of the hero's weapons, which the card already shows: "Noże", "Dwa noże" or "Para noży" for the weapon "Noże". */
+export function isWeaponEntry(entry: string, weapon: string): boolean {
+  const bare = entry.toLowerCase().replace(/^(?:dwa|dwie|trzy|cztery|para|komplet|zestaw)\s+/u, '');
+  const w = weapon.toLowerCase();
+  // "noży" and "noże" share the stem (the word without its last letter, at least three letters).
+  const stem = w.slice(0, Math.max(3, w.length - 1));
+  return bare.startsWith(w) || (w.length >= 4 && bare.split(/\s+/)[0]!.startsWith(stem));
+}
+
 @Injectable()
 export class SessionService implements BeforeApplicationShutdown, OnApplicationBootstrap {
   private readonly log = new Logger(SessionService.name);
@@ -171,6 +181,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
 
   /** A restart (a deploy, a code change in dev) lets the tables finish what they are doing first: a turn or a hero half made is not lost. Bounded, so a hung model cannot hold the restart forever. */
   async beforeApplicationShutdown(): Promise<void> {
+    shutdown.requested = true;
     const pending = () => [...this.busy].filter(([, n]) => n > 0).map(([id]) => this.queues.get(id));
     if (!pending().length && !this.background.size) return;
     this.log.log(`finishing ${pending().length} table(s) and ${this.background.size} other job(s) before shutdown`);
@@ -251,6 +262,12 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
     return s;
   }
 
+  /** The bond question as this table hears it: heroes back together from the last story are not asked what binds them. */
+  bondQuestion(l: Loaded): string {
+    const heroes = l.seats.map((s) => s.character?.name).filter((n): n is string => !!n);
+    return sequelBondQuestion(l.bundle.campaign.pack.bondQuestion, l.campaign.legacy ?? [], heroes);
+  }
+
   heroName(l: Loaded, seatNo: SeatNo): string {
     return this.seat(l, seatNo).character?.name ?? this.seat(l, seatNo).playerName ?? `Gracz ${seatNo}`;
   }
@@ -287,7 +304,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       this.gameEvents.find({ where: { campaignId: l.campaign.id, type: 'deed' }, order: { id: 'DESC' }, take: DEEDS_READ }),
       this.transcript.find({ where: { campaignId: l.campaign.id, channel: 'play', speaker: Not(Like('seat:%')) }, order: { id: 'DESC' }, take: TICS_LINES, select: { id: true, text: true } }),
     ]);
-    const recent = lastLines.slice(0, recentShown(lineCount)).reverse();
+    const recent = joinVoiced(lastLines.slice(0, recentShown(lineCount)).reverse());
     const said = recent.slice(-WIKI_LINES).map((r) => r.text);
     // Room for the pages named and the ones meant: the voice service returns the best first, gmWiki drops those already named.
     const meant = opts.wiki === false ? [] : await this.voice.wikiMatch(wikiMatchPages(l.bundle.world.lore), said.slice(-WIKI_MEANT_LINES), GM_WIKI_PAGES + GM_WIKI_MEANT);
@@ -296,7 +313,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       sounds: this.placeSounds(l),
       tone: l.campaign.tone,
       chapterId: l.campaign.chapterId,
-      location: this.content.location(l.bundle, l.campaign.locationId) ?? null,
+      location: this.here(l) ?? null,
       npcsPresent: this.npcsPresent(l),
       companions: (l.campaign.companions ?? []).filter((n) => l.campaign.npcsPresent.includes(n)),
       npcAttitudes: Object.fromEntries(states.map((s) => [s.npcId, { attitude: s.attitude, met: s.met, bonds: s.bonds ?? {} }])),
@@ -312,6 +329,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       threats: this.threats(l),
       legacy: l.campaign.legacy ?? [],
       date: today(l),
+      clock: this.clock(l),
       standing: standingView(l.bundle.world.lore, l.campaign.standing ?? {}).map((f) => `${f.title}: ${f.label} (${f.value > 0 ? '+' : ''}${f.value})`),
       placeNotes: (l.campaign.locationId && l.campaign.placeNotes?.[l.campaign.locationId]) || [],
       placeHistory: placeHistory(l.campaign.placeLog ?? {}, l.campaign.locationId, (id) => l.bundle.campaign.locations.find((x) => x.id === id)?.name ?? null),
@@ -321,6 +339,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       // The world's wiki for what is in play: where the story is, the heroes' peoples and what was just named.
       wiki: gmWiki(l, said, meant.map((m) => m.id)),
       tics: overusedTics(told.map((t) => t.text)),
+      stayedAt: Object.fromEntries(Object.entries(l.campaign.whereabouts ?? {}).flatMap(([npc, at]) => { const name = this.content.location(l.bundle, at)?.name; return name ? [[npc, name]] : []; })),
       deeds: rememberedDeeds(deeds.reverse().map((d) => d.payload as unknown as DeedRecord), l.campaign.locationId, l.campaign.npcsPresent ?? []),
     };
   }
@@ -330,14 +349,38 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
     const { locations } = l.bundle.campaign;
     const here = l.campaign.locationId ?? '';
     let been = new Set<string>();
-    if (locations.some((x) => x.hidden)) {
-      const moves = await this.gameEvents.find({ where: { campaignId: l.campaign.id, type: 'move' }, select: { payload: true } });
-      been = new Set(moves.map((m) => String(m.payload.to)));
-    }
+    const madeUp = (l.campaign.places ?? []).some((p) => p.id === here);
+    const moves = locations.some((x) => x.hidden) || madeUp ? await this.gameEvents.find({ where: { campaignId: l.campaign.id, type: 'move' }, select: { payload: true } }) : [];
+    if (locations.some((x) => x.hidden)) been = new Set(moves.map((m) => String(m.payload.to)));
     const near = new Set(locations.find((x) => x.id === here)?.exits ?? []);
-    // A place the story made up on the road (a town a day's walk away) is not on the adventure's map: from there only its neighbours are a step away, not the inn back in the village.
-    if ((l.campaign.places ?? []).some((p) => p.id === here)) return locations.filter((x) => x.id === here || near.has(x.id) || x.exits.includes(here)).map((x) => x.id);
+    // A place the story made up on the road (a town a day's walk away) is not on the adventure's map: from there only its neighbours are a step away, not the inn back in the village. The heroes' own steps make neighbours too: from the hall they once walked into the casino, the casino is next door (16.12.2026 they walked in again, and the question had only the corridor to offer).
+    if (madeUp) {
+      // Only where they went from here: where they came from may lie far off, as the story sometimes skips a whole walk in one sentence.
+      for (const m of moves) if (m.payload.from === here) near.add(String(m.payload.to));
+      return locations.filter((x) => x.id === here || near.has(x.id) || x.exits.includes(here)).map((x) => x.id);
+    }
     return locations.filter((x) => !x.hidden || x.id === here || been.has(x.id) || near.has(x.id) || x.exits.includes(here)).map((x) => x.id);
+  }
+
+  /** The heroes' place as it is now: the story's clock (morning after a night slept) stands over the place's own time of day. */
+  here(l: Loaded): Location | undefined {
+    const loc = this.content.location(l.bundle, l.campaign.locationId);
+    const start = parseClock(l.bundle.campaign.pack.startTime);
+    const hour = l.campaign.timeOfDay ?? (start === null ? null : periodOf(start));
+    return loc && hour ? { ...loc, timeOfDay: hour } : loc;
+  }
+
+  /** The story's clock in minutes: its own reading, the usual hour of the time of day the story reached, or the hour the story starts at; null when none is known. */
+  clockOf(l: Pick<Loaded, 'bundle' | 'campaign'>): number | null {
+    if (l.campaign.clock !== null && l.campaign.clock !== undefined) return l.campaign.clock;
+    if (l.campaign.timeOfDay) return HOUR_OF[l.campaign.timeOfDay] ?? null;
+    return parseClock(l.bundle.campaign.pack.startTime);
+  }
+
+  /** The story's clock as the screens show it ("23:05"). */
+  clock(l: Pick<Loaded, 'bundle' | 'campaign'>): string | null {
+    const now = this.clockOf(l);
+    return now === null ? null : clockLabel(now);
   }
 
   /** Creatures that may attack in the current location. */
@@ -455,9 +498,9 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       seatNo: seat.seatNo,
       name: c.name,
       archetype: c.sheet.archetype,
-      archetypeName: r.archetypes.find((a) => a.id === c.sheet.archetype)?.name ?? c.sheet.archetype,
+      archetypeName: heroTitle(r.archetypes.find((a) => a.id === c.sheet.archetype), p.pronouns) ?? c.sheet.archetype,
       ancestry: c.sheet.ancestry,
-      ancestryName: r.ancestries.find((a) => a.id === c.sheet.ancestry)?.name ?? c.sheet.ancestry,
+      ancestryName: heroTitle(r.ancestries.find((a) => a.id === c.sheet.ancestry), p.pronouns) ?? c.sheet.ancestry,
       portrait: c.portrait,
       portraitPending: c.portraitPending,
       sheet: c.sheet,
@@ -483,7 +526,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
     const potions = l.bundle.ruleset.terms.potionsGen.toLowerCase();
     const gear: HeroItem[] = sheet.equipment
       .map(itemStack)
-      .filter(({ name }) => !sheet.weapons.some((w) => name.startsWith(w.name)) && !name.toLowerCase().includes(potions))
+      .filter(({ name }) => !sheet.weapons.some((w) => isWeaponEntry(name, w.name)) && !name.toLowerCase().includes(potions))
       .map(({ name, count }) => ({ name, kind: ARMOR_RE.test(name) ? 'armor' : 'gear', detail: count > 1 ? `×${count}` : null, image: art(name) }));
     const r = l.bundle.ruleset;
     // Elixirs from the ruleset's list; a ruleset without one still counts the plain healing potions.
@@ -603,7 +646,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
     ]);
     const stateOf = new Map(states.map((s) => [s.npcId, s]));
     const painting = this.portraitJobs.painting(campaign.id);
-    const loc = this.content.location(bundle, campaign.locationId);
+    const loc = this.here(l);
     const chapter = bundle.campaign.pack.chapters.find((c) => c.id === campaign.chapterId) ?? null;
     const seats: SeatView[] = l.seats.map((s) => ({
       seatNo: s.seatNo,
@@ -627,6 +670,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       terms: tableTerms(bundle.ruleset),
       journeys: campaign.completedAt ? this.journeys(l) : {},
       date: today(l),
+      clock: this.clock(l),
       standing: standingView(bundle.world.lore, campaign.standing ?? {}),
       title: bundle.campaign.pack.title,
       tagline: bundle.campaign.pack.tagline,
@@ -654,7 +698,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
         met: stateOf.get(n.id)?.met ?? false,
       })),
       seats,
-      bondQuestion: bundle.campaign.pack.bondQuestion,
+      bondQuestion: this.bondQuestion(l),
       bond: campaign.bond,
       voices: { ...defaultVoices(bundle), ...campaign.voices },
       speakers,

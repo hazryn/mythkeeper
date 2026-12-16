@@ -7,6 +7,7 @@ import { Campaign, Character, GameEvent, JournalEntry } from '../entities';
 import { Broadcaster } from './broadcaster.service';
 import { NarratorService } from './narrator.service';
 import { Loaded, SessionService, inStory } from './session.service';
+import { PACE_PUSH } from '../llm/prompts';
 
 /** Player actions needed between two milestones, so a chatty model cannot hand out a level per sentence. */
 export const MILESTONE_GAP = 3;
@@ -107,6 +108,9 @@ export class ProgressService {
       if (!lastOne || !confirm || !(await confirm(chapters[index].id))) return null;
     } else if (lastOne && confirm && !(await confirm(chapters[index].id))) {
       // The end cannot be taken back: the scribe's word alone is not enough, however long the chapter ran. The GM asking "will you say his name?" is no name said.
+      return null;
+    } else if (!lastOne && confirm && since.count < PACE_PUSH && !(await confirm(chapters[index].id))) {
+      // An earlier chapter on the scribe's word alone closed while the heroes ate soup in a bar, the terminal still locked: a second look first. A chapter that has run long closes on the scribe's word, so the story never stalls.
       return null;
     }
     // The guards above passed, so the second look costs a model call only when it can change something; a "no" still closes the current chapter.

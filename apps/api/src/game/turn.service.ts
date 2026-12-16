@@ -1,27 +1,28 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { MoreThan, Not, Repository } from 'typeorm';
+import { In, MoreThan, Not, Repository } from 'typeorm';
 import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { config } from '../config';
-import { aftermathSchema, whereSchema, applyRelation, asksName, ledgerSchema, verifyLedger, elixirsBooked, type Ledger, selfName, nameFormsSchema, bondSchema, chapterCheckSchema, interpretSchema, nearDuplicate, logPlace, applyStanding, standingLabel, gameDate, storyDay, type PlaceEvent, type Aftermath, type Npc, type Location, fold, type Interpretation, type SeatNo, nameLabel, saysName, EXTRA_SPEAKER, unheardNames, unrevealedNames } from '@mythkeeper/engine';
+import { bondOf, restatesOpen, errandOfNow, stepToward, aftermathSchema, roleCaption, findKnownSpell, fitsSpell, carriedElixirs, whereSchema, applyRelation, asksName, ledgerSchema, verifyLedger, quoted, elixirsBooked, type Ledger, selfName, nameFormsSchema, bondSchema, chapterCheckSchema, clueCheckSchema, interpretSchema, nearDuplicate, sameGoal, logPlace, applyStanding, standingLabel, gameDate, storyDay, advanceClock, clockNow, periodOf, type PlaceEvent, type Aftermath, type Npc, type Location, fold, type Interpretation, type SeatNo, nameLabel, saysName, EXTRA_SPEAKER, unheardNames, unrevealedNames } from '@mythkeeper/engine';
 import { ContentService } from '../content/content.service';
 import { Campaign, GameEvent, JournalEntry, NpcState, TranscriptEntry } from '../entities';
 import { OllamaService } from '../llm/ollama.service';
-import { type GameContext, PACE_PUSH, actionTask, aftermathMessages, whereMessages, ledgerMessages, bondMessages, chapterCheckMessages, goalLostMessages, nameFormsMessages, gmMessages, gmPrefixes, interpretMessages, joinTask, openingTask, questionTask, rulesTask } from '../llm/prompts';
+import { type GameContext, PACE_PUSH, actionTask, aftermathMessages, whereMessages, ledgerMessages, bondMessages, chapterCheckMessages, clueCheckMessages, goalLostMessages, nameFormsMessages, gmMessages, gmPrefixes, interpretMessages, joinTask, openingTask, questionTask, rulesTask } from '../llm/prompts';
 import { foldMemory } from './memory';
 import { ExtrasService, saysOwnName } from './extras.service';
 import { LooksService } from './looks.service';
 import { SceneArtService } from './scene-art.service';
 import { MechanicsService } from './mechanics.service';
-import { ProgressService } from './progress.service';
+import { CHAPTER_MIN_TURNS, ProgressService } from './progress.service';
 import { ChronicleService } from './chronicle.service';
 import { Broadcaster } from './broadcaster.service';
 import { NarratorService, SpokenLine, type TurnTiming } from './narrator.service';
 import { Loaded, SessionService, inStory, tableGoals } from './session.service';
 import { withPlaces } from './cast';
 import { itemSlug } from './item-art.service';
+import { type Lack, lacking, lackLine } from './belongings';
 
 const SUMMARY_EVERY = 24;
 /** Lasting marks kept per place: the newest ones, so the prompt stays short. */
@@ -33,6 +34,8 @@ export class TurnService {
   private readonly log = new Logger(TurnService.name);
   private readonly aborts = new Map<string, AbortController>();
   private readonly primes = new Map<string, AbortController>();
+  /** When the GM prompt of each campaign was last read ahead (after a turn, or when a screen joined), so a phone that reconnects every minute does not have it read again and again. */
+  private readonly warmed = new Map<string, number>();
   /** Replaced in tests to force dice results. */
   rng: () => number = Math.random;
 
@@ -68,14 +71,33 @@ export class TurnService {
   }
 
   /** After a turn, while the table listens: has the model read the GM prompt up to each layer boundary, so the next narration starts in about a second instead of eleven (see contextLayers). Anything that starts a new turn cuts it short. */
-  private prime(l: Loaded): void {
+  private prime(l: Loaded, summarise = false): void {
     this.primes.get(l.campaign.id)?.abort();
     const ctrl = new AbortController();
     this.primes.set(l.campaign.id, ctrl);
-    void this.session
-      .context(l)
-      .then((ctx) => this.llm.prime(gmPrefixes(ctx), ctrl.signal))
+    this.warmed.set(l.campaign.id, Date.now());
+    // The story so far is folded first, outside the turn: the next player need not wait for it, and their turn cuts it short (it is folded after a later turn). The summary is part of the GM prompt, so the priming comes after it.
+    void (summarise ? this.maybeSummarise(l, ctrl.signal) : Promise.resolve())
+      .then(() => (ctrl.signal.aborted ? undefined : this.session.context(l)))
+      .then((ctx) => (ctx ? this.llm.prime(gmPrefixes(ctx), ctrl.signal) : undefined))
       .catch((e: Error) => this.log.warn(`prime failed: ${e.message}`));
+  }
+
+  /**
+   * A screen joins a story in play (the TV in the morning, a phone, the table after the API restarted): the model reads the GM prompt now, while the players settle in, so the first turn starts in seconds instead of paying a full read (about ten seconds). Once in WARM_EVERY per campaign, never while the table is busy, and never for a story that has ended.
+   */
+  warm(campaignId: string): void {
+    const now = Date.now();
+    if (now - (this.warmed.get(campaignId) ?? 0) < WARM_EVERY || this.session.isBusy(campaignId)) return;
+    this.warmed.set(campaignId, now);
+    void this.session
+      .load(campaignId)
+      .then((l) => {
+        if (l.campaign.phase !== 'playing' || l.campaign.finale || this.session.isBusy(campaignId)) return;
+        this.log.log(`warming the GM prompt for ${campaignId}: a screen joined`);
+        this.prime(l);
+      })
+      .catch((e: Error) => this.log.warn(`warm failed: ${e.message}`));
   }
 
   /** Bond answer: either player answers the bond question (or asks the GM to invent it), then the adventure starts. */
@@ -89,7 +111,7 @@ export class TurnService {
     const ctx = await this.session.context(l);
     let bond: { bond: string; say: string };
     try {
-      bond = await this.llm.json(bondSchema, bondMessages(ctx, l.bundle.campaign.pack.bondQuestion, answer), { temperature: 0.9 });
+      bond = await this.llm.json(bondSchema, bondMessages(ctx, this.session.bondQuestion(l), answer), { temperature: 0.9 });
     } catch (e) {
       this.log.warn(`bond failed: ${(e as Error).message}`);
       bond = { bond: answer || 'Los posadził ich przy jednym stole i nie zamierza przepraszać.', say: 'Niech więc tak będzie.' };
@@ -170,15 +192,26 @@ export class TurnService {
     try {
       this.session.warmWiki(l);
       const ctx = await this.session.context(l, { wiki: false });
+      const tContext = Date.now();
       let interp: Interpretation;
       try {
         interp = await this.llm.json(interpretSchema, interpretMessages(ctx, heroName, text, opts.handsFree), { temperature: 0.1, maxTokens: 300, signal });
       } catch (e) {
         this.log.warn(`interpret failed, treating as action: ${(e as Error).message}`);
-        interp = { kind: 'GAME_ACTION', action: 'NONE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: null };
+        interp = { kind: 'GAME_ACTION', action: 'NONE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: null, uses: [] };
+      }
+      // A hero's only spell gets picked for anything technical ("I plug the scanner into the intercom" cast as a blur, its strain paid): a known spell the words do not touch is a plain check of the same skill.
+      const meant = interp.action === 'CAST_SPELL' && hero ? findKnownSpell(l.bundle.ruleset, hero.sheet, interp.spell) : null;
+      if (meant && !fitsSpell(l.bundle.ruleset, text, meant)) {
+        this.log.log(`interpret: ${meant.name} does not fit "${text.slice(0, 80)}", a plain check instead`);
+        interp = { ...interp, action: 'SKILL_CHECK', spell: null };
       }
       await this.events.save(this.events.create({ campaignId: l.campaign.id, turnId, type: 'interpret', payload: { seatNo, text, ...interp } }));
       const tInterpret = Date.now();
+      // A thing the hero does not carry cannot be sold, shown or used: the story says so instead of letting it happen.
+      // An attack outside a fight is checked only for a weapon the other hero carries ("strzelam z pistoletu" when Bożena has the pistol): fists and what lies about need no pack.
+      const lacks = interp.kind === 'GAME_ACTION' && hero && !ctx.encounter && !PACK_FREE.has(interp.action) ? lackingFor(ctx, seatNo, text, interp.uses ?? []).filter((x) => interp.action !== 'ATTACK' || x.holder) : [];
+      if (lacks.length) this.log.log(`${heroName} lacks ${lacks.map((x) => `${x.thing}${x.holder ? ` (held by ${x.holder})` : ''}`).join(', ')}: ${text.slice(0, 80)}`);
 
       if (interp.kind === 'TABLE_TALK') {
         // Talk between the players stays off the record: not in the GM's memory, the summaries or the chronicle, and off the screens.
@@ -192,6 +225,7 @@ export class TurnService {
       let task: string;
       if (interp.kind === 'RULES_QUESTION') task = rulesTask(text, l.bundle.ruleset);
       else if (interp.kind === 'GM_QUESTION') task = questionTask(heroName, text);
+      else if (lacks.length) task = actionTask(heroName, text, null, [], lackLine(heroName, lacks));
       else {
         const res = hero ? await this.mechanics.resolve(l, seatNo, text, interp, turnId, this.rng) : { check: null, effects: [] };
         task = actionTask(heroName, text, res.check, res.effects);
@@ -206,7 +240,7 @@ export class TurnService {
       let consequences: Promise<void> = Promise.resolve();
       const exchangeOf = (lines: SpokenLine[]) => `${heroName}: ${text}\n${lines.map((x) => `${x.speaker}: ${x.text}`).join('\n')}`;
       const onText = (lines: SpokenLine[]) => {
-        const turn = { seat: seatNo, said: text, narration: lines.map((x) => `${x.speaker}: ${x.text}`).join('\n'), using: interp.action === 'USE_ITEM' || interp.action === 'HEAL' };
+        const turn = { seat: seatNo, said: text, narration: lines.map((x) => `${x.speaker}: ${x.text}`).join('\n'), using: interp.action === 'USE_ITEM' || interp.action === 'HEAL', moving: interp.action === 'MOVE' };
         // A question answered in the story ("Co dzieje się o 3:17?") may close a goal: the books read the answer; the scribe's part stays with actions.
         if (interp.kind === 'GM_QUESTION') consequences = this.books(l, turnId, exchangeOf(lines), turn).finally(() => (tAfter = Date.now()));
         if (interp.kind !== 'GAME_ACTION') return;
@@ -217,10 +251,9 @@ export class TurnService {
       this.thinking(l.campaign.id, turnId, false);
       this.bus.toCampaign(l.campaign.id, 'narration.done', { turnId });
       await consequences;
-      await this.maybeSummarise(l);
       const ms = (t: number | undefined) => (t === undefined ? '-' : `${((t - t0) / 1000).toFixed(1)}s`);
-      this.log.log(`turn ${interp.kind}/${interp.kind === 'GAME_ACTION' ? interp.action : ''}: interpret ${ms(tInterpret)}, mechanics ${ms(tMechanics)}, first voice ${ms(timing.firstVoice)}, narrated ${ms(tNarrated)}, aftermath ${ms(tAfter)}, total ${ms(Date.now())}`);
-      this.prime(l);
+      this.log.log(`turn ${interp.kind}/${interp.kind === 'GAME_ACTION' ? interp.action : ''}: context ${ms(tContext)}, interpret ${ms(tInterpret)}, mechanics ${ms(tMechanics)}, first voice ${ms(timing.firstVoice)}, narrated ${ms(tNarrated)}, aftermath ${ms(tAfter)}, total ${ms(Date.now())}`);
+      this.prime(l, true);
     } catch (e) {
       this.failed(l, turnId, e);
     }
@@ -266,22 +299,30 @@ export class TurnService {
   /** Consequences: journal, relations, movement, who is present, suggestions. Runs after the voice, so it never delays narration. */
   /** Where the heroes really go when the scribe says they moved. A hidden place they cannot reach yet (the well seen from the inn) puts them next door to it instead, which is as close to the told story as the map allows. */
   /** A place the heroes reached that the adventure does not have: one already made under that name is gone back to; a new one joins the story's places next door to where they came from, and gets its picture painted. Returns its id. */
-  private improvisePlace(l: Loaded, p: Aftermath['newPlace'][number], from: string, patch: Partial<Campaign>, near: readonly string[]): string | null {
+  private improvisePlace(l: Loaded, p: Aftermath['newPlace'][number], from: string, patch: Partial<Campaign>, near: readonly string[], told = '', visited: ReadonlySet<string> = new Set()): string | null {
     const name = p.name.trim().replace(/[.!]+$/, '');
     if (!name) return null;
-    // A name the map already has means that place only when it is a step away: "Karczma" in a town is not the inn back in the village.
-    const known = l.bundle.campaign.locations.find((x) => fold(x.name) === fold(name) && near.includes(x.id));
+    // A name the map already has means that place when it is a step away: "Karczma" in a town is not the inn back in the village. A proper name ("Bar Pod Rurą", "Kapsuła 31-17") is that one place wherever the heroes walk in from.
+    // A name of more words the exchange itself says ("otwieram drzwi do maszynowni windy") is that place too: the heroes went back to it by another way.
+    const known = l.bundle.campaign.locations.find((x) => samePlaceName(x.name, name) && (near.includes(x.id) || properPlaceName(x.name) || (x.name.trim().includes(' ') && callsWholePlace(told, x.name))));
     if (known) return known.id === from ? null : known.id;
+    // The adventure's own place under another name ("Kasyno Gardane" for its "Kasyno Arki"): the one place of that kind the story has prepared, not visited yet, is where the heroes walk in, with its picture and its people.
+    const prepared = preparedPlace(l.bundle.campaign.locations, name, visited);
+    if (prepared && prepared.id !== from) {
+      this.log.log(`new place ${name} is the adventure's ${prepared.id} (${prepared.name})`);
+      return prepared.id;
+    }
     const here = l.bundle.campaign.locations.find((x) => x.id === from);
     const sounds = this.session.placeSounds(l);
-    let id = `p-${itemSlug(name).slice(0, 30) || 'miejsce'}`;
-    while (l.bundle.campaign.locations.some((x) => x.id === id)) id = `${id}-2`;
+    const base = `p-${itemSlug(name).slice(0, 30) || 'miejsce'}`;
+    let id = base;
+    for (let k = 2; l.bundle.campaign.locations.some((x) => x.id === id); k++) id = `${base}-${k}`;
     const place: Location = {
       id,
       name,
       description: p.description.trim() || name,
       mood: p.mood.trim() || here?.mood || '',
-      timeOfDay: here?.timeOfDay ?? 'wieczór',
+      timeOfDay: l.campaign.timeOfDay ?? here?.timeOfDay ?? 'wieczór',
       weather: here?.weather ?? '',
       imagePrompt: p.picture.trim() || undefined,
       ambience: (p.ambience && sounds.ambience.includes(p.ambience) ? p.ambience : null) ?? here?.ambience ?? 'silence',
@@ -300,7 +341,8 @@ export class TurnService {
     // The weather and the hour go with the place (a blizzard night stays one on the new street); the words are Polish, the painter reads them.
     const sky = [place.timeOfDay, place.weather].filter(Boolean).join(', ');
     const picture = place.imagePrompt && p.road ? this.roadPicture(l, place.imagePrompt, here) : place.imagePrompt;
-    if (picture) this.sceneArt.paintPlace(l.campaign.id, id, sky ? `${picture}. Time of day and weather (Polish): ${sky}` : picture);
+    // An inner room keeps the rain outside: "ulewa za oknem" painted into a cellar came out as rain falling between the lockers.
+    if (picture) this.sceneArt.paintPlace(l.campaign.id, id, sky ? `${picture}. Time of day and weather outside (Polish): ${sky}. If this is an interior, the weather shows only through a window or not at all, never rain or snow inside the room` : picture);
     return id;
   }
 
@@ -366,7 +408,7 @@ export class TurnService {
   /** Has this goal of the heroes really been done (or, asked so, lost for good), by what happened up to and in this exchange? Asked on its own, like a chapter's goal. */
   private async confirmed(ctx: GameContext, exchange: string, goal: string, lost = false): Promise<boolean> {
     try {
-      const seen = { ...ctx, recent: [...ctx.recent, { speakerName: 'Ostatnia wymiana', text: exchange }] };
+      const seen = exchange ? { ...ctx, recent: [...ctx.recent, { speakerName: 'Ostatnia wymiana', text: exchange }] } : ctx;
       const check = await this.llm.json(chapterCheckSchema, lost ? goalLostMessages(seen, goal) : chapterCheckMessages(seen, goal), { temperature: 0, maxTokens: 200 });
       const ok = check.reached && check.evidence.trim().length >= 12;
       this.log.log(`goal check "${goal}": ${ok ? (lost ? 'lost' : 'done') : 'still open'} (${check.evidence.trim() || 'no evidence'})`);
@@ -407,7 +449,7 @@ export class TurnService {
     const goals = (l.campaign.goals ?? []).map((g) => ({ ...g }));
     // The chapter's goal on the screens, while it is open, is goal 0 to the books.
     const objective = tableGoals(l.campaign, l.bundle.campaign.pack).find((g) => g.id === 0);
-    const { accepted, rejected } = verifyLedger(books, { said, narration: turn.narration, using: turn.using ? (String(turn.seat) as '1' | '2') : undefined }, { openGoals: [...(objective ? [0] : []), ...goals.filter((g) => !g.done).map((g) => g.id)], present: l.campaign.npcsPresent ?? [], companions: l.campaign.companions ?? [], maxCompanions: MAX_COMPANIONS });
+    const { accepted, rejected } = verifyLedger(books, { said, narration: turn.narration, using: turn.using ? (String(turn.seat) as '1' | '2') : undefined, heroes: Object.fromEntries(ctx.heroes.map((h) => [String(h.seatNo), [h.sheet.name, ...Object.values(h.sheet.nameForms ?? {})]])) }, { openGoals: [...(objective ? [0] : []), ...goals.filter((g) => !g.done).map((g) => g.id)], present: l.campaign.npcsPresent ?? [], companions: l.campaign.companions ?? [], maxCompanions: MAX_COMPANIONS, carried: Object.fromEntries(ctx.heroes.map((h) => [String(h.seatNo), [...h.sheet.equipment, ...h.sheet.weapons.map((w) => w.name)]])) });
     const count = Object.values(accepted).reduce((n, list) => n + list.length, 0);
     this.log.log(`ledger in ${((Date.now() - t0) / 1000).toFixed(1)}s: ${count} accepted, ${rejected.length} dropped${count ? ` ${JSON.stringify(accepted)}` : ''}`);
     for (const r of rejected) this.log.log(`ledger entry dropped (${r.why}): ${JSON.stringify(r.entry)}`);
@@ -455,7 +497,19 @@ export class TurnService {
   }
 
   /** Where the heroes are when the exchange ends: staying (no move), one of the places they may go to, or a new place. Falls back to the scribe's moveTo and newPlace when the question fails. */
-  private async where(l: Loaded, turnId: string, ctx: GameContext, exchange: string, scribe: Aftermath): Promise<Pick<Aftermath, 'moveTo' | 'newPlace'>> {
+  /** Whether a clue leads toward a goal or a secret of the chapter; a failed check keeps it, as before the check existed. */
+  private async clueHelps(ctx: GameContext, clue: string): Promise<boolean> {
+    try {
+      const v = await this.llm.json(clueCheckSchema, clueCheckMessages(ctx, clue), { temperature: 0, maxTokens: 120 });
+      if (!v.helps) this.log.log(`clue dropped, it leads nowhere (${v.why}): ${clue}`);
+      return v.helps;
+    } catch (e) {
+      this.log.warn(`clue check failed, keeping the clue: ${(e as Error).message}`);
+      return true;
+    }
+  }
+
+  private async where(l: Loaded, turnId: string, ctx: GameContext, exchange: string, scribe: Aftermath, moving = false): Promise<Pick<Aftermath, 'moveTo' | 'newPlace'> & { seen?: string }> {
     const here = l.campaign.locationId;
     const ids = ctx.places.filter((p) => p !== here);
     const places = ids.map((p) => l.bundle.campaign.locations.find((x) => x.id === p)).filter((x): x is Location => !!x);
@@ -465,8 +519,31 @@ export class TurnService {
       this.keep(l, turnId, 'where', asked, w);
       this.log.log(`where at ${here}: ${w.where}${w.where === 'new' ? ` (${w.newPlace[0]?.name ?? 'no place given'})` : ''}${w.evidence ? `: ${w.evidence}` : ''}`);
       if (w.where === 'stay') return { moveTo: null, newPlace: [] };
-      if (w.where !== 'new') return { moveTo: w.where, newPlace: [] };
-      return { moveTo: null, newPlace: w.newPlace.length ? w.newPlace : scribe.newPlace };
+      // A gate that opens onto a dark inside takes nobody anywhere: without a step in the player's words or in the story the heroes stay.
+      if (!moving && !headsOff(exchange)) {
+        this.log.log(`where at ${here}: ${w.where} refused, nobody goes anywhere in this exchange`);
+        return { moveTo: null, newPlace: [] };
+      }
+      // A known place the story only passes through ("przez korytarz…, aż docierają do baru…") is not where the heroes are: the place they reach is, as the scribe saw it.
+      const known = places.find((p) => p.id === w.where);
+      if (w.where !== 'new' && known && w.evidence && passedThrough(w.evidence, known.name) && scribe.newPlace.length) {
+        this.log.log(`where at ${here}: ${known.name} is only on the way, the heroes reach ${scribe.newPlace[0]!.name}`);
+        return { moveTo: null, newPlace: scribe.newPlace, seen: w.evidence };
+      }
+      // "Czekają przy progu kapsuły 31-17": at the door, not inside. They stand where that door opens from, when the place has one way out, or stay.
+      if (w.where !== 'new' && known && w.evidence && onlyOutside(w.evidence, known.name)) {
+        const door = known.exits.length === 1 ? known.exits[0]! : null;
+        this.log.log(`where at ${here}: ${known.name} only from outside its door${door && door !== here ? `, the heroes stand in ${door}` : ', they stay'}: ${w.evidence}`);
+        return door && door !== here ? { moveTo: door, newPlace: [], seen: w.evidence } : { moveTo: null, newPlace: [] };
+      }
+      // The sentence given as proof must show the heroes on the way or name the place: "Zza drzwi dobiega huk, gdy blokada pęka" while a guard dog charges in the casino is no walk into the corridor behind the door (16.12.2026; the dog's "kierując się" had passed for a step).
+      const said = exchange.split('\n')[0]?.replace(/^[^:]+: /, '') ?? '';
+      if (w.where !== 'new' && known && !moving && w.evidence && !GOING.test(said) && !showsArrival(w.evidence, known.name)) {
+        this.log.log(`where at ${here}: ${w.where} refused, the sentence shows nobody going there: ${w.evidence}`);
+        return { moveTo: null, newPlace: [] };
+      }
+      if (w.where !== 'new') return { moveTo: w.where, newPlace: [], seen: w.evidence ?? undefined };
+      return { moveTo: null, newPlace: w.newPlace.length ? w.newPlace : scribe.newPlace, seen: w.evidence ?? undefined };
     } catch (e) {
       this.log.warn(`where failed, the scribe's move stands: ${(e as Error).message}`);
       return { moveTo: scribe.moveTo, newPlace: scribe.newPlace };
@@ -503,10 +580,18 @@ export class TurnService {
       this.log.warn(`aftermath failed: ${(e as Error).message}`);
       return;
     }
+    // The scribe sometimes lists someone by the name the table knows ("Dess") instead of the key ("dozorczyni"): the one person with that name or alias is meant.
+    a = { ...a, npcsPresent: a.npcsPresent.map((n) => castKey(l.bundle.campaign.npcs, n)) };
     // Where the scribe says the heroes are, before the code checks it: a move lost on the way shows up here.
     this.log.log(`scribe at ${l.campaign.locationId}: moveTo ${a.moveTo ?? 'null'}, newPlace ${a.newPlace.map((p) => p.name).join(' | ') || 'none'}, present ${a.npcsPresent.join(', ') || 'nobody'}`);
     // Where the heroes went is asked on its own (not in a fight): the scribe's answer stays only when that question fails.
-    if (!ctx.encounter) a = { ...a, ...(await this.where(l, turnId, ctx, exchange, a)) };
+    // The sentence where the heroes get there: who talks only before it stayed at the old place.
+    let reached: string | undefined;
+    if (!ctx.encounter) {
+      const w = await this.where(l, turnId, ctx, exchange, a, !!turn?.moving);
+      a = { ...a, moveTo: w.moveTo, newPlace: w.newPlace };
+      reached = w.seen;
+    }
     const id = l.campaign.id;
     // Chapter titles are headings, not knowledge: a short one would swallow every clue that happens to use its words.
     const known = (await this.journal.find({ where: { campaignId: id, kind: Not('chapter') } })).map((j) => j.text);
@@ -522,16 +607,23 @@ export class TurnService {
     const byId = idNamer(l.bundle.campaign.npcs);
     // The model writes a "clue" for every line someone says; one entry a turn keeps the journal worth reading.
     let noted = false;
+    // What the player brought up this turn and the adventure never had ("pan Zbyszek", "gołąb na ostro"): an answer to it is table talk.
+    const asked = exchange.split('\n')[0]?.replace(/^[^:]+: /, '') ?? '';
+    const lore = [JSON.stringify(l.bundle.campaign), ctx.summary, ...ctx.recent.map((r) => r.text), ...known].join(' ');
     for (const j of a.journal) {
-      // The model often rephrases what the journal already holds; a near duplicate adds nothing. A file id ("Osmy gość") is no name the table knows.
-      if (!j.text.trim() || nearDuplicate(j.text, known) || byId(j.text)) continue;
+      // The model often rephrases what the journal already holds ("Czyściciele zaakceptowali propozycję…" again as "Windykatorzy zaakceptowali warunki…"); the same words in another order add nothing. A file id ("Osmy gość") is no name the table knows.
+      // The hour someone said ("Jest godzina 23:48.") is on the screen already; it is no clue.
+      // A joke and how someone took it is table fun, no clue.
+      if (!j.text.trim() || sameGoal(j.text, known) || byId(j.text) || onlyTheHour(j.text) || (j.kind === 'clue' && (aboutAJoke(j.text) || idleAnswer(j.text, asked, lore)))) continue;
       if (j.kind !== 'quest' && noted) continue;
-      if (j.kind !== 'quest') noted = true;
       const leaked = unrevealedNames(j.text, hidden, revealed);
       if (leaked.length) {
         this.log.log(`journal entry dropped, it names what nobody said yet (${leaked.join(', ')}): ${j.text}`);
         continue;
       }
+      // The scribe calls nearly any fact a clue ("Lokatorzy mają ciężkie życie"): a second look keeps the ones that lead somewhere.
+      if (j.kind === 'clue' && !(await this.clueHelps(ctx, j.text))) continue;
+      if (j.kind !== 'quest') noted = true;
       known.push(j.text);
       if (j.kind === 'clue' || j.kind === 'quest') happened.push({ kind: j.kind, text: j.text });
       const entry = await this.journal.save(this.journal.create({ campaignId: id, seat: j.seat, kind: j.kind, text: j.text.trim() }));
@@ -540,11 +632,39 @@ export class TurnService {
     const npcIds = new Set(l.bundle.campaign.npcs.map((n) => n.id));
     // A seat with no hero in the story (an empty chair) gets no bond; the party's attitude moves for "all".
     const heroSeats = new Set(l.seats.filter(inStory).map((x) => String(x.seatNo)));
+    const inScene = new Set([...(l.campaign.npcsPresent ?? []), ...(ctx.companions ?? [])]);
+    // Liking grows slowly: the scribe raised Kasimir's bond on nearly every turn for "wspólne działanie" and he was a best friend in six (16.12.2026). Who warmed up in one of the last turns warms no more now; a grudge is never held back.
+    const lately = [...new Set((await this.transcript.find({ where: { campaignId: id }, order: { id: 'DESC' }, take: 60 })).filter((t) => t.speaker.startsWith('seat:') && t.turnId && t.turnId !== turnId).map((t) => t.turnId!))].slice(0, WARMS_EVERY - 1);
+    const warmedUp = new Set(lately.length ? (await this.events.find({ where: { campaignId: id, type: 'relation', turnId: In(lately) } })).filter((e) => Number(e.payload.delta) > 0 || e.payload.kind === 'friend').map((e) => String(e.payload.npc)) : []);
     for (const r of a.relations) {
       if (!npcIds.has(r.npc) || (r.delta === 0 && !r.kind)) continue;
-      const change = { ...r, seat: r.seat !== 'all' && !heroSeats.has(r.seat) ? ('all' as const) : r.seat };
+      if ((r.delta > 0 || r.kind === 'friend') && warmedUp.has(r.npc)) {
+        this.log.log(`relation of ${r.npc} held back, they warmed up a turn or two ago: ${r.reason}`);
+        continue;
+      }
+      // Someone neither here nor named in the exchange took no part in it: the scribe gave a man left in another place the dog's attack as a reason for hate (16.12.2026).
+      const npc = l.bundle.campaign.npcs.find((n) => n.id === r.npc)!;
+      if (!inScene.has(r.npc) && !mentions(exchange, npc)) {
+        this.log.log(`relation of ${r.npc} dropped, they are not in this scene: ${r.reason}`);
+        continue;
+      }
       const cur = await this.npcStates.findOne({ where: { campaignId: id, npcId: r.npc } });
-      const next = applyRelation({ attitude: cur?.attitude ?? l.bundle.campaign.npcs.find((n) => n.id === r.npc)!.attitude, bonds: cur?.bonds ?? {} }, change);
+      // Friends are not made in one meeting: someone the heroes see for the first time ("pojawił się i nawiązał kontakt") is only better disposed.
+      // Nor from one kind word or a meal: friendship grows out of liking, so someone only well disposed (below 2) moves up the scale first.
+      const before = { attitude: cur?.attitude ?? l.bundle.campaign.npcs.find((n) => n.id === r.npc)!.attitude, bonds: cur?.bonds ?? {} };
+      const liking = r.seat === 'all' ? before.attitude : bondOf(before, r.seat).level;
+      const fresh = r.kind === 'friend' && (!cur?.met || liking < 2);
+      if (fresh) this.log.log(`no friend ${cur?.met ? `yet (liking ${liking})` : 'on a first meeting'}, only the attitude: ${r.npc} (${r.reason})`);
+      const change = { ...r, kind: fresh ? null : r.kind, seat: r.seat !== 'all' && !heroSeats.has(r.seat) ? ('all' as const) : r.seat };
+      // A grudge for what one hero did ("skrytykował Kilona za alarmy") falls on that hero: the other, who was not part of it, keeps their standing. So does a liking ("Hanu wsparł Kilona"): Bożena, eating at the table, earned nothing.
+      const actor = turn ? l.seats.find((x) => x.seatNo === turn.seat)?.character?.name : undefined;
+      const others = l.seats.filter((x) => inStory(x) && x.seatNo !== turn?.seat).map((x) => x.character?.name ?? '');
+      if (change.seat === 'all' && change.delta !== 0 && !change.kind && actor && heroSeats.has(String(turn!.seat)) && saysName(r.reason, actor) && !others.some((o) => o && saysName(r.reason, o))) {
+        this.log.log(`${change.delta < 0 ? 'grudge' : 'liking'} of ${r.npc} only toward the hero who acted (seat ${turn!.seat}): ${r.reason}`);
+        change.seat = String(turn!.seat) as '1' | '2';
+      }
+      if (change.delta === 0 && !change.kind) continue;
+      const next = applyRelation(before, change, [...heroSeats] as ('1' | '2')[]);
       await this.npcStates.upsert({ campaignId: id, npcId: r.npc, met: true, attitude: next.attitude, bonds: next.bonds }, ['campaignId', 'npcId']);
       await this.events.save(this.events.create({ campaignId: id, turnId, type: 'relation', payload: change }));
       if (change.kind) this.log.log(`bond of ${r.npc} with seat ${change.seat}: ${change.kind} (${r.reason})`);
@@ -553,13 +673,40 @@ export class TurnService {
     // New goals join at the end (a quest the scribe still writes into the journal is a side goal too); reached ones were struck out by the books.
     const goals = (l.campaign.goals ?? []).map((g) => ({ ...g }));
     let goalsChanged = false;
+    const added = new Set<number>();
+    const chapterObjective = l.bundle.campaign.pack.chapters.find((c) => c.id === l.campaign.chapterId)?.objective ?? null;
     const fresh = [...a.goals, ...a.journal.filter((j) => j.kind === 'quest').map((j) => ({ kind: 'side' as const, text: j.text }))];
     for (const g of fresh) {
       const text = g.text.trim().replace(/\s+/g, ' ').replace(/[.!]+$/, '');
-      if (!text || nearDuplicate(text, goals.map((x) => x.text))) continue;
+      if (!text || sameGoal(text, goals.map((x) => x.text))) continue;
+      // Three open goals are as many as the table keeps in mind (and the TV shows): past that the scribe is writing down the next step ("Odciąć nadmiar danych"), not a goal.
+      if (goals.filter((x) => !x.done).length >= OPEN_GOALS) {
+        this.log.log(`goal dropped, ${OPEN_GOALS} are open already: ${text}`);
+        continue;
+      }
+      // "Ominąć węzeł, aby dotrzeć do szczeliny na piąty pokład": the way to a goal already open, not one more goal.
+      const openNow = [...goals.filter((x) => !x.done).map((x) => x.text), ...(chapterObjective ? [chapterObjective] : [])];
+      if (stepToward(text, openNow)) {
+        this.log.log(`goal dropped, it is a step toward an open one: ${text}`);
+        continue;
+      }
+      if (restatesOpen(text, openNow)) {
+        this.log.log(`goal dropped, the open ones say it already: ${text}`);
+        continue;
+      }
+      // "Kupić kawę dla Dess" while the player buys the coffee: the errand of this very turn, done before the goal could be read.
+      if (turn && errandOfNow(text, turn.said)) {
+        this.log.log(`goal dropped, it is the errand the player does now: ${text}`);
+        continue;
+      }
+      // "Zdecydować, czy podpiąć Ilse do Warstwy, czy wyciągnąć rdzeń": a choice of this very scene, which the next line settles, not a goal to carry.
+      if (/(?<!\p{L})czy(?!\p{L}).*(?<!\p{L})czy(?!\p{L})/iu.test(text)) {
+        this.log.log(`goal dropped, it is a choice of the moment: ${text}`);
+        continue;
+      }
       // A chapter's goal from the GM's notes is not the heroes' own; copied in, it hangs open even after the chapter (or the story) closed. The chapter's own goal for the screens is already there, as the main one.
       const chapterGoals = l.bundle.campaign.pack.chapters.flatMap((c) => [c.goal, ...(c.objective ? [c.objective] : [])]);
-      if (nearDuplicate(text, chapterGoals) || chapterGoals.some((c) => fold(c).startsWith(fold(text)))) {
+      if (sameGoal(text, chapterGoals) || chapterGoals.some((c) => fold(c).startsWith(fold(text)))) {
         this.log.log(`goal dropped, it is a chapter goal copied from the notes: ${text}`);
         continue;
       }
@@ -569,15 +716,24 @@ export class TurnService {
         continue;
       }
       goals.push({ id: Math.max(0, ...goals.map((x) => x.id)) + 1, kind: g.kind, text, done: false, doneAt: null });
+      added.add(goals.at(-1)!.id);
       goalsChanged = true;
     }
     if (goalsChanged) patch.goals = goals;
+    // The clock moves with the story: the minutes the exchange took (a quarter of an hour at most without words of time going by: a walk down the stairs is not an evening), the time of day the story names, a new morning after a night slept. Past midnight is the next day.
+    const passes = timePasses(exchange);
+    const storyHour = passes ? timeOfDay(a.timeOfDay) : null;
+    if (a.timeOfDay && !storyHour) this.log.log(`time of day ${a.timeOfDay} kept out: the exchange says nothing of time going by`);
+    const tick = advanceClock(clockNow(this.session.clockOf(l), timeOfDay(l.campaign.timeOfDay ?? this.session.here(l)?.timeOfDay)), { days: a.daysPassed, timeOfDay: storyHour, minutes: Math.min(a.minutesPassed ?? 0, passes ? 720 : 15) });
+    patch.clock = tick.clock;
+    const hour = periodOf(tick.clock);
+    if (hour !== (l.campaign.timeOfDay ?? this.session.here(l)?.timeOfDay)) patch.timeOfDay = hour;
     // Time moves on when the story says so: a night slept, a journey made.
     const cal = l.bundle.world.world.calendar;
-    if (cal && a.daysPassed > 0) {
-      patch.gameDay = storyDay(cal, l.campaign.gameDay, l.bundle.campaign.pack.startDate) + a.daysPassed;
+    if (cal && tick.days > 0) {
+      patch.gameDay = storyDay(cal, l.campaign.gameDay, l.bundle.campaign.pack.startDate) + tick.days;
       const date = gameDate(cal, patch.gameDay);
-      await this.events.save(this.events.create({ campaignId: id, turnId, type: 'day', payload: { day: patch.gameDay, label: date.full, passed: a.daysPassed } }));
+      await this.events.save(this.events.create({ campaignId: id, turnId, type: 'day', payload: { day: patch.gameDay, label: date.full, passed: tick.days } }));
       this.bus.toCampaign(id, 'day.changed', { label: date.full, feast: date.feast?.name ?? null });
     }
     // The heroes' deeds reach the factions, and the factions' friends and foes hear of it too.
@@ -628,59 +784,99 @@ export class TurnService {
       }
     }
     let improvised = false;
-    if (!to && here && a.newPlace[0]) improvised = !!(to = this.improvisePlace(l, a.newPlace[0], here, patch, await this.session.places(l)));
+    if (!to && here && a.newPlace[0]) {
+      const before = new Set(campaign.locations.map((x) => x.id));
+      const visited = new Set([l.bundle.campaign.pack.startLocation, ...(await this.events.find({ where: { campaignId: l.campaign.id, type: 'move' }, select: { payload: true } })).map((m) => (m.payload as { to?: string }).to ?? '')]);
+      to = this.improvisePlace(l, a.newPlace[0], here, patch, await this.session.places(l), exchange, visited);
+      // Only a place made just now brings its people from the scribe's doorway view; a known place has its own.
+      improvised = !!to && !before.has(to);
+    }
     // People the GM brought in join the cast (with a voice now, a portrait soon) and stand in the scene; so do those seen from the doorway of a new place (the innkeeper behind the counter). A role word ("karczmarka") means someone already known only among those here or where the heroes arrive: the innkeeper of the inn left behind is not the woman behind this counter.
     const at = to ?? here;
     const placed = Object.entries(l.campaign.whereabouts ?? {});
     const around = new Set([...(l.campaign.npcsPresent ?? []), ...placed.filter(([, w]) => w === at).map(([n]) => n)]);
     const elsewhere = new Set(placed.filter(([n, w]) => w !== at && !around.has(n)).map(([n]) => n));
-    const joined = await this.extras.register(l, [...(improvised ? a.newPlace[0]!.people : []), ...a.extras, ...this.introductions(l, exchange)], { around, elsewhere, told: exchange });
+    // Those seen from the doorway of a new place join only when the story shows them: a guard at the gate nobody mentioned is the model's guess.
+    const seen = (improvised ? a.newPlace[0]!.people : []).filter((p) => {
+      const shown = (p.name && saysName(exchange, p.name)) || named(exchange, { id: '', name: p.label, stranger: p.label, aliases: [] });
+      if (!shown) this.log.log(`not joining, the story does not show them at the new place: ${p.label}`);
+      return shown;
+    });
+    const joined = await this.extras.register(l, [...seen, ...a.extras, ...this.introductions(l, exchange)], { around, elsewhere, told: exchange });
     // What changed before the eyes gets drawn into the place's picture; a lasting mark stays in it. Not on the way out: the next place shows its own picture.
-    const picture = a.picture?.trim();
+    const picture = seenHere(a, exchange, here, campaign.locations);
+    if (a.picture && !picture) this.log.log(`picture kept out (${quoted(a.pictureSeen, exchange) ? `another place named, not ${here}` : 'sentence not in the exchange'}): ${a.picture} / ${a.pictureSeen ?? 'no sentence'}`);
     if (here && picture && !(to && to !== here)) this.sceneArt.request(id, { location: here, instruction: picture, lasting: !!patch.placeNotes });
+    // Who came here with the heroes (written on the move that brought them): they walk on with them, unlike the people who live here.
+    const arrival = here ? await this.events.findOne({ where: { campaignId: id, type: 'move' }, order: { id: 'DESC' } }) : null;
+    const cameWith = new Set(arrival?.payload.to === here && Array.isArray(arrival.payload.along) ? (arrival.payload.along as string[]) : []);
+    let move: GameEvent | null = null;
     if (to && to !== here) {
       await this.sceneArt.left(id);
       l.campaign.sceneArt = { ...l.campaign.sceneArt, now: null };
       if (to !== l.campaign.locationId) {
         patch.locationId = to;
-        await this.events.save(this.events.create({ campaignId: id, turnId, type: 'move', payload: { from: l.campaign.locationId, to } }));
+        move = await this.events.save(this.events.create({ campaignId: id, turnId, type: 'move', payload: { from: l.campaign.locationId, to } }));
       }
     }
     const whereabouts = { ...(l.campaign.whereabouts ?? {}) };
     const spoke = new Set(exchange.split('\n').map((line) => /^([\w:-]+): /.exec(line)?.[1]).filter(Boolean));
     const told = exchange.split('\n').map((line) => line.replace(/^[\w:-]+: /, '')).join('\n');
     // Who stays or parts is the story's word: the player's own line ("Ja zostaję z Juno") is a wish, and says nothing of who is left behind.
-    const story = exchange.split('\n').filter((line) => !line.startsWith('seat:')).map((line) => line.replace(/^[\w:-]+: /, '')).join('\n');
+    // The exchange opens with the player's own line under the hero's name ("Kilon: Zostawiam Zdziśka, biorę Juno pod rękę"): a wish, not the story.
+    const players = l.seats.map((x) => x.character?.name).filter((n): n is string => !!n);
+    const story = exchange.split('\n').filter((line) => !playerLine(line, players)).map((line) => line.replace(/^[\w:-]+: /, '')).join('\n');
     const moved = !!to && to !== here;
-    // On the way to a new place the scribe likes to bring the old place's people along, or to take a stranger met there for someone of the cast (the trapper from the inn as one of the figures by a fire on the road). From a crowd, someone comes along only when the story says so: they spoke or were named in this exchange, or they were already there. One or two people who walk with the heroes (a guide, a friend) keep walking with them.
+    // On the way to a new place the scribe likes to bring the old place's people along, or to take a stranger met there for someone of the cast (the trapper from the inn as one of the figures by a fire on the road). From a crowd, someone comes along only when the story says so: they spoke or were named in this exchange, or they were already there. One or two people who walk with the heroes (a guide, a friend) keep walking with them when the exchange speaks of them at all.
     const party = (l.campaign.npcsPresent ?? []).length <= 2;
+    const said = exchange.split('\n').filter((line) => playerLine(line, players)).join('\n');
+    // The exchange from the line where the heroes reach the new place: "Yun: To mapa…", then "docieracie do kasyna" leaves Yun at his cables.
+    const lines = exchange.split('\n');
+    const reachedAt = moved && reached ? lines.findIndex((line) => quoted(reached, line)) : -1;
+    const there = reachedAt > 0 ? lines.slice(reachedAt).join('\n') : null;
+    const spokeThere = new Set(lines.slice(Math.max(0, reachedAt)).map((line) => /^([\w:-]+): /.exec(line)?.[1]).filter(Boolean));
+    const stayedBehind = (n: string, npc: Npc) => there !== null && l.campaign.npcsPresent.includes(n) && !(l.campaign.companions ?? []).includes(n) && !cameWith.has(n) && !spokeThere.has(n) && !mentions(there, npc) && !comesAlong(told, npc) && !calledAlong(said, story, npc) && !goesWith(ownWords(exchange, n));
     const present = [
       ...a.npcsPresent.filter((n) => {
         if (!npcIds.has(n)) return false;
         const npc = l.bundle.campaign.npcs.find((x) => x.id === n)!;
         // Someone new in the same place comes in only when the story brings them: they speak, their name is said, or their whole label ("starzec przy ogniu"). A role word alone is often said of a hero ("głos starca" of an old hero) or of anybody.
         // Someone the story shows walking out ("Kasimir wychodzi w deszczową noc") has gone, though the scribe still lists them.
-        if (!moved) return !walksOff(exchange, npc) && (l.campaign.npcsPresent.includes(n) || spoke.has(n) || saysName(told, npc.given ?? npc.name.split(' ')[0]!) || saysLabel(told, npc.stranger));
+        if (!moved) return !walksOff(exchange, npc, players) && (l.campaign.npcsPresent.includes(n) || spoke.has(n) || saysName(told, npc.given ?? npc.name.split(' ')[0]!) || saysLabel(told, npc.stranger));
         // "Zostawiając Olava i chłopca przy ognisku": whoever the story leaves behind stays at the old place, whatever the scribe says; so does a companion the books parted from the heroes this turn.
-        if (leftBehind(story, npc) || parted.has(n)) return false;
+        if (leftBehind(story, npc) || parted.has(n) || stayedBehind(n, npc)) return false;
+        // "Idźcie szybko. Trzymajcie się razem": who sees the heroes off stays where they said it, unless they also say they go along.
+        if (!(l.campaign.companions ?? []).includes(n) && sendsOff(ownWords(exchange, n)) && !goesWith(ownWords(exchange, n))) return false;
         // Someone the GM brought in on the way (the guard at the gate, the men by a fire) belongs to that place: they come along only when the story says they go with the heroes, or they talk as one of those who go.
         if (n.startsWith('x-') && whereabouts[n] !== to) return comesAlong(told, npc) || goesWith(ownWords(exchange, n));
-        if (party && l.campaign.npcsPresent.includes(n)) return true;
+        // Only someone who came here with the heroes or whom the exchange talks about: the barman the heroes left behind his counter is no guide, even when he was one of two people in the bar.
+        if (party && l.campaign.npcsPresent.includes(n) && (cameWith.has(n) || mentions(told, npc))) return true;
         // A role word ("karczmarka") brings along someone who was with the heroes; anyone else has to speak or be named to be at the new place.
-        return whereabouts[n] === to || spoke.has(n) || (l.campaign.npcsPresent.includes(n) && mentions(told, npc)) || saysName(told, npc.given ?? npc.name.split(' ')[0]!);
+        // Only the story moves people: a player's "przykro mi z powodu siostry" does not bring the dead sister along.
+        return whereabouts[n] === to || spoke.has(n) || (l.campaign.npcsPresent.includes(n) && mentions(story, npc)) || saysName(story, npc.given ?? npc.name.split(' ')[0]!);
       }),
       ...joined,
     ];
     if (moved) {
       // Back in a place: those the heroes left there are still there (the scribe only sees who the story names).
       for (const [n, at] of Object.entries(whereabouts)) if (at === to && npcIds.has(n)) present.push(n);
+      // A step next door (out of the capsule into the corridor): who was with the heroes and is still in the story there ("Kasimir zaciska pięści") came along, even when the scribe forgot them.
+      const from = here ? campaign.locations.find((x) => x.id === here) : undefined;
+      const next = !!from && (from.exits.includes(to!) || !!campaign.locations.find((x) => x.id === to)?.exits.includes(from.id));
+      // Further off, someone comes along when the player called them ("kiwam na Kasimira", "Kasimir, Juno, idziemy") and the story takes the whole group ("grupa rusza", "pędzicie").
+      for (const n of l.campaign.npcsPresent) {
+        const npc = l.bundle.campaign.npcs.find((x) => x.id === n);
+        if (!npc || present.includes(n) || parted.has(n) || leftBehind(story, npc) || walksOff(exchange, npc, players) || stayedBehind(n, npc)) continue;
+        if (sendsOff(ownWords(exchange, n)) && !goesWith(ownWords(exchange, n))) continue;
+        if ((next && named(story, npc)) || calledAlong(said, story, npc)) present.push(n);
+      }
     } else {
       // The scribe tends to list only those who took part in the exchange. Someone the narration did not even mention has not left: they stay. Someone it mentioned and the scribe dropped did walk off, somewhere unknown, not to wait here.
       for (const n of l.campaign.npcsPresent) {
         if (present.includes(n)) continue;
         const npc = l.bundle.campaign.npcs.find((x) => x.id === n);
-        // Who spoke in the exchange is here; who was not even mentioned has not left.
-        if (npc && !walksOff(exchange, npc) && (spoke.has(n) || !mentions(told, npc))) present.push(n);
+        // Who spoke in the exchange is here; who was not even mentioned has not left; nor has who the story shows standing by ("Kilon i Varga stoją obok Bożeny").
+        if (npc && !walksOff(exchange, npc, players) && (spoke.has(n) || !mentions(told, npc) || stillHere(told, npc))) present.push(n);
         else delete whereabouts[n];
       }
     }
@@ -694,7 +890,18 @@ export class TurnService {
       } else if (!present.includes(n)) present.push(n);
     }
     patch.companions = [...companions];
-    patch.npcsPresent = [...new Set(present)];
+    // A voice on the phone or from a speaker ("dzwonię do Rhee", "w głośniku słychać jego głos") talks from wherever they are: they do not stand in the scene unless the story brings them in.
+    // So does someone the GM labelled as only heard ("Głos z dołu", "Mężczyzna w oddali"): they answer from afar and come in, if at all, in a later turn.
+    const voices = present.filter((n) => {
+      const npc = l.bundle.campaign.npcs.find((x) => x.id === n)!;
+      return !l.campaign.npcsPresent.includes(n) && !companions.has(n) && (onTheLine(exchange, npc) || (n.startsWith('x-') && farLabel(npc.stranger ?? npc.name)));
+    });
+    if (voices.length) this.log.log(`only a voice, not in the scene: ${voices.join(', ')}`);
+    patch.npcsPresent = [...new Set(present)].filter((n) => !voices.includes(n));
+    if (move) {
+      const along = patch.npcsPresent.filter((n) => l.campaign.npcsPresent.includes(n));
+      await this.events.update({ id: move.id }, { payload: { ...move.payload, along } });
+    }
     const now = to ?? here;
     if (now) for (const n of patch.npcsPresent) whereabouts[n] = now;
     patch.whereabouts = whereabouts;
@@ -716,9 +923,15 @@ export class TurnService {
     const names = l.seats.flatMap((s) => [s.character?.name, s.playerName]).filter((n): n is string => !!n);
     // A cast member's file id ("wawrzyn") is no name the table knows ("Ssavrin"): a chip that uses it in any form ("Zapytać Wawrzyna") is dropped.
     // A role in the middle of a sentence is a common noun: "Pytam karczmarkę", not "Pytam Karczmarkę" copied from a caption.
-    const roles = l.bundle.campaign.npcs.flatMap((n) => [n.stranger ?? '', ...n.aliases.filter((a) => /^\p{Ll}/u.test(a))]).map((r) => fold(r.split(' ')[0] ?? '')).filter((r) => r.length >= 4).map((r) => r.slice(0, Math.max(4, r.length - 2)));
+    // Every common word of such a label: "robotnikowi Technicznemu" is "robotnikowi technicznemu"; a name inside it ("Laborantka Vellum") stays.
+    const roles = l.bundle.campaign.npcs.flatMap((n) => [n.stranger ?? '', ...n.aliases.filter((a) => /^\p{Ll}/u.test(a))]).flatMap((r) => r.split(/\s+/).filter((w, i) => i === 0 || /^\p{Ll}/u.test(w)).map(fold)).filter((r) => r.length >= 4).map((r) => r.slice(0, Math.max(4, r.length - 2)));
     const roleCase = (x: string) => x.replace(/(?<=\s)\p{Lu}\p{Ll}+/gu, (w) => (roles.some((r) => fold(w).startsWith(r)) ? w.charAt(0).toLowerCase() + w.slice(1) : w));
-    const chips = (list: string[], seat: string) => (seats.has(seat) ? list.filter((x) => !/\bgracz/i.test(x) && !names.some((n) => x.trim().startsWith(n)) && !byId(x)).map(firstPerson).map(roleCase).slice(0, 3) : []);
+    // A chip that goes where the heroes already are ("Idę do bloku technicznego" in Blok Techniczny) leads nowhere.
+    const nowName = this.content.location(l.bundle, now)?.name;
+    const goesHere = (x: string) => !!nowName && GOING.test(x) && callsWholePlace(x, nowName);
+    // A name the heroes have not heard ("Sprawdzam, czy dace obserwuje") is no word of the player's, in any case.
+    const namesUnheard = (x: string) => unheard.some((u) => saysName(x.replace(/(?<!\p{L})\p{Ll}/gu, (c) => c.toUpperCase()), u));
+    const chips = (list: string[], seat: string) => (seats.has(seat) ? list.filter((x) => !/\bgracz/i.test(x) && !names.some((n) => x.trim().startsWith(n)) && !byId(x) && !goesHere(x) && !namesUnheard(x)).map(firstPerson).map(roleCase).filter((x, i, all) => !nearDuplicate(x, all.slice(0, i))).slice(0, 3) : []);
     patch.suggestions = { '1': chips(a.suggestions1, '1'), '2': chips(a.suggestions2, '2') };
     await this.campaigns.update(id, patch);
     Object.assign(l.campaign, patch);
@@ -733,24 +946,59 @@ export class TurnService {
     // A long chapter the story has already left behind: the heroes went down the well before deciding who goes with them, and the scribe keeps naming the next part. One step on, never a jump, so nothing is skipped on a guess.
     const overtaken = !a.chapterDone && later && ctx.chapterActions >= PACE_PUSH;
     if (overtaken) this.log.log(`chapter ${l.campaign.chapterId} overtaken by the story (scribe names ${a.chapterAhead}), moving one chapter on`);
-    if ((a.chapterDone || overtaken) && (await this.progress.chapterDone(l, turnId, ahead, a.chapterDone ? (chapterId) => this.confirmGoal(l, chapterId) : undefined)) === 'end') {
+    // The heroes walk in where the next chapter sends them ("Zejdź do piwnicy…" and they reach the "Chłodnia w piwnicy"), the scribe silent about the chapter: a second look asks whether this one is done (16.12.2026 they spent three turns in the basement with chapter I still open).
+    const nextObjective = l.bundle.campaign.pack.chapters[chapters.indexOf(l.campaign.chapterId ?? '') + 1]?.objective;
+    const arrived = !a.chapterDone && !overtaken && !!to && to !== here && !!nextObjective && !!nowName && placeIn(nextObjective, nowName) && ctx.chapterActions >= CHAPTER_MIN_TURNS;
+    if (arrived) this.log.log(`the heroes are where the next chapter begins (${nowName}), asking whether chapter ${l.campaign.chapterId} is done`);
+    // The scribe holds the last chapter back long after the deed that decides it (the proof broadcast to the whole block, still "not done"): a milestone in a long last chapter asks the second look itself, and only its yes ends the story.
+    const lastChapter = Math.max(0, chapters.indexOf(l.campaign.chapterId ?? '')) === chapters.length - 1;
+    const climax = !a.chapterDone && lastChapter && !!a.milestone && ctx.chapterActions >= PACE_PUSH;
+    if (climax) this.log.log(`milestone in the long last chapter ${l.campaign.chapterId}, asking whether the story is decided`);
+    const closed = a.chapterDone || overtaken || climax || arrived ? await this.progress.chapterDone(l, turnId, ahead, a.chapterDone || climax || arrived ? (chapterId) => this.confirmGoal(l, chapterId) : undefined) : null;
+    if (closed === 'end') {
+      // A goal the scribe wrote in the very exchange that ended the story ("Uciec z Arki…" after the epilogue's deed) is a next step that will never come: it would hang open on the finished story.
+      if (added.size) {
+        const kept = (l.campaign.goals ?? []).filter((g) => !added.has(g.id));
+        this.log.log(`goals written as the story ended dropped: ${(l.campaign.goals ?? []).filter((g) => added.has(g.id)).map((g) => g.text).join(' | ')}`);
+        await this.campaigns.update(id, { goals: kept });
+        l.campaign.goals = kept;
+      }
       // The epilogue may fail (the model, the voice); the turn itself is done, and the table can still close the story by hand.
       await this.chronicle.finale(l).catch((e: Error) => this.log.warn(`finale after the last chapter failed: ${e.message}`));
-    }
+    } else if (closed === 'chapter') await this.reviewGoals(l);
     await this.session.broadcast(id);
   }
 
+  /** A new chapter: goals of the heroes the story has already left behind (the tunnel they went down turns ago) are struck as reached. The books miss them on the turn it happens, and they would hang on the screen for the rest of the story. */
+  private async reviewGoals(l: Loaded): Promise<void> {
+    const goals = (l.campaign.goals ?? []).map((g) => ({ ...g }));
+    const open = goals.filter((g) => !g.done);
+    if (!open.length) return;
+    const ctx = await this.session.context(l, { wiki: false });
+    const at = new Date().toISOString();
+    let changed = false;
+    for (const g of open) if (await this.confirmed(ctx, '', g.text)) Object.assign(g, { done: true, doneAt: at }), (changed = true);
+    if (!changed) return;
+    await this.campaigns.update(l.campaign.id, { goals });
+    l.campaign.goals = goals;
+  }
+
   /** Once enough new lines have gathered since the last fold, fold them into the running summary. */
-  private async maybeSummarise(l: Loaded): Promise<void> {
+  private async maybeSummarise(l: Loaded, signal?: AbortSignal): Promise<void> {
     const upTo = await this.summarisedUpTo(l.campaign.id);
     // The newest unfolded lines, at most two batches: an old backlog is skipped rather than folded over several turns, each one blocking the table.
     const lines = (await this.transcript.find({ where: { campaignId: l.campaign.id, channel: 'play', id: MoreThan(upTo) }, order: { id: 'DESC' }, take: SUMMARY_EVERY * 2 })).reverse();
     if (lines.length < SUMMARY_EVERY) return;
     try {
-      l.campaign.summary = await foldMemory(this.llm, l.campaign.summary, lines.map((x) => `${x.speakerName}: ${x.text}`));
-      await this.campaigns.update(l.campaign.id, { summary: l.campaign.summary });
+      const t0 = Date.now();
+      const summary = await foldMemory(this.llm, l.campaign.summary, lines.map((x) => `${x.speakerName}: ${x.text}`), { signal });
+      if (signal?.aborted) return;
+      l.campaign.summary = summary;
+      await this.campaigns.update(l.campaign.id, { summary });
+      this.log.log(`story so far folded in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
       await this.events.save(this.events.create({ campaignId: l.campaign.id, turnId: null, type: 'summary', payload: { upTo: lines.at(-1)!.id } }));
     } catch (e) {
+      if (signal?.aborted) return void this.log.log('folding the story so far cut short by a new turn');
       this.log.warn(`summary failed: ${(e as Error).message}`);
     }
   }
@@ -763,12 +1011,14 @@ export class TurnService {
 }
 
 /** A player's turn as the books read it: who spoke, their own words, the GM's lines ("speaker: text"), and whether the rules already let their hero use an elixir. */
-type PlayerTurn = { seat: SeatNo; said: string; narration: string; using?: boolean };
+type PlayerTurn = { seat: SeatNo; said: string; narration: string; using?: boolean; moving?: boolean };
 
 /** Whether the text names this character in any form: their id (usually the short name), their name or a part of it, their stranger label, an alias ("Jorunn", "Jorunn Frosthild", "karczmarka", "Ambrela" for "Ambrel"). */
 export function mentions(text: string, npc: { id: string; name: string; stranger?: string; aliases: string[] }): boolean {
   const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
-  const stems = [npc.id, npc.name, npc.stranger ?? '', ...npc.aliases]
+  // In an alias of more words a capitalised one after the first names someone else: "brat Ilse" is no mention of Kasimir where only Ilse is spoken of.
+  const own = (x: string) => (x.match(/\p{L}+/gu) ?? []).filter((w, i) => i === 0 || !/^\p{Lu}/u.test(w));
+  const stems = [npc.id, npc.name, npc.stranger ?? '', ...npc.aliases.map((a) => own(a).join(' '))]
     .flatMap((x) => x.toLowerCase().match(/\p{L}+/gu) ?? [])
     .filter((w) => w.length >= 4 && !STOP_WORDS.has(w))
     .map((w) => w.slice(0, Math.max(4, w.length - 2)));
@@ -778,8 +1028,8 @@ export function mentions(text: string, npc: { id: string; name: string; stranger
 /** Words that leave someone behind: "zostawiając", "zostaje", "pozostają", "żegna". */
 const STAYS = /(?<!\p{L})(?:po)?(?:zostaw|zostaj|zostal|zosta[łn]|żegn)\p{L}*/iu;
 
-/** Words of going along with the heroes: "idzie z wami", "rusza za nimi", "towarzyszy", "prowadzi was", "idzie przed wami", "wskazuje wam drogę". */
-const ALONG = /(?<!\p{L})(?:(?:idzie|idą|szedł|szła|szli|rusza|ruszają|ruszył\p{L}*|podąża\p{L}*|wędruje|wędrują|jedzie|jadą)\s+(?:\p{L}+\s+)?(?:z|za)\s+(?:wami|nami|nimi|nim|nią|tobą|bohater\p{L}*)|towarzysz\p{L}*|prowadzi\s+(?:was|ich|cię|ciebie|nas)|dołącza\p{L}*|razem\s+ze?(?!\p{L})|ze\s+sobą|przed\s+(?:wami|tobą|nimi)|wskazuj\p{L}*\s+(?:wam\s+|ci\s+)?drog\p{L}*)/iu;
+/** Words of going along with the heroes: "idzie z wami", "rusza za nimi", "towarzyszy", "prowadzi was", "idzie przed wami", "wskazuje wam drogę i idzie przodem" (a hand that shows the way from the door stays at the door). */
+const ALONG = /(?<!\p{L})(?:(?:idzie|idą|szedł|szła|szli|rusza|ruszają|ruszył\p{L}*|podąża\p{L}*|wędruje|wędrują|jedzie|jadą)\s+(?:\p{L}+\s+)?(?:z|za)\s+(?:wami|nami|nimi|nim|nią|tobą|bohater\p{L}*)|towarzysz\p{L}*|prowadzi\s+(?:was|ich|cię|ciebie|nas)|dołącza\p{L}*|razem\s+ze?(?!\p{L})|ze\s+sobą|przed\s+(?:wami|tobą|nimi)|wskazuj\p{L}*\s+(?:wam\s+|ci\s+)?drog\p{L}*,?\s+(?:i\s+)?(?:idzie|idąc|rusza|ruszając|prowadzi|prowadząc))/iu;
 
 /** What a portrait prompt says of the person's look, without its background, light and style: "An elderly man with a long beard and a pointed hat." */
 export function looks(portrait: string): string {
@@ -793,6 +1043,48 @@ export function looks(portrait: string): string {
 
 /** A hero going somewhere: "idę", "wychodzimy", "ruszam". */
 const GOING = /(?<!\p{L})(?:idę|idziemy|wychodzę|wychodzimy|ruszam|ruszamy|wyruszam|wyruszamy|jadę|jedziemy|wracam|wracamy|wędruję|wędrujemy|schodzę|schodzimy|wchodzę|wchodzimy|udaję\s+się|udajemy\s+się)(?!\p{L})/iu;
+
+/** Someone on the way in the story: "przechodzą przez drzwi", "docieracie do kasyna", "ruszają", "drzwi zamykają się za nimi". */
+const MOTION = /(?<!\p{L})(?:przechodz\p{L}*|przeszli|przeszł\p{L}*|wchodz\p{L}*|weszli|weszł\p{L}*|wejdzie\p{L}*|wychodz\p{L}*|wyszli|wyszł\p{L}*|idą|idzie|idziecie|idziesz|szli|szła|szedł|rusza\p{L}*|ruszył\p{L}*|ruszy\p{L}*|docier\p{L}*|dotar\p{L}*|dociera\p{L}*|wraca\p{L}*|wrócił\p{L}*|wrócil\p{L}*|schodz\p{L}*|zeszli|zeszł\p{L}*|wspina\p{L}*|przeciska\p{L}*|wsiada\p{L}*|biegn\p{L}*|biegi\p{L}*|ucieka\p{L}*|uciekł\p{L}*|wbiega\p{L}*|wpada\p{L}*|przekracza\p{L}*|przekroczy\p{L}*|opuszcza\p{L}*|opuścił\p{L}*|opuściliście|zmierza\p{L}*|kieruj\p{L}*\s+się|udaj\p{L}*\s+się|udał\p{L}*\s+się|prowadzi\s+(?:was|ich|cię)|jad\p{L}*|jedzie\p{L}*|maszeruj\p{L}*|marsz\p{L}*|wędruj\p{L}*|zjeżdża\p{L}*|wjeżdża\p{L}*|przybywa\p{L}*|ląduj\p{L}*|się\s+za\s+(?:nimi|wami|tobą))(?!\p{L})/iu;
+
+/** Whether anybody goes anywhere in this exchange: the player says their hero goes ("idziemy", "wchodzę"), or the story shows someone on the way. Its first line is the player's. */
+export function headsOff(exchange: string): boolean {
+  const [said = '', ...story] = exchange.split('\n');
+  return GOING.test(said.replace(/^[^:]+: /, '')) || story.some((line) => MOTION.test(line.replace(/^[\w:-]+: /, '')));
+}
+
+/** Whether the sentence takes the heroes through this place on the way somewhere else: "wracają przez korytarz Piątego Pokładu, aż docierają do baru Rdza i Piana". The place's first word (its head noun) after "przez", and a later "do" after a verb of getting there. */
+export function passedThrough(sentence: string, placeName: string): boolean {
+  const head = fold(placeName.split(/\s+/).find((w) => w.length >= 4) ?? '').slice(0, 5);
+  if (head.length < 4) return false;
+  const text = fold(sentence);
+  const via = [...text.matchAll(/(?<!\p{L})przez\s+((?:\p{L}+\s+){0,2}?\p{L}+)/gu)].find((m) => m[1]!.split(/\s+/).some((w) => w.startsWith(head)));
+  if (!via) return false;
+  return /(?<!\p{L})(?:docier|dociera|dotar|trafia|dochodz|doszli|wchodz|wchodza|wejda|weszli|zmierza|ida|idzie|kieruja sie)\p{L}*\s+(?:\p{L}+\s+)?do(?!\p{L})/u.test(text.slice(via.index! + via[0].length));
+}
+
+/** "Czekają przy progu kapsuły 31-17", "stoją przed barem": every mention of the place (its head noun) is a spot outside its door, and nobody goes in. */
+export function onlyOutside(sentence: string, placeName: string): boolean {
+  const head = fold(placeName.split(/\s+/).find((w) => w.length >= 4) ?? '').slice(0, 5);
+  if (head.length < 4) return false;
+  const text = fold(sentence);
+  if (/(?<!\p{L})(?:wchodz|weszl|wszedl|wejd|wkracz|wnetrz|w srodku)/u.test(text)) return false;
+  const mentions = [...text.matchAll(/\p{L}+/gu)].filter((m) => m[0].startsWith(head));
+  return mentions.length > 0 && mentions.every((m) => /(?<!\p{L})(?:przy progu|na progu|przed|pod drzwiami|u drzwi|przy drzwiach|u wejscia do|przy wejsciu do|obok|naprzeciw)\s+(?:\p{L}+\s+)?$/u.test(text.slice(0, m.index)));
+}
+
+/** Whether a sentence shows someone on the way or names the place itself (its head noun): what the proof of a move must at least do. */
+export function showsArrival(sentence: string, placeName: string): boolean {
+  if (MOTION.test(sentence)) return true;
+  const head = fold(placeName.split(/\s+/).find((w) => w.length >= 4) ?? '').slice(0, 5);
+  return head.length >= 4 && fold(sentence).split(/[^a-z0-9]+/).some((w) => w.startsWith(head));
+}
+
+/** Someone the heroes won over warms up again only this many player turns later. */
+const WARMS_EVERY = 3;
+
+/** How long a warmed GM prompt counts as read: past it, a screen that joins warms it again. */
+const WARM_EVERY = 10 * 60_000;
 
 /** At most this many people travel with the heroes. */
 const MAX_COMPANIONS = 3;
@@ -821,6 +1113,38 @@ const GONE = /(?<!\p{L})nie\s+ma\s+(?:(?:już|tu|tam|nigdzie|obok|przy\s+was|z\s
 /** Staying with someone ("zostaję z Juno", "zostaje z nią przy ladzie"): the one stayed with is not left behind. */
 const STAYS_WITH = /(?<!\p{L})(?:po)?(?:zostaj|zosta[łn])\p{L}*\s+ze?\s+\p{L}+(?:\s+\p{L}+)?/giu;
 
+/** A chapter's objective names this place by one of its longer words, in any form ("Zejdź do piwnicy" for "Chłodnia w piwnicy"). */
+export function placeIn(objective: string, placeName: string): boolean {
+  const words = fold(objective).match(/\p{L}+/gu) ?? [];
+  // The word less its ending, and an ending no longer than three letters: "piwnicy" is "piwnica", "światła" is no "świątynia".
+  return (fold(placeName).match(/\p{L}+/gu) ?? []).filter((w) => w.length >= 5).some((w) => words.some((x) => x.startsWith(w.slice(0, Math.max(4, w.length - 2))) && Math.abs(x.length - w.length) <= 3));
+}
+
+/** Verbs of being right here, in the present ("stoi", "patrzy", "zaciska pięści"), folded. */
+const HERE_NOW = /(?<!\p{L})(?:stoi|stoja|stojac|siedzi|siedza|czeka|czekaja|patrzy|patrza|patrzac|obserwuje|obserwuja|trzyma|trzymaja|trzymajac|kiwa|zaciska|wciaga|cofa sie|przyglada sie|zerka|drzy|marszczy|kuli sie|przestepuje|oddycha)(?!\p{L})/u;
+
+/** The story shows this person still in the scene: a sentence that names them says they stand, look or wait here ("Kilon i Varga stoją obok Bożeny, patrząc na dziewczynę"). */
+export function stillHere(told: string, npc: { id: string; name: string; stranger?: string; aliases: string[] }): boolean {
+  // By name only: words of a label ("pod drzwiami") are in many sentences about others.
+  const byName = { id: npc.id, name: npc.name, aliases: npc.aliases.filter((a) => /^\p{Lu}/u.test(a)) };
+  return (told.match(/[^.!?…\n]+[.!?…]*/g) ?? []).some((x) => mentions(x, byName) && HERE_NOW.test(fold(x)));
+}
+
+/** The scribe's picture change when the narration shows it in this place: its sentence is in the exchange and names no other place ("ekran windy w maszynowni" is not drawn into the bar). */
+export function seenHere(a: Pick<Aftermath, 'picture' | 'pictureSeen'>, exchange: string, here: string | null, places: { id: string; name: string }[]): string | null {
+  const picture = a.picture?.trim();
+  const seen = a.pictureSeen?.trim();
+  if (!picture || !seen || !quoted(seen, exchange)) return null;
+  // A name of more words needs them all: "panelu bramy" in this corridor is no "Brama Arki"; "windy w maszynowni" is "Maszynownia windy".
+  return places.some((p) => p.id !== here && (p.name.trim().includes(' ') ? callsWholePlace(seen, p.name) : callsPlace(seen, p.name))) ? null : picture;
+}
+
+/** Whether a text says every word of a place's name, in any declined form ("do maszynowni windy" for "Maszynownia windy"); short words ("na", "w") need not be there. */
+export function callsWholePlace(text: string, name: string): boolean {
+  const words: string[] = fold(text).match(/[\p{L}\d]+/gu) ?? [];
+  return (fold(name).match(/[\p{L}\d]+/gu) ?? []).filter((w) => w.length > 2 || /^\d/.test(w)).every((part) => (/^\d/.test(part) ? words.includes(part) : words.some((w) => w.startsWith(part.slice(0, Math.max(3, part.length - 2))))));
+}
+
 /** Tells whether a text names a place: the first word of its name in any declined form ("baru" for "Bar Pod Rurą") and every number in it ("31-17"), so a sleeping capsule is not "Kapsuła 31-17". */
 export function callsPlace(text: string, name: string): boolean {
   const tokens = (x: string): string[] => fold(x).match(/[\p{L}\d]+(?:-\d+)*/gu) ?? [];
@@ -834,33 +1158,117 @@ export function callsPlace(text: string, name: string): boolean {
 
 type Person = { id: string; name: string; given?: string; stranger?: string; aliases: string[] };
 
+/** The key of the person a name stands for: the key itself, or the one person whose name, given name or alias it is ("Dess" for "dozorczyni"). Anything else stays as it was. */
+export function castKey(npcs: readonly Person[], said: string): string {
+  if (npcs.some((n) => n.id === said)) return said;
+  const key = fold(said.trim());
+  const who = npcs.filter((n) => [n.name, n.given, n.stranger, ...n.aliases].some((x) => !!x && fold(x) === key));
+  return who.length === 1 ? who[0]!.id : said;
+}
+
 /** Whether a text calls someone by name (given or first name, a capitalised alias), by their stranger label, or by its role words before any "z", "od", "przy" ("strażnik" of "Stary strażnik", "dziewczyna" of "Dziewczyna z kapsuły 31-20"). A word of what follows is not them: "Kapsuła pozostaje ciemna" says nothing of the girl from the capsule. */
-function named(text: string, npc: Person): boolean {
+/** Words of a voice that comes through a device: a call, a speaker, a message. */
+const ON_THE_LINE = /(?<![a-z])(?:dzwoni\w*|dzwonie|zadzwon\w*|polaczeni\w*|polacz\w*|komunikator\w*|telefon\w*|sluchawk\w*|glosnik\w*|interkom\w*|domofon\w*|holo\w*|radi\w*|krotkofalowk\w*|transmisj\w*|nagrani\w*|wiadomosc\w*)(?![a-z])/;
+/** A screen or a camera: someone seen on it is not in the room. */
+const SCREEN = /(?<![a-z])(?:ekran\w*|kamer\w*|wideo|monitor\w*|hologram\w*)(?![a-z])/;
+/** Words of someone coming in person. */
+const ARRIVES = /(?<![a-z])(?:wchodzi|weszl\w*|wszedl|przychodzi|przyszl\w*|przyszedl|zjawia|pojawia sie w|staje w drzwiach|wpada do|dociera|przybywa|przybyl\w*|zbiega|wbiega)(?![a-z])/;
+/** Whether someone speaks in this exchange only through a device: a call or a speaker is in the lines before their first word or in a sentence naming them, and no sentence naming them brings them in. */
+export function onTheLine(exchange: string, npc: Person): boolean {
+  const lines = exchange.split('\n');
+  const first = lines.findIndex((x) => x.startsWith(`${npc.id}: `));
+  const before = first > 0 ? lines.slice(Math.max(0, first - 3), first).join(' ') : '';
+  const sentences = exchange.split(/(?<=[.!?…])\s+|\n/).filter((x) => !x.startsWith(`${npc.id}: `) && named(x, npc));
+  // Someone the story shows standing behind the counter ("Hanu stoi za ladą, a jego ręka uderza w takt muzyki z głośników") is in the room, whatever plays from the speakers; one who "patrzy prosto w kamerę" is still on the screen.
+  const inRoom = (x: string) => x.split(/[,;]\s*/u).some((part) => named(part, npc) && HERE_NOW.test(fold(part)) && !ON_THE_LINE.test(fold(part)) && !SCREEN.test(fold(part)));
+  if (sentences.some((x) => ARRIVES.test(fold(x)) || inRoom(x))) return false;
+  return ON_THE_LINE.test(fold(before)) || sentences.some((x) => ON_THE_LINE.test(fold(x)));
+}
+
+/** The adventure's one place whose name starts with the same noun ("Kasyno …"), not visited yet; improvised places ("p-…") never count. Failing that, the one place whose name has that noun in another form ("Piwnica Ula 14" is the pack's "Chłodnia w piwnicy"). */
+export function preparedPlace<T extends { id: string; name: string }>(locations: readonly T[], name: string, visited: ReadonlySet<string>): T | null {
+  const head = (x: string) => fold(x).match(/\p{L}+/u)?.[0] ?? '';
+  const noun = head(name);
+  if (noun.length < 4) return null;
+  const own = locations.filter((x) => !x.id.startsWith('p-'));
+  const kin = own.filter((x) => head(x.name) === noun);
+  if (kin.length) return kin.length === 1 && !visited.has(kin[0]!.id) ? kin[0]! : null;
+  if (noun.length < 5) return null;
+  const inName = own.filter((x) => (fold(x.name).match(/\p{L}+/gu) ?? []).some((w) => w.length >= 5 && w.slice(0, 5) === noun.slice(0, 5)));
+  return inName.length === 1 && !visited.has(inName[0]!.id) ? inName[0]! : null;
+}
+
+/** The same place name, the words in any order: "Schody Szkieletowe" is the pack's "Szkieletowe Schody". */
+export function samePlaceName(a: string, b: string): boolean {
+  const words = (x: string) => (fold(x).match(/\p{L}+|\d+/gu) ?? []).sort().join(' ');
+  return words(a) === words(b);
+}
+
+/** A label for someone heard, not seen: "Głos z tłumu", "Mężczyzna w oddali", "Kobieta zza drzwi". */
+export function farLabel(label: string): boolean {
+  return /^glos(?![a-z])|(?<![a-z])(?:w oddali|z oddali|zza \w+|z glebi|z dolu|z gory|z ciemnosci)(?![a-z])/.test(fold(label));
+}
+
+export function named(text: string, npc: Person): boolean {
   if (saysOwnName(text, npc) || saysLabel(text, npc.stranger)) return true;
-  const head = (npc.stranger ?? '').toLowerCase().split(/\s+(?:z|ze|od|w|we|na|przy|spod|pod|do|u|po)\s+/u)[0]!;
+  // The noun of the label only: "techniczny" of "Pracownik techniczny" is said of the block the heroes walk to, not of him.
+  const head = roleCaption(npc.stranger ?? '').toLowerCase();
   const stems = (head.match(/\p{L}+/gu) ?? []).filter((w) => w.length >= 4 && !STOP_WORDS.has(w)).map((w) => w.slice(0, Math.max(4, w.length - 2)));
   const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
   return stems.some((stem) => words.some((w) => w.startsWith(stem)));
 }
 
+/** How many goals may be open at once. */
+const OPEN_GOALS = 3;
+
+const HOURS = ['rano', 'południe', 'popołudnie', 'wieczór', 'noc'] as const;
+/** The scribe's time of day as one of the five the table knows ("wczesny ranek" is "rano"), or null. */
+export function timeOfDay(said: string | null | undefined): string | null {
+  const t = fold(said ?? '');
+  if (!t) return null;
+  if (/popoludn/.test(t)) return 'popołudnie';
+  if (/poludn|dzien/.test(t)) return 'południe';
+  if (/rano|ranek|rank|swit|poranek/.test(t)) return 'rano';
+  if (/wieczor|zmierzch|zmrok/.test(t)) return 'wieczór';
+  if (/noc|polnoc/.test(t)) return 'noc';
+  return HOURS.find((h) => fold(h) === t) ?? null;
+}
+
+/** Words of time going by: a time of day named, hours passing, a sleep, a wait ("czekają do zmroku", "mija godzina", "budzi się"). */
+const TIME_PASSES = /(?<![a-z])(?:rano|ranek|ranka|rankiem|poranek|poranku|swit\w*|poludni\w*|popoludni\w*|wieczor\w*|zmierzch\w*|zmrok\w*|noc|noca|nocy|nocn\w*|polnoc\w*|godzin\w*|mija\w*|minel\w*|uplyw\w*|uplyn\w*|zasypia\w*|zasnel\w*|budzi\w*|obudzi\w*|przespa\w*|czeka\w* (?:do|az|na zmrok|na swit)|slonce|slonca|ciemnieje|sciemnia\w*|zachod\w*|jasnieje|rozjasnia\w*)(?![a-z])/;
+export function timePasses(text: string): boolean {
+  return TIME_PASSES.test(fold(text));
+}
+
+/** A place name that names one place, not a kind of place: a later word with a capital or a number ("Bar Pod Rurą", "Korytarz piętra 31"), unlike "Karczma" or "Klatka schodowa". */
+export function properPlaceName(name: string): boolean {
+  return name.trim().split(/\s+/).slice(1).some((w) => /^[\p{Lu}\d]/u.test(w));
+}
+
+/** A line of the exchange said by a player: under their seat ("seat:1: ...") or under their hero's name ("Kilon: ...", "Bożowaleczna Bożena: ..."). */
+export function playerLine(line: string, players: readonly string[]): boolean {
+  return line.startsWith('seat:') || players.some((n) => line.startsWith(`${n}: `));
+}
+
 export function leftBehind(text: string, npc: Person): boolean {
   return text.split(/(?<=[.!?…])\s+|\n/u).some((s) => {
-    const rest = s.replace(STAYS_WITH, ' ');
-    return (STAYS.test(rest) && named(rest, npc)) || [...s.matchAll(GONE)].some((m) => named(m[1]!, npc));
+    // "Juno i Kilon idą za nią, a Hanu zostaje przy barze": who stays is in the same part of the sentence as the staying.
+    const parts = s.split(/,\s*(?:a|ale|zaś|lecz|natomiast|podczas gdy|gdy|kiedy)\s+|;\s*/u);
+    return parts.some((p) => STAYS.test(p.replace(STAYS_WITH, ' ')) && named(p.replace(STAYS_WITH, ' '), npc)) || [...s.matchAll(GONE)].some((m) => named(m[1]!, npc));
   });
 }
 
-/** Words of walking out of the place: "wychodzi", "odchodzi", "wybiega", "znika za drzwiami". "Przed wyjściem" and a smile gone from a face are no one leaving. */
-const LEAVES = /(?<!\p{L})(?:wychodzi|wychodzą|wyszedł|wyszła|wyszli|odchodzi|odchodzą|odszedł|odeszła|odeszli|wybiega|wybiegają|wybiegł\p{L}*|odjeżdża|odjeżdżają|odjechał\p{L}*|oddala\s+się|oddalają\s+się|znika\s+(?:w|za|na)(?!\p{L}))(?!\p{L})/iu;
+/** Words of walking out of the place: "wychodzi", "odchodzi", "wybiega", "znika za drzwiami". "Przed wyjściem" and a smile gone from a face are no one leaving; nor is someone who "znika w cieniu regałów", still in the room. */
+const LEAVES = /(?<!\p{L})(?:wychodzi|wychodzą|wyszedł|wyszła|wyszli|odchodzi|odchodzą|odszedł|odeszła|odeszli|wybiega|wybiegają|wybiegł\p{L}*|odjeżdża|odjeżdżają|odjechał\p{L}*|oddala\s+się|oddalają\s+się|znika\s+(?:w(?!\s+cieniu)|za|na)(?!\p{L}))(?!\p{L})/iu;
 /** Going with the heroes, so not away from them: "wychodzi z wami", "razem z nimi", "przed wami". */
 const WITH_HEROES = /(?<!\p{L})(?:ze?\s+(?:wami|nami|tobą|nimi|bohater\p{L}*)|razem|za\s+(?:wami|tobą))(?!\p{L})/iu;
 
 /** Tells whether the story shows someone walk out of the place and not come back in the same exchange: the last word about them decides ("Kasimir wychodzi w deszczową noc"); their own later line or a mention without leaving ("Kasimir wraca") means they are here. Only the story counts, not the players' lines. Watching someone go is not going: the leaving has to be in the same part of the sentence as the person. */
-export function walksOff(exchange: string, npc: Person): boolean {
+export function walksOff(exchange: string, npc: Person, players: readonly string[] = []): boolean {
   let off = false;
   for (const line of exchange.split('\n')) {
     const speaker = /^([\w:-]+): /.exec(line)?.[1];
-    if (speaker?.startsWith('seat:')) continue;
+    if (playerLine(line, players)) continue;
     if (speaker === npc.id) {
       off = false;
       continue;
@@ -890,6 +1298,22 @@ export function goesWith(own: string): boolean {
   return WE_GO.test(own.replace(/(?<!\p{L})nie\s+\p{L}+/giu, ''));
 }
 
+/** A player's words that take someone along ("kiwam na Kasimira", "Kasimir, Juno, idziemy", "biorę Juno za rękę"). */
+const TAKES_ALONG = /(?<!\p{L})(?:idziemy|chodźmy|chodźcie|biegniemy|ruszamy|jedziemy|wracamy|uciekamy|za\s+mną|kiwam|biorę|łapię|zabieram|ciągnę)(?!\p{L})/iu;
+/** The story moving the whole group: "grupa", "wszyscy", "razem", "towarzysze", or the plural "you" of a verb ("pędzicie", "wchodzicie"), which a solo game's GM uses only for the hero with company. */
+const GROUP_MOVES = /(?<!\p{L})(?:grupa|grupą|wszyscy|razem|towarzysz\p{L}*|drużyn\p{L}*|\p{L}{3,}(?:acie|ecie|icie|ycie))(?!\p{L})/iu;
+/** Tells whether the player called someone along and the story took the group, without leaving them behind. */
+export function calledAlong(said: string, story: string, npc: Person): boolean {
+  return named(said, npc) && TAKES_ALONG.test(said) && GROUP_MOVES.test(story);
+}
+
+/** Words that see the heroes off: "Idźcie", "Trzymajcie się", "Powodzenia", "Uważajcie na siebie". */
+const SEE_OFF = /(?<!\p{L})(?:idźcie|idź|jedźcie|jedź|ruszajcie|leć|lećcie|trzymajcie\s+się|trzymaj\s+się|powodzenia|uważajcie\s+na\s+siebie|uważaj\s+na\s+siebie|do\s+zobaczenia|bywajcie|żegnajcie|szczęśliwej\s+drogi)(?!\p{L})/iu;
+/** Tells whether someone's own words send the heroes on their way, so they are not the ones going. */
+export function sendsOff(own: string): boolean {
+  return SEE_OFF.test(own);
+}
+
 /** What one speaker said in an exchange ("x-celnik: …" lines), as one text. */
 function ownWords(exchange: string, speaker: string): string {
   return exchange.split('\n').filter((line) => line.startsWith(`${speaker}: `)).map((line) => line.slice(speaker.length + 2)).join('\n');
@@ -910,14 +1334,69 @@ export function idNamer(npcs: { id: string; name: string; stranger?: string; ali
 
 /** The model often writes a suggestion as an infinitive ("Zapytać o klucz") or an order ("Przyjrzyj się księdze"); the player says it in the first person ("Pytam o klucz"). The common verbs are turned, the rest stays as written. */
 const FIRST_PERSON: Record<string, string> = {
-  sprawdzic: 'Sprawdzam', zapytac: 'Pytam', spytac: 'Pytam', poprosic: 'Proszę', przeszukac: 'Przeszukuję', spojrzec: 'Patrzę', popatrzec: 'Patrzę', podejsc: 'Podchodzę', zbadac: 'Badam', zwrocic: 'Zwracam', wyciagnac: 'Wyciągam', obejrzec: 'Oglądam', porozmawiac: 'Rozmawiam', przyjrzec: 'Przyglądam', sprobowac: 'Próbuję', otworzyc: 'Otwieram', dotknac: 'Dotykam', pomoc: 'Pomagam', isc: 'Idę', pojsc: 'Idę', wyjsc: 'Wychodzę', wejsc: 'Wchodzę', usiasc: 'Siadam', zamowic: 'Zamawiam', ukryc: 'Chowam', schowac: 'Chowam', zaatakowac: 'Atakuję', uspokoic: 'Uspokajam', przekonac: 'Przekonuję', poszukac: 'Szukam', odszukac: 'Szukam', szukac: 'Szukam', przeczytac: 'Czytam', nasluchiwac: 'Nasłuchuję', rozejrzec: 'Rozglądam', wypytac: 'Wypytuję', zawolac: 'Wołam', opatrzyc: 'Opatruję', zaproponowac: 'Proponuję', podac: 'Podaję', zostac: 'Zostaję', wrocic: 'Wracam', sledzic: 'Śledzę', zlapac: 'Łapię', chwycic: 'Chwytam', pokazac: 'Pokazuję', zapalic: 'Zapalam', zgasic: 'Gaszę', zabrac: 'Zabieram', wziac: 'Biorę', dac: 'Daję', oddac: 'Oddaję', kupic: 'Kupuję', sprzedac: 'Sprzedaję', zaplacic: 'Płacę', ostrzec: 'Ostrzegam', przesluchac: 'Przesłuchuję', zbierac: 'Zbieram', zebrac: 'Zbieram', obserwowac: 'Obserwuję', pobiec: 'Biegnę', biec: 'Biegnę', wypic: 'Piję', zjesc: 'Jem', przygotowac: 'Przygotowuję', uzyc: 'Używam', rzucic: 'Rzucam', odpoczac: 'Odpoczywam', zaczekac: 'Czekam', poczekac: 'Czekam', zatrzymac: 'Zatrzymuję', wyjasnic: 'Wyjaśniam', opowiedziec: 'Opowiadam', powiedziec: 'Mówię', zawrzec: 'Zawieram', odwiedzic: 'Odwiedzam', udac: 'Udaję', ruszyc: 'Ruszam', przejsc: 'Przechodzę', wspiac: 'Wspinam', zejsc: 'Schodzę', przywolac: 'Przywołuję', zaspiewac: 'Śpiewam', zagrac: 'Gram', zapisac: 'Zapisuję', narysowac: 'Rysuję', policzyc: 'Liczę', przygladac: 'Przyglądam', sprawdzac: 'Sprawdzam', pytac: 'Pytam', rozmawiac: 'Rozmawiam', ogladac: 'Oglądam', czekac: 'Czekam', rozgladac: 'Rozglądam', zagladac: 'Zaglądam', zajrzec: 'Zaglądam', nasluchac: 'Nasłuchuję', przyjrzyj: 'Przyglądam', sprawdz: 'Sprawdzam', zapytaj: 'Pytam', spytaj: 'Pytam', popros: 'Proszę', podejdz: 'Podchodzę', zbadaj: 'Badam', obejrzyj: 'Oglądam', porozmawiaj: 'Rozmawiam', rozejrzyj: 'Rozglądam', otworz: 'Otwieram', wyjmij: 'Wyjmuję', szukaj: 'Szukam', poszukaj: 'Szukam', idz: 'Idę', wejdz: 'Wchodzę', wyjdz: 'Wychodzę', usiadz: 'Siadam', zamow: 'Zamawiam', ukryj: 'Chowam', schowaj: 'Chowam', zaatakuj: 'Atakuję', uspokoj: 'Uspokajam', przekonaj: 'Przekonuję', przeczytaj: 'Czytam', nasluchuj: 'Nasłuchuję', posluchaj: 'Słucham', obserwuj: 'Obserwuję', zawolaj: 'Wołam', pomoz: 'Pomagam', wroc: 'Wracam', zaczekaj: 'Czekam', poczekaj: 'Czekam', zostan: 'Zostaję', wez: 'Biorę', kup: 'Kupuję', zaplac: 'Płacę', uzyj: 'Używam', rzuc: 'Rzucam', dotknij: 'Dotykam', chwyc: 'Chwytam', zapal: 'Zapalam', zgas: 'Gaszę', zwroc: 'Zwracam', sprobuj: 'Próbuję', opatrz: 'Opatruję', podaj: 'Podaję', pokaz: 'Pokazuję', ostrzez: 'Ostrzegam', zbierz: 'Zbieram', wypytaj: 'Wypytuję', zabierz: 'Zabieram', przeszukaj: 'Przeszukuję', wyjac: 'Wyjmuję', wydobyc: 'Wydobywam', przyniesc: 'Przynoszę', posluchac: 'Słucham', sluchac: 'Słucham', odejsc: 'Odchodzę', przywiazac: 'Przywiązuję', zabezpieczyc: 'Zabezpieczam', zablokowac: 'Blokuję', zamknac: 'Zamykam', odsunac: 'Odsuwam', podniesc: 'Podnoszę', wylac: 'Wylewam', napic: 'Piję', przebrac: 'Przebieram', uciec: 'Uciekam', walczyc: 'Walczę', bronic: 'Bronię', zapukac: 'Pukam', wykopac: 'Wykopuję', kopac: 'Kopię', przesunac: 'Przesuwam', obudzic: 'Budzę', zaprosic: 'Zapraszam', targowac: 'Targuję', potargowac: 'Targuję', wyleczyc: 'Leczę', leczyc: 'Leczę', zszyc: 'Zszywam', 
+  sprawdzic: 'Sprawdzam', zapytac: 'Pytam', spytac: 'Pytam', poprosic: 'Proszę', przeszukac: 'Przeszukuję', spojrzec: 'Patrzę', popatrzec: 'Patrzę', podejsc: 'Podchodzę', zbadac: 'Badam', zwrocic: 'Zwracam', wyciagnac: 'Wyciągam', obejrzec: 'Oglądam', porozmawiac: 'Rozmawiam', przyjrzec: 'Przyglądam', sprobowac: 'Próbuję', otworzyc: 'Otwieram', dotknac: 'Dotykam', pomoc: 'Pomagam', isc: 'Idę', pojsc: 'Idę', wyjsc: 'Wychodzę', wejsc: 'Wchodzę', usiasc: 'Siadam', zamowic: 'Zamawiam', ukryc: 'Chowam', schowac: 'Chowam', zaatakowac: 'Atakuję', uspokoic: 'Uspokajam', przekonac: 'Przekonuję', poszukac: 'Szukam', odszukac: 'Szukam', szukac: 'Szukam', przeczytac: 'Czytam', nasluchiwac: 'Nasłuchuję', rozejrzec: 'Rozglądam', wypytac: 'Wypytuję', zawolac: 'Wołam', opatrzyc: 'Opatruję', zaproponowac: 'Proponuję', podac: 'Podaję', zostac: 'Zostaję', wrocic: 'Wracam', sledzic: 'Śledzę', zlapac: 'Łapię', chwycic: 'Chwytam', pokazac: 'Pokazuję', zapalic: 'Zapalam', zgasic: 'Gaszę', zabrac: 'Zabieram', wziac: 'Biorę', dac: 'Daję', oddac: 'Oddaję', kupic: 'Kupuję', sprzedac: 'Sprzedaję', zaplacic: 'Płacę', ostrzec: 'Ostrzegam', przesluchac: 'Przesłuchuję', zbierac: 'Zbieram', zebrac: 'Zbieram', obserwowac: 'Obserwuję', pobiec: 'Biegnę', biec: 'Biegnę', wypic: 'Piję', zjesc: 'Jem', przygotowac: 'Przygotowuję', uzyc: 'Używam', rzucic: 'Rzucam', odpoczac: 'Odpoczywam', zaczekac: 'Czekam', poczekac: 'Czekam', zatrzymac: 'Zatrzymuję', wyjasnic: 'Wyjaśniam', opowiedziec: 'Opowiadam', powiedziec: 'Mówię', zawrzec: 'Zawieram', odwiedzic: 'Odwiedzam', udac: 'Udaję', ruszyc: 'Ruszam', przejsc: 'Przechodzę', wspiac: 'Wspinam', zejsc: 'Schodzę', przywolac: 'Przywołuję', zaspiewac: 'Śpiewam', zagrac: 'Gram', zapisac: 'Zapisuję', narysowac: 'Rysuję', policzyc: 'Liczę', przygladac: 'Przyglądam', sprawdzac: 'Sprawdzam', pytac: 'Pytam', rozmawiac: 'Rozmawiam', ogladac: 'Oglądam', czekac: 'Czekam', rozgladac: 'Rozglądam', zagladac: 'Zaglądam', zajrzec: 'Zaglądam', nasluchac: 'Nasłuchuję', przyjrzyj: 'Przyglądam', sprawdz: 'Sprawdzam', zapytaj: 'Pytam', spytaj: 'Pytam', popros: 'Proszę', podejdz: 'Podchodzę', zbadaj: 'Badam', obejrzyj: 'Oglądam', porozmawiaj: 'Rozmawiam', rozejrzyj: 'Rozglądam', otworz: 'Otwieram', wyjmij: 'Wyjmuję', szukaj: 'Szukam', poszukaj: 'Szukam', idz: 'Idę', wejdz: 'Wchodzę', wyjdz: 'Wychodzę', usiadz: 'Siadam', zamow: 'Zamawiam', ukryj: 'Chowam', schowaj: 'Chowam', zaatakuj: 'Atakuję', uspokoj: 'Uspokajam', przekonaj: 'Przekonuję', przeczytaj: 'Czytam', nasluchuj: 'Nasłuchuję', posluchaj: 'Słucham', obserwuj: 'Obserwuję', zawolaj: 'Wołam', pomoz: 'Pomagam', wroc: 'Wracam', zaczekaj: 'Czekam', poczekaj: 'Czekam', zostan: 'Zostaję', wez: 'Biorę', kup: 'Kupuję', zaplac: 'Płacę', uzyj: 'Używam', rzuc: 'Rzucam', dotknij: 'Dotykam', chwyc: 'Chwytam', zapal: 'Zapalam', zgas: 'Gaszę', zwroc: 'Zwracam', sprobuj: 'Próbuję', opatrz: 'Opatruję', podaj: 'Podaję', pokaz: 'Pokazuję', ostrzez: 'Ostrzegam', zbierz: 'Zbieram', wypytaj: 'Wypytuję', zabierz: 'Zabieram', przeszukaj: 'Przeszukuję', wyjac: 'Wyjmuję', wydobyc: 'Wydobywam', przyniesc: 'Przynoszę', posluchac: 'Słucham', sluchac: 'Słucham', odejsc: 'Odchodzę', przywiazac: 'Przywiązuję', zabezpieczyc: 'Zabezpieczam', zablokowac: 'Blokuję', zamknac: 'Zamykam', odsunac: 'Odsuwam', podniesc: 'Podnoszę', wylac: 'Wylewam', napic: 'Piję', przebrac: 'Przebieram', uciec: 'Uciekam', walczyc: 'Walczę', bronic: 'Bronię', zapukac: 'Pukam', wykopac: 'Wykopuję', kopac: 'Kopię', przesunac: 'Przesuwam', obudzic: 'Budzę', zaprosic: 'Zapraszam', targowac: 'Targuję', potargowac: 'Targuję', wyleczyc: 'Leczę', leczyc: 'Leczę', zszyc: 'Zszywam', przygotuj: 'Przygotowuję', przygotuje: 'Przygotowuję', zacznij: 'Zaczynam', zaczac: 'Zaczynam', zaczne: 'Zaczynam', trzymaj: 'Trzymam', trzymac: 'Trzymam', zapytam: 'Pytam', uzyje: 'Używam', sprawdze: 'Sprawdzam', poprosze: 'Proszę', podlacz: 'Podłączam', podlaczyc: 'Podłączam', podlacze: 'Podłączam', zabezpiecz: 'Zabezpieczam', zabezpiecze: 'Zabezpieczam', podejde: 'Podchodzę', przeszukam: 'Przeszukuję', obejrze: 'Oglądam', wyciagne: 'Wyciągam', porozmawiam: 'Rozmawiam', pomoge: 'Pomagam', ukryje: 'Ukrywam', uciekaj: 'Uciekam', zjedz: 'Jem', spojrz: 'Patrzę', zerknij: 'Zerkam', zerknac: 'Zerkam', przytul: 'Przytulam', przytulic: 'Przytulam', wypij: 'Piję', zaplanuj: 'Planuję', zaplanowac: 'Planuję', oddaj: 'Oddaję', zaproponuj: 'Proponuję', odpocznij: 'Odpoczywam', zatrzymaj: 'Zatrzymuję', powiedz: 'Mówię', opowiedz: 'Opowiadam', skanuj: 'Skanuję', zeskanuj: 'Skanuję', zeskanowac: 'Skanuję', przeskanuj: 'Skanuję', przeskanowac: 'Skanuję', analizuj: 'Analizuję', przeanalizuj: 'Analizuję', przeanalizowac: 'Analizuję', podnies: 'Podnoszę', usmiechnij: 'Uśmiecham', usmiechnac: 'Uśmiecham', pocaluj: 'Całuję', pocalowac: 'Całuję', obejmij: 'Obejmuję', objac: 'Obejmuję', wstan: 'Wstaję', wstac: 'Wstaję', zadzwon: 'Dzwonię', zadzwonic: 'Dzwonię', celowac: 'Celuję', wyceluj: 'Celuję', odbezpieczyc: 'Odbezpieczam', wyciagnij: 'Wyciągam', zrob: 'Robię', zrobic: 'Robię', odbezpiecz: 'Odbezpieczam', podwazyc: 'Podważam', podwaz: 'Podważam', podwaze: 'Podważam', oswietlic: 'Oświetlam', oswietl: 'Oświetlam', oswietle: 'Oświetlam', dorysowac: 'Dorysowuję', przecisnac: 'Przeciskam', zapukam: 'Pukam', zawolam: 'Wołam',
+  // The model's future forms ("Wyjmę wytrychy", "Zajrzę głębiej") are said now too.
+  wyjme: 'Wyjmuję', zajrzyj: 'Zaglądam', zmienic: 'Zmieniam', pokaze: 'Pokazuję', zadam: 'Zadaję', przelacze: 'Przełączam', zajrze: 'Zaglądam', sprobuje: 'Próbuję', rusze: 'Ruszam', zapisze: 'Zapisuję', przyjrze: 'Przyglądam', poszukam: 'Szukam', pojde: 'Idę', wejde: 'Wchodzę', wroce: 'Wracam', otworze: 'Otwieram', zabiore: 'Zabieram', schowam: 'Chowam', powiem: 'Mówię', odsune: 'Odsuwam',
+  nakazac: 'Nakazuję', rozkazac: 'Rozkazuję', kazac: 'Każę',
+  // Misspelt infinitives the model writes ("Przyjrzyć") and imperatives ("i słuchaj", "Sprawdź").
+  przyjrzyc: 'Przyglądam', zakonczyc: 'Kończę', skonczyc: 'Kończę', sluchaj: 'Słucham',
 };
+/** Actions the pack check leaves alone: a spell and a potion have their own rules, a rest and a flight need nothing. */
+const PACK_FREE = new Set<Interpretation['action']>(['CAST_SPELL', 'HEAL', 'FLEE', 'REST']);
+
+/** What the acting hero uses and does not carry, against the other heroes' packs and what the scene shows (the player's own line of this turn is no proof the thing is there). */
+export function lackingFor(ctx: GameContext, seatNo: SeatNo, said: string, uses: readonly string[]): Lack[] {
+  if (!uses.length) return [];
+  const { ruleset } = ctx.bundle;
+  const packOf = (sheet: GameContext['heroes'][number]['sheet']) => [...sheet.equipment, ...carriedElixirs(ruleset, sheet).map((e) => e.elixir.name)];
+  const me = ctx.heroes.find((h) => h.seatNo === seatNo);
+  if (!me) return [];
+  const others = ctx.heroes.filter((h) => h.seatNo !== seatNo).map((h) => ({ name: h.sheet.name, held: packOf(h.sheet) }));
+  const loc = ctx.location;
+  const scene = [loc?.name ?? '', loc?.description ?? '', ...(loc?.features ?? []), ...ctx.placeNotes, me.sheet.profile.appearance ?? '', ...ctx.recent.filter((r) => r.text !== said).map((r) => r.text)].join(' ');
+  const t = ruleset.terms;
+  return lacking(uses, said, packOf(me.sheet), others, scene, [t.potion, t.potionShort, t.potionTitle, ...ruleset.elixirs.map((e) => e.name)]);
+}
+
+/** A journal line that only tells the time: "Jest godzina 23:48.", "Godzina 7:05". */
+export function onlyTheHour(text: string): boolean {
+  return /^(?:jest\s+)?(?:teraz\s+)?(?:godzina\s+)?(?:około\s+)?\d{1,2}[:.]\d{2}(?:\s+(?:rano|w nocy|wieczorem|po południu))?[.!]?$/iu.test(text.trim());
+}
+/** A clue about a joke the table made and how someone took it ("Yun uznał żart Bożeny za zabawny"): table fun, not something the story turns on. */
+export function aboutAJoke(text: string): boolean {
+  return /(?<!\p{L})(?:żart|dowcip|zabawn|rozbawi|wygłup)/iu.test(text);
+}
+
+/** A clue that only answers what the player brought up from nowhere: it rests on a word of the player's line that the adventure and the story so far never had, and it says no ("Juno nie zna nikogo o imieniu Zbyszek") or gives a price ("Gołąb na ostro kosztuje dziesięć kredytów"). */
+export function idleAnswer(clue: string, said: string, lore: string): boolean {
+  const stems = (x: string) => new Set((fold(x).match(/\p{L}+/gu) ?? []).filter((w) => w.length >= 5).map((w) => w.slice(0, 5)));
+  const known = stems(lore);
+  const brought = [...stems(said)].filter((w) => !known.has(w));
+  if (!brought.length || ![...stems(clue)].some((w) => brought.includes(w))) return false;
+  return /(?<!\p{L})(?:nie|nigdy|zadn\p{L}*|nikogo|nic|kosztuj\p{L}*|cena|kosztem)(?!\p{L})/u.test(fold(clue));
+}
+
+/** Infinitives in -ać whose first person is not -am ("pisać": "piszę", "brać": "biorę"): left as they are. */
+const IRREGULAR_AC = /(?:brać|pisać|kazać|płakać|skakać|wiązać|czesać|rwać|zwać|ssać|spać|stać|bać|łgać|orać|chrapać|kłamać|sypać|ciosać|głaskać|łapać)$/u;
+
+/** The first person of a regular infinitive the list does not know: "Podziękować" is "Podziękuję", "Podać" is "Podaję", "Poczekać" is "Poczekam". */
+function regularFirstPerson(word: string): string | undefined {
+  const lower = word.toLowerCase();
+  const cap = (x: string) => (word[0] === word[0]!.toUpperCase() ? x[0]!.toUpperCase() + x.slice(1) : x);
+  if (lower.endsWith('ować')) return cap(`${lower.slice(0, -4)}uję`);
+  if (lower.endsWith('dać')) return cap(`${lower.slice(0, -3)}daję`);
+  if (lower.endsWith('ać') && !IRREGULAR_AC.test(lower)) return cap(`${lower.slice(0, -2)}am`);
+  return undefined;
+}
+
 export function firstPerson(chip: string): string {
-  const turn = (word: string) => FIRST_PERSON[word.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l')];
+  const turn = (word: string) => FIRST_PERSON[word.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l')] ?? regularFirstPerson(word);
   // The first verb, and each one joined after it ("Wyjąć wytrychy i sprawdzić zamki").
   return chip
     .trim()
     .replace(/^\p{L}+/u, (w) => turn(w) ?? w)
-    .replace(/(\s(?:i|a potem|potem|oraz),?\s+)(\p{L}+)/gu, (all, join: string, w: string) => (turn(w) ? join + turn(w)!.toLowerCase() : all));
+    .replace(/(\s(?:i|a potem|potem|oraz),?\s+)(\p{L}+)/gu, (all, join: string, w: string) => (turn(w) ? join + turn(w)!.toLowerCase() : all))
+    // "Obserwować będę reakcje" turned into "Obserwuję będę reakcje": the future's helper goes once the verb is in the first person.
+    .replace(/^(\p{L}+(?:ę|am|em))\s+będę\s+/u, '$1 ');
 }
 

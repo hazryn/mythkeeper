@@ -370,7 +370,7 @@ export class CampaignsService {
       await this.campaigns.update(id, { phase: 'bond' });
       l.campaign.phase = 'bond';
       await this.session.broadcast(id);
-      await this.narrator.speak(l, randomUUID(), [{ speaker: 'narrator', text: l.bundle.campaign.pack.bondQuestion }]);
+      await this.narrator.speak(l, randomUUID(), [{ speaker: 'narrator', text: this.session.bondQuestion(l) }]);
     } else {
       await this.turns.opening(l);
     }

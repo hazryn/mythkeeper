@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { randomUUID } from 'node:crypto';
-import { buildCharacter, creatorDraftSchema, creatorFinalSchema, creatorRefineSchema, type AttributeKey, type CreatorRefine, type CreatorDraftView, type CreatorStage, type SeatNo } from '@mythkeeper/engine';
+import { buildCharacter, unletter, creatorDraftSchema, creatorFinalSchema, creatorRefineSchema, type AttributeKey, type CreatorRefine, type CreatorDraftView, type CreatorStage, type SeatNo } from '@mythkeeper/engine';
 import { Character, Seat } from '../entities';
 import type { CreatorState } from '../entities/seat.entity';
 import { OllamaService } from '../llm/ollama.service';
@@ -223,10 +223,12 @@ export class CreatorService {
     const state = seat.creator!;
     let say: string;
     try {
-      say = (await this.llm.complete(creatorSayMessages(l.bundle.ruleset, state.stage, state.draft, state.history, l.campaign.tone, l.bundle.world.world.name), { maxTokens: 160, temperature: 0.8 }))
-        .replace(/^\s*(NARRATOR|MG|Mistrz Gry)\s*:\s*/i, '')
-        .replace(/[*_#]/g, '')
-        .trim();
+      say = unletter(
+        (await this.llm.complete(creatorSayMessages(l.bundle.ruleset, state.stage, state.draft, state.history, l.campaign.tone, l.bundle.world.world.name, conceptExamples(l.bundle)), { maxTokens: 160, temperature: 0.8 }))
+          .replace(/^\s*(NARRATOR|MG|Mistrz Gry)\s*:\s*/i, '')
+          .replace(/[*_#]/g, '')
+          .trim(),
+      );
       if (!say) say = FALLBACK_SAY[state.stage];
     } catch (e) {
       this.log.warn(`creator say failed: ${(e as Error).message}`);

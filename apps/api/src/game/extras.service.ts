@@ -30,6 +30,19 @@ const MAX_EXTRAS = 24;
 
 /** Every way the table may call a person: name, stranger label, aliases. */
 /** Labels of a group, not of one person. */
+/** A speaker tag the GM puts on someone it has no word for ("Przybyły:", "Nieznajomy:", "Głos z tłumu:"): no label for the cast, which the table would then read in every chip ("Pytam Przybyłego"). */
+const PLACEHOLDER = /^(?:przyby(?:ły|ła|li|sz|szka)|nieznajom(?:y|a)|postać|ktoś|osoba|rozmówc(?:a|zyni)|głos(?: z tłumu| zza drzwi)?)$/iu;
+
+/** What the table calls someone the GM only tagged: their role, cut to its first words ("Pracownik techniczny, poleruje rury" is "Pracownik techniczny"). */
+export function labelOf(label: string, role: string): string {
+  // The model writes a role like a title ("Robotnik Techniczny"): its adjectives are small letters, names in it ("Strażnik Gardane") stay.
+  if (!PLACEHOLDER.test(label.trim())) return label.replace(/(?<=\S\s+)\p{Lu}\p{Ll}{3,}(?:czny|czna|czne|ski|ska|skie|cki|cka|owy|owa|owe|ący|ąca)(?!\p{L})/gu, (w) => w.toLowerCase());
+  const words = role.split(/[,.;:(]/)[0]!.trim().split(/\s+/).filter(Boolean).slice(0, 3);
+  if (!words.length) return label;
+  const out = words.join(' ');
+  return out.charAt(0).toUpperCase() + out.slice(1);
+}
+
 const CROWD = /^(?:ludzie|tłum|goście|kupcy|klienci|wędrowcy|podróżni|strażnicy|żołnierze|grupa|kilku|kilka|paru|parę|dwóch|dwie|trzech|trzy|mieszkańcy|bywalcy|chłopi|wieśniacy|postacie|osoby)(?!\p{L})/iu;
 
 /** Two labels of the same stranger, one shortened from the other ("Dziewczyna z kapsuły" and "Dziewczyna z kapsuły 31-20"): the same words from the start, in any declined form, at least two of them real words. */
@@ -56,10 +69,14 @@ function callsExactly(n: Npc, key: string): boolean {
 
 /** Whether the text says this person's own name (given name, first name, a capitalised alias such as "Dess"), in any declined form; a role word ("dozorczyni") is not a name. */
 export function saysOwnName(text: string, n: Pick<Npc, 'given' | 'name' | 'aliases'>): boolean {
-  const own = [n.given, n.name.split(' ')[0], ...n.aliases.filter((a) => /^\p{Lu}/u.test(a))].filter((x): x is string => !!x).map((x) => fold(x.split(' ')[0]!));
+  // A one-word alias is a name ("Babcia"); a longer one describes ("Włodarz Karczmy", "Stary Kwit"), and its first word is anybody's.
+  const own = [n.given, n.name.split(' ')[0], ...n.aliases.filter((a) => /^\p{Lu}\p{L}*$/u.test(a.trim()))].filter((x): x is string => !!x).map((x) => fold(x.split(' ')[0]!));
   const words = fold(text).match(/\p{L}+/gu) ?? [];
-  // A short name declines by its ending ("Dess", "Dessy"); a longer one may change its last letters ("Mirella", "Mirelli").
-  return own.some((w) => words.some((x) => x.startsWith(w.length > 5 ? w.slice(0, w.length - 2) : w)));
+  // A short name declines by its ending ("Dess", "Dessy"); a longer one may change its last letters ("Mirella", "Mirelli"). The ending is short: "Kas" is not "kasetkę".
+  return own.some((w) => {
+    const stem = w.length > 5 ? w.slice(0, w.length - 2) : w;
+    return words.some((x) => x.startsWith(stem) && x.length - stem.length <= (w.length > 5 ? 5 : 3));
+  });
 }
 
 function callsOf(n: Npc): string[] {
@@ -110,8 +127,10 @@ export class ExtrasService {
     let changed = false;
     let library: LibraryVoice[] | undefined;
     for (const r of reported) {
-      const label = r.label.trim().replace(/:$/, '');
-      const name = r.name?.trim() || null;
+      const tag = r.label.trim().replace(/:$/, '');
+      const label = labelOf(tag, r.role);
+      // "Przybyły" is no name, given as one or not: the person stays a stranger under their role.
+      const name = (r.name?.trim() && !PLACEHOLDER.test(r.name.trim()) ? r.name.trim() : null) || null;
       const keys = [label, name].filter((x): x is string => !!x).map(fold);
       if (keys.some((k) => heroes.includes(k))) continue;
       // The scribe points at the person it means; otherwise the same label, or the same word misspelt ("Mężyczna" for "Mężczyzna"), is the same person.
@@ -119,8 +138,18 @@ export class ExtrasService {
       const pointed = r.same && !scene.elsewhere.has(r.same) ? everyone.find((n) => n.id === r.same) : undefined;
       // Someone of the adventure nobody has met yet walks in only by their own name: a name only like it ("Salem" for "Salen") is someone else; a misspelt name of someone known is still them.
       const unseen = (n: Npc) => !n.id.startsWith('x-') && !scene.elsewhere.has(n.id) && !(n.id in (l.campaign.whereabouts ?? {}));
-      const named = name ? (everyone.find((n) => callsExactly(n, fold(name))) ?? everyone.find((n) => !unseen(n) && calls(n, fold(name)))) : undefined;
-      const known = pointed ?? named ?? everyone.find((n) => here.has(n.id) && calls(n, fold(label)));
+      // A surname is someone of the cast too ("Varga" for Kasimir Varga); one a brother and a sister share is the one who is here.
+      const kin = name ? everyone.filter((n) => n.family && fold(n.family) === fold(name)) : [];
+      const named = name ? (everyone.find((n) => callsExactly(n, fold(name))) ?? kin.find((n) => here.has(n.id)) ?? kin[0] ?? everyone.find((n) => !unseen(n) && calls(n, fold(name)))) : undefined;
+      // A voice heard before and never seen anywhere (the man behind the door, on the phone) is the same voice when the label comes back.
+      const heard = extras.find((e) => !name && e.stranger && fold(e.stranger) === fold(label) && !(e.id in (l.campaign.whereabouts ?? {})) && !scene.elsewhere.has(e.id) && !(l.campaign.npcsPresent ?? []).includes(e.id));
+      const known = pointed ?? named ?? everyone.find((n) => here.has(n.id) && (calls(n, fold(label)) || calls(n, fold(tag)))) ?? heard;
+      if (heard && known === heard && !here.has(heard.id)) {
+        // Back as before: who only spoke from behind the door may now come in; the turn decides whether they stand in the scene or are a voice again.
+        joined.push(heard.id);
+        here.add(heard.id);
+        continue;
+      }
       const mine = known && extras.find((e) => e.id === known.id);
       if (mine && name && mine.stranger && !keys.some((k) => heroes.includes(k))) {
         // The stranger said a name: from now on the table calls them by it.
@@ -144,8 +173,9 @@ export class ExtrasService {
         this.log.log(`not joining the cast, a crowd is not a person: ${label}`);
         continue;
       }
-      let id = `x-${itemSlug(name ?? label).slice(0, 30) || 'ktos'}`;
-      while (cast.some((n) => n.id === id) || extras.some((e) => e.id === id)) id = `${id}-2`;
+      const base = `x-${itemSlug(name ?? label).slice(0, 30) || 'ktos'}`;
+      let id = base;
+      for (let k = 2; cast.some((n) => n.id === id) || extras.some((e) => e.id === id); k++) id = `${base}-${k}`;
       const n = extras.length;
       const pool = EXTRA_VOICES[r.gender];
       // A library voice of their own, like the rest of the cast, so a newcomer does not sound synthetic next to them.
@@ -160,7 +190,8 @@ export class ExtrasService {
         given: name ?? undefined,
         family: undefined,
         // "Mężczyzna przy ogniu" also answers to "MĘŻCZYZNA:", the label the GM shortens it to.
-        aliases: [...new Set([label, ...(label.includes(' ') ? [label.split(' ')[0]!] : [])])],
+        // The tag the GM gave them first ("Przybyły") still finds them.
+        aliases: [...new Set([label, tag, ...(label.includes(' ') ? [label.split(' ')[0]!] : [])])],
         role: r.role.trim(),
         appearance: r.look.trim(),
         personality: '',

@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThan, Not, Repository } from 'typeorm';
 import { randomUUID } from 'node:crypto';
-import { chronicleSchema, finaleSchema, type Chronicle, type FinaleView } from '@mythkeeper/engine';
+import { chronicleSchema, finaleSchema, mendWords, type Chronicle, type FinaleView } from '@mythkeeper/engine';
 import { Campaign, GameEvent, JournalEntry, TranscriptEntry } from '../entities';
 import { OllamaService } from '../llm/ollama.service';
 import { chronicleMessages, finaleMessages, gmMessages, recapTask } from '../llm/prompts';
@@ -70,9 +70,10 @@ export class ChronicleService {
       const norm = (x: string) => x.trim().toLowerCase();
       const fates = heroes.flatMap((hero) => {
         const f = raw.fates.find((x) => norm(x.hero) === norm(hero)) ?? raw.fates.find((x) => norm(x.hero).split(/\s+/)[0] === norm(hero).split(/\s+/)[0]);
-        return f?.text.trim() ? [{ hero, text: f.text.trim() }] : [];
+        return f?.text.trim() ? [{ hero, text: mendWords(f.text.trim()) }] : [];
       });
-      const finale = { epilogue: raw.epilogue.trim(), fates, legacy: raw.legacy.map((x) => x.trim()).filter(Boolean).slice(0, LEGACY_FACTS) };
+      // Shown on the screens as written, so mended here, not only when read aloud.
+      const finale = { epilogue: mendWords(raw.epilogue.trim()), fates, legacy: raw.legacy.map((x) => x.trim()).filter(Boolean).slice(0, LEGACY_FACTS) };
       const completedAt = new Date();
       await this.campaigns.update(id, { completedAt, finale });
       Object.assign(l.campaign, { completedAt, finale });

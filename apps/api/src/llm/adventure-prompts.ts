@@ -289,7 +289,7 @@ export function adventureChaptersMessages(s: AdventureSetting, concept: Adventur
     `Krok 5: dokładnie 3 rozdziały, po jednym na każdy cel. Pola:
 - title: krótki tytuł rozdziału (1–3 słowa, bez numeru).
 - goal: cel rozdziału w 1–2 zdaniach, jako zdarzenie, po którym poznać sukces („Kupiec odebrał skrzynię”, nie „Pomóc kupcowi”). To notatka dla Mistrza Gry i może zawierać sekrety.
-- objective: ten sam cel tak, jak widzą go gracze na ekranie: jedno krótkie zdanie w trybie rozkazującym, do drugiej osoby („Odprowadź kupca do przeprawy i odbierz zapłatę”), tylko z tym, co bohaterowie wiedzą na początku rozdziału, bez sekretów i bez rozwiązania zagadki.
+- objective: ten sam cel tak, jak widzą go gracze na ekranie: jedno krótkie zdanie w trybie rozkazującym, do drugiej osoby, z czasownikiem dokonanym, bo to rzecz do zrobienia, nie czynność („Odprowadź kupca do przeprawy i odbierz zapłatę”, „Przełam zabezpieczenia”, nie „Przełamuj”), tylko z tym, co bohaterowie wiedzą na początku rozdziału, bez sekretów i bez rozwiązania zagadki.
 - beats: 3–5 scen albo zdarzeń, które Mistrz Gry może wprowadzić: kto, gdzie i co robi, z imionami postaci i nazwami miejsc. Przy zapłacie podaj kwotę i walutę; obietnica zapłaty to jeszcze nie wypłata.
 - secrets: 1–3 sekrety tego rozdziału: co jest prawdą i jakim tropem bohaterowie mogą do tego dojść.
 Nastrój: w pierwszym rozdziale dużo humoru, groza tylko w drobiazgach; w ostatnim wybór, który kosztuje.`,

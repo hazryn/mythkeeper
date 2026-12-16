@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
   OUTCOME_LABELS,
+  fold,
   POTION_HEAL,
   activeFoes,
   addStrain,
@@ -55,7 +56,7 @@ import {
 } from '@mythkeeper/engine';
 import { Not } from 'typeorm';
 import { Campaign, Character, GameEvent, Seat, TranscriptEntry } from '../entities';
-import { isCheckNeeded } from '../llm/prompts';
+import { breakInCheck, isCheckNeeded } from '../llm/prompts';
 import { Broadcaster } from './broadcaster.service';
 import { Loaded, SessionService, inStory } from './session.service';
 
@@ -79,8 +80,12 @@ export function isMoney(name: string): boolean {
   return /(?<!\p{L})(monet|sakiewk|mieszek|mieszk|pieniąd|pieniędz|grosz|banknot|kredyt|portfel|gotówk|koron[aey]?\s+(?:srebrn|miedzian|złot))/iu.test(name);
 }
 
+/** Words of shooting in a player's attack, folded. */
+const SHOOTS = /(?<![a-z])(?:strzel\w*|wystrzel\w*|pistolet\w*|karabin\w*|rewolwer\w*|blaster\w*|luk\w*|kusz\w*|celuj\w*)(?![a-z])/;
+
 @Injectable()
 export class MechanicsService {
+  private readonly log = new Logger(MechanicsService.name);
   constructor(
     private readonly session: SessionService,
     private readonly bus: Broadcaster,
@@ -132,6 +137,8 @@ export class MechanicsService {
       const roll = heroAttack(sheet, weapon, foe, edge, rng);
       await this.announceAttack(l, turnId, seatNo, name, roll);
       out.effects.push(this.attackFact(roll));
+      // "Strzelam z pistoletu" from a hero with only knives: the dice were rolled for the knives, and the story must not show a shot (16.12.2026 it did).
+      if (SHOOTS.test(fold(text)) && !weapon.ranged) out.effects.push(`${name} nie ma broni do strzelania: atakuje tym, co ma (${weapon.name}). Pokaż to tak, bez strzału.`);
     } else if (interp.action === 'CAST_SPELL' && allSchools(sheet).length) {
       const r = l.bundle.ruleset;
       // A spell from the hero's book works as written; anything else is improvised, harder and costs a point of strain.
@@ -194,8 +201,10 @@ export class MechanicsService {
       } else {
         out.effects.push('Ucieczka się nie udaje: droga jest odcięta.');
       }
-    } else if (isCheckNeeded(interp, l.bundle.ruleset)) {
-      out.check = await this.skillCheck(l, turnId, seatNo, name, interp, edge, rng);
+    } else if (isCheckNeeded(breakInCheck(interp, text, l.bundle.ruleset), l.bundle.ruleset)) {
+      const asked = breakInCheck(interp, text, l.bundle.ruleset);
+      if (asked !== interp) this.log.log(`a break-in without a test gets one: ${asked.skill} ${asked.difficulty}: ${text}`);
+      out.check = await this.skillCheck(l, turnId, seatNo, name, asked, edge, rng);
       const dmg = hazardDamage(interp.risk ?? 0, out.check.result.outcome, rng, sheet.hp);
       if (dmg > 0) {
         const { after } = applyDamage(sheet, dmg);
@@ -290,7 +299,7 @@ export class MechanicsService {
     const due = acted ? heroActed(enc, seatNo, this.standing(l)) : this.standing(l).every((s) => enc.acted.includes(s));
     if (!due) {
       const waiting = this.standing(l).filter((s) => !enc.acted.includes(s)).map((s) => this.session.heroName(l, s));
-      if (waiting.length) facts.push(`Teraz kolej: ${waiting.join(' i ')}. Przeciwnicy uderzą, gdy wszyscy bohaterowie wykonają ruch.`);
+      if (waiting.length) facts.push(`Teraz kolej: ${waiting.join(' i ')}. Przeciwnicy uderzą, gdy wszyscy bohaterowie wykonają ruch. Zakończ pytaniem po imieniu do tego, kto teraz działa, w świecie opowieści (co robi), nie o „ruch” czy „turę”.`);
       return facts;
     }
     const heroes = l.seats.filter(inStory).map((s) => ({ seatNo: s.seatNo, name: s.character!.name, defense: s.character!.sheet.defense, hp: s.character!.sheet.hp, hpMax: s.character!.sheet.hpMax }));

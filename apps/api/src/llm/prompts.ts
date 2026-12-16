@@ -1,4 +1,4 @@
-import { bondOf, bondText, type NpcBonds, carriedElixirs, knownSpells, reportsSpeech, heroCondition, nameLabel, unheardNames, woundLabel, type CharacterSheet, type KnownName, type CheckResult, type CreatorDraftView, type CreatorStage, type Encounter, type Enemy, type Interpretation, type LegacyEntry, type Npc, type Location, type Ruleset, type Tone, type PlaceEvent, type GameDate, type Journey, type Speech, type World } from '@mythkeeper/engine';
+import { bondOf, bondText, fold, mentions, heroTitle, type NpcBonds, carriedElixirs, knownSpells, reportsSpeech, heroCondition, nameLabel, unheardNames, woundLabel, type CharacterSheet, type KnownName, type CheckResult, type CreatorDraftView, type CreatorStage, type Encounter, type Enemy, type Interpretation, type LegacyEntry, type Npc, type Location, type Ruleset, type Tone, type PlaceEvent, type GameDate, type Journey, type Speech, type World } from '@mythkeeper/engine';
 import type { PackBundle } from '../content/content.service';
 import type { ChatMessage } from './ollama.service';
 
@@ -31,6 +31,8 @@ export interface GameContext {
   legacy: LegacyEntry[];
   /** Today in the world's calendar, with the feast today or coming, or null. */
   date: GameDate | null;
+  /** The story's clock ("23:05"), or null. It changes every turn, so it sits in the last layer of the prompt. */
+  clock: string | null;
   /** What the world's factions think of the table, one line each ("Zakon Białej Latarni: życzliwi (+2)"). */
   standing: string[];
   /** Lasting changes the heroes left in the current place. */
@@ -51,6 +53,8 @@ export interface GameContext {
   deeds: { text: string; here: boolean; witnesses: string[]; rumour: boolean }[];
   /** Stock gestures the GM's own latest lines keep repeating, with how many lines had them. */
   tics: { label: string; lines: number }[];
+  /** Where the people met and left behind stay, by NPC id: the name of their place. */
+  stayedAt?: Record<string, string>;
 }
 
 /** Player actions in one chapter after which the GM is told to steer towards its goal (the story has had its slow middle by then). */
@@ -108,8 +112,8 @@ export function carried(ruleset: Ruleset, equipment: string[]): string[] {
 
 function heroLine(ruleset: Ruleset, h: GameContext['heroes'][number]): string {
   const s = h.sheet;
-  const arch = ruleset.archetypes.find((a) => a.id === s.archetype)?.name ?? s.archetype;
-  const anc = ruleset.ancestries.find((a) => a.id === s.ancestry)?.name ?? s.ancestry;
+  const arch = heroTitle(ruleset.archetypes.find((a) => a.id === s.archetype), s.profile.pronouns) ?? s.archetype;
+  const anc = heroTitle(ruleset.ancestries.find((a) => a.id === s.ancestry), s.profile.pronouns) ?? s.ancestry;
   const p = s.profile;
   // What the hero is good at, so the story lets them shine where the player put their points.
   const strong = ruleset.attributes.filter((a) => s.attributes[a.key] >= 2).map((a) => `${a.name} +${s.attributes[a.key]}`);
@@ -156,6 +160,7 @@ function npcLine(n: Npc, att?: { attitude: number; met: boolean; bonds?: NpcBond
   return [
     hidden ? `- ${npcTag(n, known)} = ${nameLabel(n, known).toLowerCase()}, ${n.role}. ${n.appearance}` : `- ${speakerTag(n.id)} = ${n.name}, ${n.role}. ${n.appearance}`,
     namesNote(n, known),
+    n.presence ? `  Tylko tak może być w scenie: ${n.presence}` : '',
     `  Charakter: ${n.personality} Humor: ${n.humor} Nastawienie (tak mówi i działa wobec każdego bohatera): ${mood}.`,
     n.people && speech?.[n.people] ? `  Mowa: ${speech[n.people]!.manner}` : '',
     n.knows.length ? `  Wie: ${n.knows.join(' ')}` : '',
@@ -177,9 +182,9 @@ FORMAT
 - Każda linia zaczyna się od mówiącego. NARRATOR: opisuje świat, działania i ich skutki.
 - ETYKIETA: tylko słowa, które ta postać mówi na głos, jej własnymi słowami. Etykiety bierz z listy obecnych. Nowa postać, która rozmawia z bohaterami, dostaje krótką etykietę WIELKIMI LITERAMI, np. KOWAL:, i trzyma ją do końca sceny; gdy poda imię, dalej mów jej imieniem. Ktoś z tłumu, kto rzuca jedno zdanie, mówi w linii GŁOS Z TŁUMU:.
 - Słowa postaci nigdy nie trafiają do linii NARRATOR: ani w cudzysłowie, ani streszczone mową zależną („Valerius mówi, że…”).
-- Bohaterowie graczy mówią w twoich liniach tylko wtedy, gdy zadanie każe napisać ich linię. Nie dopisuj im słów, myśli, uczuć ani decyzji. Bohater, który w tej turze nie działał, nic nie mówi: gdy ktoś zadaje mu pytanie, kończysz na tym pytaniu, a odpowiada jego gracz.
+- Bohaterowie graczy mówią w twoich liniach tylko wtedy, gdy zadanie każe napisać ich linię. Nie dopisuj im słów, myśli, uczuć ani decyzji. Bohater, który w tej turze nie działał, nic nie mówi: gdy ktoś zadaje mu pytanie, kończysz na tym pytaniu, a odpowiada jego gracz. Nie dopisuj mu też linii, że stoi obok i obserwuje: co robi, powie jego gracz.
 - Pytanie jednej postaci niezależnej do drugiej nie zostaje w powietrzu: zapytana postać odpowiada jeszcze w tej odpowiedzi, choćby wymijająco, zbywając albo kłamiąc, a dopiero potem oddajesz głos graczom. Na pytaniu kończysz tylko wtedy, gdy jest zadane bohaterowi gracza.
-- Zwykle 3–5 krótkich linii, najwyżej 6. Liczby słownie. Bez list, markdown, emoji i nawiasów z didaskaliami.
+- Zwykle 3–5 krótkich linii, najwyżej 6. Małe liczby słownie (dwie kawy, trzy piętra), a duże kwoty, godziny, numery drzwi i kody cyframi (3870 kredytów, 3:17, 31-17): głos odczyta je sam. Bez list, markdown, emoji i nawiasów z didaskaliami.
 
 Przykład:
 NARRATOR: Karczmarka podstawia wiadro pod strużkę wody z sufitu.
@@ -191,8 +196,8 @@ PROWADZENIE
 3. Gdy bohater idzie do miejsca, które wskazał, w tej samej odpowiedzi tam dociera i od razu pokaż osobę, która to miejsce prowadzi albo pilnuje (karczmarz za ladą, kowal przy kowadle): jak wygląda i co robi. Zatrzymać go może tylko to, co wynika z sytuacji.
 4. Pozostałych ludzi w miejscu odsłaniaj stopniowo: przy każdym rozejrzeniu jedną, dwie nowe osoby, gdzie są i co robią. Nie wymieniaj wszystkich naraz i nie kończ na samym „tłumie gości”.
 5. Postać, z którą bohater rozmawia, nie czeka biernie: ma własny interes, odpowiada na pytania, odmawia, stawia warunki albo domyka sprawę po swojemu.
-6. Bohaterowie trzymają się razem, a towarzysze drużyny idą z nimi. Przy zmianie miejsca pokaż, kto przybył z bohaterami. Nie rozdzielaj drużyny bez powodu w opowieści.
-7. Handel: oferta to jeszcze nie umowa, a ty nie kupujesz za gracza. Gdy druga strona się zgodzi, bohater dostaje dokładnie to, o co prosił, za umówioną cenę. Gdy ktoś płaci albo obiecuje pieniądze, kwota pada słownie i konkretnie („trzydzieści sześć ${currency}”). „Złoto” w ustach gracza to zwykłe pieniądze tego świata.
+6. Drużyna jest zawsze w jednym miejscu, a towarzysze drużyny idą z bohaterami. Przy zmianie miejsca pokaż, kto przybył z bohaterami. Gdy jeden bohater idzie gdzie indziej, drugi idzie z nim, także gdy chwilę wcześniej był zajęty czymś innym: kończy to i dołącza. Nigdy nie zostawiaj bohatera gracza w innym miejscu. Zostać może tylko postać niezależna, którą gracz o to poprosił.
+7. Handel: oferta to jeszcze nie umowa, a ty nie kupujesz za gracza. Gdy druga strona się zgodzi, bohater dostaje dokładnie to, o co prosił, za umówioną cenę. Gdy ktoś płaci albo obiecuje pieniądze, kwota pada konkretnie („trzydzieści sześć ${currency}”, „3870 ${currency}”). „Złoto” w ustach gracza to zwykłe pieniądze tego świata.
 8. Gwałtowny czyn w miejscu pełnym ludzi ma od razu skutki dla obecnych: ktoś ucieka, ktoś ratuje dobytek, ktoś zapamiętuje twarz sprawcy.
 9. NARRATOR nazywa ludzi tylko tak, jak znają ich bohaterowie. Sekrety odsłaniaj przez tropy, nie wprost. Postać wie tylko to, co ma skąd wiedzieć.
 
@@ -218,7 +223,7 @@ export function contextLayers(ctx: GameContext): string[] {
   const chapter = campaign.pack.chapters.find((c) => c.id === ctx.chapterId) ?? campaign.pack.chapters[0];
   const lastChapter = chapter === campaign.pack.chapters.at(-1);
   const loc = ctx.location;
-  const others = campaign.npcs.filter((n) => !ctx.npcsPresent.some((p) => p.id === n.id) && ctx.npcAttitudes[n.id]?.met).map((n) => `${nameLabel(n, ctx.knownNames[n.id])} (${n.role})`);
+  const others = campaign.npcs.filter((n) => !ctx.npcsPresent.some((p) => p.id === n.id) && ctx.npcAttitudes[n.id]?.met).map((n) => `${nameLabel(n, ctx.knownNames[n.id])} (${n.role}${ctx.stayedAt?.[n.id] ? `; został: ${ctx.stayedAt[n.id]}` : ''}${n.presence ? `; tylko tak może się pojawić: ${n.presence}` : ''})`);
   const layer = (parts: string[]) => parts.filter(Boolean).join('\n\n');
   return [
     // Changes with the chapter, the day, the place.
@@ -239,7 +244,7 @@ export function contextLayers(ctx: GameContext): string[] {
     layer([
       loc && (ctx.placeNotes.length || ctx.placeHistory.here.length || ctx.placeHistory.elsewhere.length) ? `## Co się tu działo${ctx.placeNotes.length ? `\nBohaterowie zostawili tu trwałe ślady (to jest teraz prawda o tym miejscu, uwzględniaj je): ${ctx.placeNotes.join(' ')}` : ''}${ctx.placeHistory.here.length ? `\nCo bohaterowie już tu przeżyli (pamiętaj o tym, gdy wracają; mieszkańcy też pamiętają): ${ctx.placeHistory.here.map((e) => e.text).join(' | ')}` : ''}${ctx.placeHistory.elsewhere.length ? `\nGdzie indziej: ${ctx.placeHistory.elsewhere.join(' ')}` : ''}` : '',
       ctx.npcsPresent.length ? `## Postacie obecne w scenie (na początku linii postaci pisz jej etykietę sprzed znaku =)\n${ctx.npcsPresent.map((n) => npcLine(n, ctx.npcAttitudes[n.id], ctx.knownNames[n.id], ctx.bundle.world.world.speech, ctx.heroes)).join('\n')}${companionsLine(ctx)}` : '## Postacie obecne w scenie\nNikt poza bohaterami.',
-      others.length ? `## Inne poznane postacie (nieobecne)\n${others.join(', ')}` : '',
+      others.length ? `## Inne poznane postacie (nieobecne)\n${others.join(', ')}\nKto został w innym miejscu, tam jest: nie czeka na bohaterów dalej na ich drodze. Zjawia się tylko wtedy, gdy ma po temu powód, i wtedy pokaż, jak przychodzi.` : '',
       ctx.summary ? `## Co się wydarzyło wcześniej\n${ctx.summary}` : '',
       ctx.goals.length ? `## Cele bohaterów (gracze widzą je na ekranie; prowadź opowieść tak, żeby dało się do nich dojść)\n${ctx.goals.map((g) => `- ${g.kind === 'main' ? 'Główny' : 'Poboczny'}: ${g.text}`).join('\n')}` : '',
       ctx.journal.length ? `## Dziennik bohaterów\n${ctx.journal.map((j) => `- ${j}`).join('\n')}` : '',
@@ -254,10 +259,24 @@ export function contextLayers(ctx: GameContext): string[] {
       ctx.heroes.length ? `## Bohaterowie graczy\n${ctx.heroes.map((h) => heroLine(ruleset, h)).join('\n')}${ctx.bond ? `\nCo ich łączy: ${ctx.bond}` : ''}${ctx.heroes.length === 1 ? `\nGra jest solo: ${ctx.heroes[0].sheet.name} to jedyny bohater gracza, nie ma drugiego bohatera gracza. Mów do niego „ty” („co robisz”), nigdy „wy”. Towarzysze drużyny z listy obecnych nadal mu towarzyszą.` : ''}` : '',
       ctx.encounter ? encounterBlock(ctx.encounter, ctx.bundle.world.bestiary) : '',
       ctx.wiki.length ? `## Wiedza o świecie (to jest prawda tego świata; korzystaj, nie recytuj)\n${ctx.wiki.map((w) => `- ${w.title}: ${w.text}`).join('\n')}` : '',
+      heardOf(ctx),
+      ctx.clock ? `## Godzina\nTeraz jest ${ctx.clock}. Gdy ktoś mówi o czasie, trzymaj się tej godziny.` : '',
       paceLine(ctx, lastChapter).trim(),
       ctx.tics.length ? `## Ostatnio za często\nW twoich ostatnich liniach wraca w kółko: ${ctx.tics.map((t) => `${t.label} (${t.lines} razy)`).join(', ')}. Teraz tego nie używaj: zamiast kolejnego gestu daj postaci konkretną czynność albo kwestię.` : '',
     ]),
   ];
+}
+
+/** How many of the last lines may name someone the heroes have not met yet. */
+const HEARD_LINES = 4;
+
+/** People of the story the heroes have not met but someone just named ("pytam, czy zna Yuna"): who they are, so the GM does not guess them ("czarodziejka" for a boy). */
+export function heardOf(ctx: GameContext): string {
+  const said = ctx.recent.slice(-HEARD_LINES).map((r) => r.text).join('\n');
+  const heard = ctx.bundle.campaign.npcs.filter((n) => !ctx.npcsPresent.some((p) => p.id === n.id) && !ctx.npcAttitudes[n.id]?.met && mentions(said, n.given ?? n.name));
+  if (!heard.length) return '';
+  const who = (n: Npc) => [n.cast ? (n.cast.gender === 'female' ? 'kobieta' : 'mężczyzna') : '', n.stranger ?? '', n.role, n.appearance ? `wygląd: ${n.appearance.split(/(?<=\.)\s+/).slice(0, 2).join(' ')}` : ''].filter(Boolean).join('; ');
+  return `## Ktoś o nich mówi (bohaterowie ich jeszcze nie spotkali)\n${heard.map((n) => `- ${n.given ?? n.name}: ${who(n)}${n.presence ? `; tylko tak może się pojawić: ${n.presence}` : ''}`).join('\n')}\nGdy ktoś o nich mówi, trzymaj się tego (płeć, zajęcie, wygląd); nie zdradzaj więcej, niż ta postać mogłaby wiedzieć.`;
 }
 
 export function contextBlock(ctx: GameContext): string {
@@ -278,7 +297,7 @@ function nextDoor(ctx: GameContext): string {
   const here = ctx.location;
   if (!here) return '';
   const names = ctx.places.filter((id) => id !== here.id).map((id) => ctx.bundle.campaign.locations.find((x) => x.id === id)?.name).filter((n): n is string => !!n);
-  return names.length ? `\nStąd bezpośrednio do: ${names.join(', ')}. To sąsiednie miejsca: przy powrocie zachowaj tę samą drogę i nazwę, nie zamieniaj przejścia w podróż i nie myl ich z miejscami, które zostały daleko.` : '';
+  return names.length ? `\nStąd bezpośrednio do: ${names.join(', ')}. To sąsiednie miejsca: przy powrocie zachowaj tę samą drogę i nazwę, nie zamieniaj przejścia w podróż i nie myl ich z miejscami, które zostały daleko.${names.length === 1 ? ` Inne wyjście, którego ta lista nie nazywa (brama, właz, schody w dół), prowadzi do nowego miejsca, nie z powrotem do ${names[0]}.` : ''}` : '';
 }
 
 /** What the heroes did that people remember: the witnesses here react to it, and a loud deed travels as a rumour. */
@@ -356,11 +375,13 @@ const OUTCOME_GUIDE: Record<string, string> = {
   critical_failure: 'Krytyczna porażka: cel nieosiągnięty i nowy kłopot. Jeśli pasuje humor, śmiej się z sytuacji, nie z gracza.',
 };
 
-export function actionTask(heroName: string, said: string, check: { skillName: string; dc: number; result: CheckResult } | null, effects: string[] = []): string {
+export function actionTask(heroName: string, said: string, check: { skillName: string; dc: number; result: CheckResult } | null, effects: string[] = [], missing = ''): string {
   const lines = [`Bohater: ${heroName}. Gracz mówi: „${said}”`];
-  if (check) {
+  if (missing) {
+    lines.push(missing);
+  } else if (check) {
     const r = check.result;
-    lines.push(`Silnik gry rozstrzygnął test: ${check.skillName}, trudność ${check.dc}, wynik ${r.total}. ${OUTCOME_GUIDE[r.outcome]}`);
+    lines.push(`Silnik gry rozstrzygnął test: ${check.skillName}, trudność ${check.dc}, wynik ${r.total}. ${OUTCOME_GUIDE[r.outcome]} Pokaż to w świecie, bez nazwy umiejętności, cechy i liczb („dzięki wysokiej spostrzegawczości” to język kart, nie opowieści).`);
   } else if (!effects.length) {
     lines.push('Bez testu: pokaż naturalny skutek tej czynności.');
   }
@@ -371,7 +392,9 @@ export function actionTask(heroName: string, said: string, check: { skillName: s
       ? `Gracz opowiedział, co ${heroName} mówi: pierwsza linia to ${label}: z tymi słowami w mowie niezależnej, jedna linia, tylko to, co gracz podał, bez dopisków. Kwestie postaci zawsze w ich własnych liniach z etykietą, nigdy w linii NARRATOR.`
       : `Gracz sam wypowiedział słowa bohatera albo opisał jego myśli, spojrzenia i czyny: nie pisz linii ${label} i nie powtarzaj jego słów, od razu pokaż, co się dzieje i jak świat odpowiada. Kwestie postaci zawsze w ich własnych liniach z etykietą, nigdy w linii NARRATOR.`,
   );
-  lines.push('Zachowaj miejsce i ostatnie działania postaci. Rozstrzygnij po kolei wszystkie części tego, co gracz zapowiedział, potem oddaj głos graczom.');
+  lines.push(missing ? 'Zachowaj miejsce i ostatnie działania postaci, potem oddaj głos graczom.' : 'Zachowaj miejsce i ostatnie działania postaci. Rozstrzygnij po kolei wszystkie części tego, co gracz zapowiedział, potem oddaj głos graczom.');
+  // The small model tells every part of a plan as done, a failed roll too ("opowiadam kawał, a kiedy on się śmieje, zaglądam za automaty": the joke fell flat on a 1, yet the guard roared and the terminal was found).
+  if (check && (check.result.outcome === 'failure' || check.result.outcome === 'critical_failure')) lines.push(`Test się nie udał: część zamiaru sprawdzana testem (${check.skillName}) NIE wychodzi, pokaż to wprost. Co od niej zależało („a kiedy on się śmieje…”, „korzystając z zamieszania…”), też nie idzie po myśli: nikt się nie śmieje, nikt nie odwraca wzroku, drzwi zostają zamknięte.${check.result.outcome === 'critical_failure' ? ' Do tego pojawia się nowy kłopot.' : ''}`);
   return lines.join('\n');
 }
 
@@ -402,14 +425,15 @@ Rodzaje (kind):
 - GM_QUESTION: gracz pyta Mistrza Gry o to, co bohater widzi, wie albo może ocenić. „Czy ten osad może mi się przydać?”, „Czy widzę stąd drzwi?”.
 - RULES_QUESTION: gracz pyta o zasady gry, kości, mechanikę.
 - TABLE_TALK: rozmowa graczy między sobą poza grą, żarty, sprawy domowe.
-Pole action: NPC_INTERACTION, SKILL_CHECK, EXAMINE, MOVE, ATTACK (atak bronią albo pięścią), CAST_SPELL (${t.magic}), USE_ITEM, HEAL (leczenie siebie lub towarzysza: ${t.healing}), REST (odpoczynek, nocleg, sen), FLEE (ucieczka z walki) albo NONE.
+Pole action: NPC_INTERACTION, SKILL_CHECK, EXAMINE, MOVE, ATTACK (atak bronią albo pięścią), CAST_SPELL (${t.magic}), USE_ITEM, HEAL (leczenie siebie lub towarzysza: ${t.healing}), REST (tylko gdy gracz mówi, że bohater odpoczywa, kładzie się, śpi albo robi postój; robótka, śpiew, czekanie czy siedzenie przy czymś to nie odpoczynek), FLEE (ucieczka z walki) albo NONE.
 Pole skill: klucz umiejętności, jeśli działanie jest ryzykowne lub niepewne i wymaga testu, inaczej pusty napis. Dostępne: ${skills}.
-Pole difficulty: 0 gdy test niepotrzebny (zwykła rozmowa, oczywiste czynności), 5 łatwe, 10 średnie, 15 trudne, 20 bardzo trudne. Zwykła rozmowa z przyjazną postacią nie wymaga testu. Test potrzebny jest przy przekonywaniu kogoś niechętnego, kłamstwie, skradaniu, wspinaczce, szukaniu ukrytych rzeczy, walce, magii.
+Pole difficulty: 0 gdy test niepotrzebny (zwykła rozmowa, oczywiste czynności), 5 łatwe, 10 średnie, 15 trudne, 20 bardzo trudne. Zwykła rozmowa z przyjazną postacią nie wymaga testu. Test potrzebny jest przy przekonywaniu kogoś niechętnego, kłamstwie, skradaniu, wspinaczce, szukaniu ukrytych rzeczy, włamaniu (zamki, plomby, zabezpieczenia, kamery), walce, magii.
 Pole helped: true, jeśli drugi bohater wyraźnie pomaga w tej samej czynności.
 Pole risk: fizyczne niebezpieczeństwo, gdy się nie uda: 0 brak (rozmowa, szukanie, wiedza, zwykłe chodzenie), 1 siniaki (wspinaczka na płot, brodzenie w płytkiej wodzie, przejście po ciemku), 2 poważna rana (skok przez przepaść, pułapka, bójka), 3 śmiertelne zagrożenie. Oceniaj samą czynność, nie nastrój sceny: groza i mgła nie podnoszą ryzyka. Przy ATTACK zawsze 0, bo atak rozstrzyga silnik.
 Pole target: identyfikator postaci, przeciwnika, miejsca lub przedmiotu albo null. Przy HEAL imię leczonego bohatera.
 Pole spell: przy CAST_SPELL identyfikator ${t.spellGen} z listy ${t.spellsGen} bohatera, który najlepiej pasuje do tego, co gracz robi (np. rozmowa ze zwierzęciem, światło, ogień); null, gdy żaden nie pasuje. Przy innych akcjach null.
 Pole item: gdy bohater ${t.drink} albo podaje ${t.elixir} z listy jego ${t.elixirsGen}, jego identyfikator; inaczej null.
+Pole uses: rzeczy, które bohater musi mieć przy sobie, żeby to zrobić: to, co wyjmuje, oddaje, sprzedaje, pokazuje albo czego używa („pigułki”, „lina”, „latarka”), mianownikiem, najwyżej trzy. Bez pieniędzy, części ciała, rzeczy, które dopiero bierze, kupuje albo dostaje w tej scenie, i rzeczy należących do innych postaci świata. Zwykle pusta lista.
 Pytanie o możliwość działania nie jest jeszcze działaniem: „Czy mogę to zabrać?” do Mistrza Gry to GM_QUESTION, „Zabieram to” to GAME_ACTION.`;
   const foes = ctx.encounter ? ctx.encounter.foes.filter((f) => f.hp > 0 && !f.gone).map((f) => `${f.uid} (${f.name})`).join(', ') : '';
   const user = `Miejsce: ${ctx.location?.name ?? 'nieznane'}. Obecni: ${ctx.npcsPresent.map((n) => `${n.id} (${n.name})`).join(', ') || 'nikt'}. Inne miejsca: ${ctx.places.join(', ')}.${foes ? `\nTRWA WALKA. Przeciwnicy: ${foes}. Atak na przeciwnika to ATTACK z jego identyfikatorem w target.` : ''}
@@ -463,19 +487,21 @@ export function aftermathMessages(ctx: GameContext, exchange: string): ChatMessa
   const solo = ctx.heroes.length < 2;
   const heroOf = (seat: number) => ctx.heroes.find((h) => h.seatNo === seat)?.sheet.name ?? `bohatera gracza ${seat}`;
   const suggestRule = solo
-    ? '- suggestions1: 3 bardzo krótkie (2–6 słów) propozycje, co może zrobić jedyny bohater, w formie pierwszej osoby, np. „Oglądam ślady na progu”. Gra jest solo: nie proponuj rozmowy z innym graczem. suggestions2: pusta lista.'
-    : `- suggestions1 (dla ${heroOf(1)}) i suggestions2 (dla ${heroOf(2)}): po 3 bardzo krótkie (2–6 słów) propozycje, co może zrobić ten bohater, w formie pierwszej osoby, tak jak gracz powie to na głos, np. „Oglądam ślady na progu”, nigdy z imieniem mówiącego na początku. Każda to czynność samego bohatera, która coś zmienia: nie „obserwuję towarzysza” ani „słucham, co mówi drugi”. Propozycje dla obu bohaterów różnią się, bo każdy może zająć się czymś innym. O drugim bohaterze mów jego imieniem, nigdy „gracz 2”. Przedmiot w propozycji to rzecz, którą ten bohater ma przy sobie (Ekwipunek), albo coś, co leży w scenie; nigdy rzecz drugiego bohatera.`;
+    ? '- suggestions1: 3 bardzo krótkie (2–6 słów) propozycje trzech różnych czynności (nie dwa warianty jednej), co może zrobić jedyny bohater, w formie pierwszej osoby, np. „Oglądam ślady na progu”. Gra jest solo: nie proponuj rozmowy z innym graczem. suggestions2: pusta lista.'
+    : `- suggestions1 (dla ${heroOf(1)}) i suggestions2 (dla ${heroOf(2)}): po 3 bardzo krótkie (2–6 słów) propozycje trzech różnych czynności (nie dwa warianty jednej), co może zrobić ten bohater, w formie pierwszej osoby, tak jak gracz powie to na głos, np. „Oglądam ślady na progu”, nigdy z imieniem mówiącego na początku. Każda to czynność samego bohatera, która coś zmienia: nie „obserwuję towarzysza” ani „słucham, co mówi drugi”. Propozycje dla obu bohaterów różnią się, bo każdy może zająć się czymś innym. O drugim bohaterze mów jego imieniem, nigdy „gracz 2”. Przedmiot w propozycji to rzecz, którą ten bohater ma przy sobie (Ekwipunek), albo coś, co leży w scenie; nigdy rzecz drugiego bohatera.`;
   const dragging = ctx.chapterActions >= PACE_PUSH;
   const finalChapter = ctx.chapterId === campaign.pack.chapters.at(-1)?.id;
   const push = dragging ? ' Rozdział się dłuży: pierwsza propozycja ma być teraz czynem, który popycha cel, najlepiej wyjściem w drogę do miejsca, gdzie cel można osiągnąć (np. „Wyruszam tam, gdzie widziano ślady”), a nie kolejnym pytaniem o to samo w tym samym miejscu.' : '';
   const decide = dragging && finalChapter ? ' To ostatni rozdział: gdy bohaterowie stoją przed rozstrzygnięciem, propozycje to różne decyzje, które mogą zakończyć opowieść, wzięte z tego, co już padło w scenie (każda inna, bez zdradzania ukrytej prawdy), a nie kolejne oglądanie i dotykanie.' : '';
   const leadRule = `- Pierwsza propozycja dla każdego bohatera ma prowadzić do celu bieżącego rozdziału przez coś, co bohaterowie już znają albo widzą: konkretne miejsce, postać albo przedmiot, np. „Idę do kuźni zapytać o klucz”. Wskazuj trop, nie zdradzaj rozwiązania ani nie przepisuj celu. Nie powtarzaj propozycji, które gracz już wykonał.${push}${decide}`;
   const system = `Jesteś skrybą gry fabularnej. Po każdej scenie zapisujesz skutki tej wymiany: to, co się stało, nie zamiary ani to, co może się stać. Zwracasz wyłącznie JSON.
-- journal: 0–2 krótkie wpisy do dziennika bohaterów (seat "all" dla wspólnych, "1" lub "2" dla jednego gracza), tylko z tego, co bohaterowie w tej wymianie naprawdę usłyszeli albo zobaczyli; nigdy sekretów, których narracja nie ujawniła (imienia, którego nikt nie wypowiedział, rzeczy, której nikt nie odczytał), zwykle pusta lista. Trop (kind "clue") to fakt, który pomaga rozwikłać tajemnicę rozdziału albo prowadzi dalej: imię, miejsce, przedmiot, sprzeczność w zeznaniach. Zadań tu nie wpisuj, od tego jest pole goals. Słowa postaci (ktoś o coś pyta, ostrzega, prosi, czegoś się boi) to nie trop; trop to nowy fakt, którego bohaterowie wcześniej nie znali. Nie zapisuj przebiegu walki, ran, nastroju, pogody, odgłosów ani tego, co bohater właśnie zrobił. Nie powtarzaj dziennika.
+- journal: 0–2 krótkie wpisy do dziennika bohaterów (seat "all" dla wspólnych, "1" lub "2" dla jednego gracza), tylko z tego, co bohaterowie w tej wymianie naprawdę usłyszeli albo zobaczyli; nigdy sekretów, których narracja nie ujawniła (imienia, którego nikt nie wypowiedział, rzeczy, której nikt nie odczytał), zwykle pusta lista. Trop (kind "clue") to fakt, który pomaga rozwikłać tajemnicę rozdziału albo prowadzi dalej: imię, miejsce, przedmiot, sprzeczność w zeznaniach. Zadań tu nie wpisuj, od tego jest pole goals. Słowa postaci (ktoś o coś pyta, ostrzega, prosi, czegoś się boi) to nie trop; trop to nowy fakt, którego bohaterowie wcześniej nie znali. Odpowiedź na żart albo błahe pytanie gracza (cena mgły, czy ryby czytają dane) też nie: trop musi mieć znaczenie dla przygody. Nie zapisuj przebiegu walki, ran, nastroju, pogody, odgłosów ani tego, co bohater właśnie zrobił. Nie powtarzaj dziennika.
 - daysPassed: ile dni minęło w tej wymianie: 1, gdy bohaterowie przespali noc albo czekali do rana; tyle, ile trwała podróż, gdy wędrowali kilka dni; inaczej 0 (rozmowa, walka, przejście do sąsiedniego miejsca to ten sam dzień).
-- standing: gdy bohaterowie w tej wymianie wyraźnie pomogli jakiemuś stronnictwu świata albo mu zaszkodzili (wykonali zlecenie, ocalili jego człowieka, zdradzili, okradli, zabili jego ludzi), wpis {faction, delta od -2 do 2, reason}. Same rozmowy i drobne grzeczności się nie liczą; 2 tylko za wielką przysługę albo wielką krzywdę. Dozwolone: ${ctx.factions.join(', ') || 'brak, więc pusta lista'}. Zwykle pusta lista.
+- timeOfDay: pora dnia po tej wymianie, tylko gdy się zmieniła: „rano”, „południe”, „popołudnie”, „wieczór” albo „noc” (po przespanej nocy „rano”, po czekaniu do zmroku „wieczór”); inaczej null.
+- minutesPassed: ile mniej więcej minut trwała ta wymiana: słowo albo rzut oka 1–3, rozmowa 3–10, przejście przez budynek albo ulicę 5–15, dłuższe szukanie, praca czy czekanie tyle, ile trwało; przespana noc i podróż na dni idą w daysPassed.
+- standing: gdy bohaterowie w tej wymianie wyraźnie pomogli jakiemuś stronnictwu świata albo mu zaszkodzili (wykonali zlecenie, ocalili jego człowieka, zdradzili, okradli, zabili jego ludzi), wpis {faction, delta od -2 do 2, reason}. Same rozmowy i drobne grzeczności się nie liczą, tak samo przekupienie, zagadanie albo oszukanie strażnika, żeby przepuścił (to sprawa z tym jednym człowiekiem, nie przysługa dla stronnictwa); 2 tylko za wielką przysługę albo wielką krzywdę. Dozwolone: ${ctx.factions.join(', ') || 'brak, więc pusta lista'}. Zwykle pusta lista.
 - goals: 0–2 nowe cele bohaterów, które pojawiły się w tej wymianie (cel to sprawa na dłużej niż ta scena: zlecenie, obietnica, cel podróży, tajemnica do wyjaśnienia; nie najbliższy krok, który bohater zaraz zrobi, jak „kupić wodę”, „otrzymać zapasy”, „zapytać o imię”), pisane tak, jak bohaterowie je rozumieją: krótko, w bezokoliczniku, np. „Dowiedzieć się, kim jest ósmy gość z księgi”, „Odnieść Jorunn zgubiony klucz”. kind "main" to cel, który pcha główną historię: bohaterowie właśnie zrozumieli, co trzeba zrobić dalej (ktoś ich poprosił, odkryli trop, wskazano im miejsce). kind "side" to sprawa poboczna: prośba, zlecenie, obietnica, prywatna sprawa bohatera. Cel ma wynikać z tego, co padło przy stole: nigdy sekret, którego narracja nie ujawniła, ani cel rozdziału przepisany z notatek Mistrza Gry. Rada, przestroga albo sposób zachowania („uważaj na strażników”, „nie zadawaj pytań”) to nie cel. Każde zlecenie albo prośba z innym adresatem, miejscem lub rzeczą to osobny cel, także gdy dotyczy tego samego miasta. Nie powtarzaj celów, które już są. Na początku opowieści, zanim cokolwiek się wyjaśni, pusta lista; zwykle pusta.
-- relations: zmiany nastawienia postaci niezależnych, tylko gdy coś to wyraźnie zmieniło: {npc, seat, delta od -2 do 2, kind, reason}. seat: "1" albo "2", gdy zmiana dotyczy jednego bohatera (zwykle tego, który działał: pomógł, obraził, uwiódł, okłamał); "all" tylko wtedy, gdy cała drużyna razem coś zrobiła. kind: nowy rodzaj więzi z tym bohaterem, tylko gdy ta wymiana go wyraźnie zmieniła: "love", gdy między nim a postacią zaszło coś miłosnego (pocałunek, wyznanie, wspólna noc) i postać to odwzajemnia; "friend", gdy zostali przyjaciółmi; "hate", gdy bohater wyrządził jej krzywdę, której nie wybaczy (zdrada, upokorzenie, zabity bliski); "fear", gdy ją zastraszył albo pokazał, że może ją zabić; "none", gdy dotychczasowa więź się skończyła (rozstanie, pojednanie wrogów); inaczej null.
+- relations: zmiany nastawienia postaci niezależnych, tylko gdy coś to wyraźnie zmieniło: {npc, seat, delta od -2 do 2, kind, reason}. seat: "1" albo "2", gdy zmiana dotyczy jednego bohatera (zwykle tego, który działał: pomógł, obraził, uwiódł, okłamał); "all" tylko wtedy, gdy cała drużyna razem coś zrobiła. kind: nowy rodzaj więzi z tym bohaterem, tylko gdy ta wymiana go wyraźnie zmieniła: "love", gdy między nim a postacią zaszło coś miłosnego (pocałunek, wyznanie, wspólna noc) i postać to odwzajemnia; "friend", gdy zostali przyjaciółmi (jedna łapówka, udany handel, wymiana czy przysługa to jeszcze nie przyjaźń: wtedy wystarczy delta); "hate", gdy bohater wyrządził jej krzywdę, której nie wybaczy (zdrada, upokorzenie, zabity bliski); "fear", gdy ją zastraszył albo pokazał, że może ją zabić; "none", gdy dotychczasowa więź się skończyła (rozstanie, pojednanie wrogów); inaczej null.
 - moveTo: identyfikator innego miejsca niż obecne, jeśli bohaterowie właśnie się tam przenieśli, także gdy narracja mówi to mimochodem („wracacie na górę”, „wchodzicie z powrotem do izby”, „schodzicie do piwnicy”); inaczej null. Dozwolone: ${ctx.places.join(', ')}.
 - newPlace: gdy bohaterowie w tej wymianie naprawdę doszli do miejsca, którego nie ma wśród dozwolonych w moveTo (brama miasta, dziedziniec twierdzy, karczma w innej wsi), także gdy tylko wyszli z budynku na ulicę, plac albo podwórze przed nim (np. „Ulica przed karczmą”), albo ruszyli w drogę (wóz, sanie, łódź albo koń rusza z nimi, wychodzą na trakt) i opowieść jest już w drodze, wtedy miejscem jest sama droga, np. „Na wozie, trakt w zamieci”, z road: true, a picture opisuje pojazd (taki sam jak w poprzednim miejscu) i drogę, którą jedzie, lista z jednym wpisem ${newPlaceEntry(ctx, 'każda w tym samym kształcie co wpis w extras niżej (same: null)')}; moveTo wtedy null. Nie wtedy, gdy dopiero idą albo widzą je z daleka. Inaczej pusta lista.
 - npcsPresent: identyfikatory postaci obecnych w scenie po tej wymianie. Gdy bohaterowie przeszli w inne miejsce, tylko ci, o których narracja mówi, że idą z nimi albo że są w nowym miejscu; nieznajomy w nowym miejscu to nigdy ktoś z listy, chyba że narracja go nazwała. Dozwolone (w nawiasie, jak nazywa je stół): ${campaign.npcs.map((n) => `${n.id} (${nameLabel(n, ctx.knownNames[n.id])})`).join(', ')}. Identyfikator to tylko klucz: w propozycjach, dzienniku i celach nazywaj postać tak, jak w nawiasie.
@@ -485,11 +511,12 @@ ${leadRule}
 - privateMessages: ${solo ? 'gra jest solo, zawsze pusta lista.' : 'najwyżej jedna prywatna wiadomość dla jednego gracza, tylko gdy jego bohater zauważa coś, czego drugi nie widzi (np. dzięki Czujności). Zwykle pusta lista.'}
 - combat: ${ctx.encounter ? 'walka już trwa, zawsze pusta lista.' : `identyfikatory istot, które w tej wymianie faktycznie zaatakowały bohaterów albo z którymi bohaterowie właśnie zaczęli walkę (jedna istota może być kilka razy, gdy jest ich kilka). Istoty tylko wspomniane, widziane w oddali, martwe albo czające się w tle to jeszcze nie walka. Dozwolone: ${ctx.threats.map((e) => e.id).join(', ') || 'brak, więc pusta lista'}. Zwykle pusta lista.`}
 - milestone: kamień milowy fabuły w 3–8 słowach, gdy w tej wymianie bohaterowie dokonali ważnego odkrycia, rozwiązali konflikt albo podjęli ważną decyzję, np. „Odkrycie zeszytu zapomnianych imion”. Inaczej null. Rozmowa, rozglądanie się, zwykła walka i drobne tropy to nie kamień milowy: zwykle null.
-- chapterDone: true tylko wtedy, gdy cel bieżącego rozdziału został już w pełni osiągnięty (w tej wymianie albo wcześniej). Gdy cel ma kilka części („odnaleźć… i zdecydować…”, „zdobyć… i uciec…”), muszą się spełnić wszystkie: samo odkrycie nie zamyka rozdziału, w którym trzeba jeszcze coś postanowić albo zrobić. Inaczej false.
+- chapterDone: true tylko wtedy, gdy cel bieżącego rozdziału został już w pełni osiągnięty (w tej wymianie albo wcześniej). Gdy cel ma kilka części („odnaleźć… i zdecydować…”, „zdobyć… i uciec…”), muszą się spełnić wszystkie: samo odkrycie nie zamyka rozdziału, w którym trzeba jeszcze coś postanowić albo zrobić. Termin w celu („przed 3:17”, „zanim…”) to presja, nie osobna część: minięta godzina nie cofa tego, co bohaterowie zrobili, chyba że opowieść mówi, że nie zdążyli. Inaczej false.
 - chapterAhead: gracze czasem wyprzedzają fabułę. Jeśli cel bieżącego rozdziału jest osiągnięty (chapterDone: true), a w dotychczasowej historii (dziennik, wymiana) cel któregoś z dalszych rozdziałów też już się spełnił, podaj identyfikator najdalszego takiego rozdziału. Potrzebny jest twardy fakt, który odpowiada temu celowi (np. tajemnica wyjaśniona przy świadkach, sprawca zdemaskowany, przedmiot odzyskany), a nie nastrój, groza ani przeczucie. Zwykle null.
 - Dalsze rozdziały znasz tylko po to, by ocenić chapterAhead. Gracze ich nie znają: nigdy nie używaj ich celów ani treści w journal, milestone, suggestions ani privateMessages.
 - combatOver: true tylko gdy trwała walka i przeciwnicy właśnie uciekli, poddali się albo dali się przekonać lub odstraszyć. Inaczej false.
-- picture: gdy w tej wymianie w miejscu sceny zaszło coś, co widać gołym okiem i warto pokazać na obrazie (ktoś upadł i leży, zostało ciało, bohater wpadł do dołu, coś wynurza się ze śniegu, wybuchł ogień, drzwi wyrwało z zawiasów), jedno polecenie PO ANGIELSKU do przerobienia obecnego obrazu tej sceny: zacznij od „Add” (dorysuj) albo „Change” (zmień coś, co już tam jest), potem kto albo co, jak wygląda, gdzie jest i co robi, np. „Add a plump woman in a stained apron lying unconscious on the floor by the fireplace”. Nigdy nie każ zmieniać zwierzęcia ani przedmiotu w postać, jeśli to się nie stało w opowieści. Postacie opisuj wyglądem, nigdy imieniem, i trzymaj się ich wyglądu z listy niżej (wiek, płeć, strój), nie zgaduj. Postać jest małą częścią całej sceny, widzianą z daleka, nigdy zbliżeniem twarzy ani portretem. Inaczej null: rozmowa, pytanie, myślenie, rozglądanie się, gesty (wskazywanie, nachylanie się, kiwanie głową) i podchodzenie do kogoś nie zmieniają obrazu. Gdy nie jesteś pewien, kto jak wygląda, też null. Rysuj tylko bohaterów i postacie obecne w ${ctx.location?.name ?? 'tym miejscu'} (lista niżej); kogoś, kogo tu nie ma, nigdy. Gdy wymiana kończy się gdzie indziej niż w ${ctx.location?.name ?? 'tym miejscu'} (bohaterowie wyszli, wrócili na górę, przeszli do innej izby), null.${lookList(ctx.npcsPresent)}
+- picture: gdy w tej wymianie w miejscu sceny zaszło coś, co widać gołym okiem i warto pokazać na obrazie (ktoś upadł i leży, zostało ciało, bohater wpadł do dołu, coś wynurza się ze śniegu, wybuchł ogień, drzwi wyrwało z zawiasów), jedno polecenie PO ANGIELSKU do przerobienia obecnego obrazu tej sceny: zacznij od „Add” (dorysuj) albo „Change” (zmień coś, co już tam jest), potem kto albo co, jak wygląda, gdzie jest i co robi, np. „Add a plump woman in a stained apron lying unconscious on the floor by the fireplace”. Nigdy nie każ zmieniać zwierzęcia ani przedmiotu w postać, jeśli to się nie stało w opowieści. Postacie opisuj wyglądem, nigdy imieniem, i trzymaj się ich wyglądu z listy niżej (wiek, płeć, strój), nie zgaduj. Postać jest małą częścią całej sceny, widzianą z daleka, nigdy zbliżeniem twarzy ani portretem. Inaczej null: rozmowa, pytanie, myślenie, rozglądanie się, gesty (wskazywanie, nachylanie się, kiwanie głową) i podchodzenie do kogoś nie zmieniają obrazu. Gdy nie jesteś pewien, kto jak wygląda, też null. Rysuj tylko bohaterów i postacie obecne w ${ctx.location?.name ?? 'tym miejscu'} (lista niżej); kogoś, kogo tu nie ma, nigdy. Gdy wymiana kończy się gdzie indziej niż w ${ctx.location?.name ?? 'tym miejscu'} (bohaterowie wyszli, wrócili na górę, przeszli do innej izby), null. Co dzieje się w innym miejscu, o którym narracja tylko wspomina (ekran w innej sali, głos z innego piętra), nie trafia na obraz: null.${lookList(ctx.npcsPresent)}
+- pictureSeen: gdy picture nie jest null, zdanie z narracji, które pokazuje tę zmianę, przepisane dosłownie; inaczej null.
 - looks: gdy w tej wymianie wygląd kogoś z obecnych postaci niezależnych wyraźnie i na dłużej się zmienił (blednie i znika, przezroczysty, ranny, zakrwawiony, przemoczony, w innym stroju, zdjął kaptur albo maskę, postarzał się), wpis {npc: identyfikator z listy npcsPresent, look: jego wygląd teraz, jednym zdaniem po polsku, change: polecenie po angielsku do przerobienia jego portretu, zaczynając od „Make” albo „Change”, np. „Make him pale and half transparent, his edges fading into mist”}. Gest, mina, chwilowe uczucie albo światło to nie zmiana wyglądu. Zwykle pusta lista.
 - placeChange: jedno krótkie zdanie o trwałej zmianie, którą bohaterowie zostawili w miejscu ${ctx.location?.id ?? 'sceny'} (tam, gdzie toczyła się wymiana), np. „Drzwi chaty są wyważone”, „Latarnia znów świeci”, „Na placu leży martwy wilk”. Tylko zmiana, którą zastanie każdy, kto tu przyjdzie później: zniszczenie, naprawa, ogień, zabrany albo zostawiony przedmiot. Rozmowa, rozglądanie się i nastrój to nie zmiana. Zwykle null.
 - deed: gdy bohaterowie w tej wymianie zrobili coś, co ludzie zapamiętają i o czym będą mówić (podpalenie, zabójstwo, kradzież na oczach innych, napaść, uratowanie komuś życia, wielka hojność, publiczne upokorzenie kogoś), {text: jedno zdanie po polsku, kto co zrobił, gdzie i z jakim skutkiem, np. „Gwidon podpalił karczmę Dun Morvah kulą ognia, goście uciekali w zamieć”, witnesses: identyfikatory postaci z listy obecnych, które to widziały, loud: 0 gdy wiedzą tylko świadkowie, 1 gdy mówi o tym całe miejsce i okolica, 2 gdy wieść rozniesie się dalej, do innych osad i miast}. Rozmowa, zakupy, rozglądanie się, drobna sprzeczka i zwykła walka z potworem to nie czyn: zwykle null.
@@ -528,7 +555,7 @@ Każdy wpis ma evidence: dosłowny fragment tej tury (słowa gracza albo narracj
 - coins: bohater naprawdę dostał pieniądze (zapłata, zaliczka, nagroda, łup, sprzedaż) albo naprawdę zapłacił. {seat, delta, evidence, consent}: delta w ${t.currencyIn}, dodatnia przy wpływie, ujemna przy wydatku. Kwota musi padać w evidence albo consent, cyframi albo słownie. Gracze mówią o pieniądzach potocznie („złoto”, „kasa”, „monety”): to zawsze ${t.currency} gry, jeden do jednego, bez przeliczania. Gdy kwota pada w innym zdaniu niż przekazanie pieniędzy, połącz oba fragmenty wielokropkiem: „Pięćdziesiąt kredytów, jak obiecałem… Kilon bierze pieniądze”. Wydatek zawsze z consent. Wpis dopiero wtedy, gdy pieniądze w tej turze naprawdę przeszły z ręki do ręki (odlicza, wręcza, płaci, bierzesz pieniądze). Obietnica zapłaty i zapłata warunkowa („jeśli to zrobisz, dostaniesz pięćdziesiąt teraz, a resztę po robocie”, „zapłacę ci”), podana cena, oferta, targowanie się, pytanie o cenę, sakiewka położona na stole i pokazany towar to jeszcze nie wpis.
 - items: zwykłe przedmioty (list, klucz, mapa, narzędzie, broń), które bohater naprawdę dostał, wziął, kupił albo znalazł (gone: false), albo oddał, zgubił, zużył, zostawił (gone: true). {seat, name, count, gone, evidence, consent}: name to krótka nazwa w liczbie pojedynczej i bez liczebnika („Bukłak z wodą”, nie „Trzy bukłaki”), przy oddaniu taka jak w ekwipunku; count to liczba sztuk. Każda rzecz to osobny wpis. Pieniądze to coins, nie przedmiot: sakiewka z monetami to tylko coins. Rzecz, którą bohater wyjmuje z kieszeni, torby albo plecaka, już była jego: to nie zdobycz, nie wpisuj jej. Rzecz zabrana dla kogoś albo podana komuś do obejrzenia zmienia tylko to, co padło w turze. Rzecz z ekwipunku drugiego bohatera przechodzi tylko wtedy, gdy gracz tamtego bohatera sam ją oddaje w tej turze: wtedy dwa wpisy, gone u oddającego z jego consent i zysk u biorącego.${shop ? `\n- elixirs: ${t.elixir} dostany, kupiony albo znaleziony: {seat, id z listy ${t.elixirsGen}, count, evidence, consent}; oddany albo sprzedany ma count ujemny. ${t.used} ${t.elixir} liczy silnik, nie wpisuj go. Kupno ${t.elixirGen} to dwa wpisy: elixirs i coins z ujemną ceną z listy. Rzecz z listy ${t.elixirsGen} (${ruleset.elixirs.slice(0, 3).map((e) => e.name).join(', ')} i inne) to zawsze elixirs, nigdy items.` : ''}
 - goalsDone: numery otwartych celów, które narracja w tej turze pokazała jako zrobione (rzecz dostarczona, człowiek odnaleziony, zapłata odebrana, tajemnica wyjaśniona). {id, evidence}: evidence z narracji. evidence ma sam w sobie pokazywać, że cel jest zrobiony: przy celu „dowiedzieć się, kto…” odpowiedź na to pytanie. Przyjęcie zlecenia, obietnica, wyruszenie w drogę, samo imię albo wzmianka o kimś, rozmowa na temat celu, przykrywka albo wymówka postaci i sama deklaracja gracza „zrobione” to nie osiągnięcie. Strata, porażka albo coś zniszczone to nigdy goalsDone.
-- goalsLost: numery otwartych celów (bez 0), których narracja w tej turze pokazała, że nie da się ich już osiągnąć: rzecz bezpowrotnie stracona albo zniszczona, człowiek, którego trzeba było uratować, zginął albo przepadł, szansa minęła na dobre; także cel, z którego gracz sam wyraźnie zrezygnował (odmawia, „idź sam”, „nie idę”, „odpuszczam”). {id, evidence}: evidence z narracji, pokazujące tę stratę („Straciliście kod dostępu”), a przy rezygnacji słowa gracza, w których rezygnuje („Idź sam, poradzisz sobie”). Przegrana walka, ucieczka, opóźnienie, zniszczony sprzęt, ból czy zwątpienie to nie strata celu, dopóki da się go jeszcze zrobić: gdy ta sama narracja pokazuje, że osoba wciąż żyje albo mówi, a rzecz wciąż jest, cel trwa. Ten sam cel nigdy nie trafia naraz do goalsDone i goalsLost.
+- goalsLost: numery otwartych celów (bez celu rozdziału), których narracja w tej turze pokazała, że nie da się ich już osiągnąć: rzecz bezpowrotnie stracona albo zniszczona, człowiek, którego trzeba było uratować, zginął albo przepadł, szansa minęła na dobre; także cel, z którego gracz sam wyraźnie zrezygnował (odmawia, „idź sam”, „nie idę”, „odpuszczam”). {id, evidence}: evidence z narracji, pokazujące tę stratę („Straciliście kod dostępu”), a przy rezygnacji słowa gracza, w których rezygnuje („Idź sam, poradzisz sobie”). Przegrana walka, ucieczka, opóźnienie, zniszczony sprzęt, ból czy zwątpienie to nie strata celu, dopóki da się go jeszcze zrobić: gdy ta sama narracja pokazuje, że osoba wciąż żyje albo mówi, a rzecz wciąż jest, cel trwa. Ten sam cel nigdy nie trafia naraz do goalsDone i goalsLost.
 - companions: postać z listy obecnych, która w tej turze wyraźnie dołączyła do drużyny i rusza dalej z bohaterami (join: true), albo towarzysz, który odszedł albo został (join: false). {npc: identyfikator, join, evidence}. Rozmowa, prośba, pomoc na miejscu, rzecz zabrana dla kogoś i słowo „towarzysząca” w opisie to nie dołączenie. Wyjście z kimś z pomieszczenia, odprowadzenie go i wspólne przejście kawałka drogi też nie: dołącza tylko ten, kogo narracja pokazuje, jak zgadza się iść z bohaterami dalej, i evidence dołączenia pochodzi z narracji.
 Przykłady:
 - Gracz: „Przyjmuję zlecenie.” Narracja: „Kasimir odlicza pięćdziesiąt kredytów zaliczki.” Wpis: coins [{seat: "1", delta: 50, evidence: "Kasimir odlicza pięćdziesiąt kredytów zaliczki", consent: null}].
@@ -540,10 +567,11 @@ Przykłady:
     return `- gracz ${h.seatNo}: ${h.sheet.name}, ${t.purse.toLowerCase()}: ${h.sheet.coins ?? 0} ${t.currencyShort}, ekwipunek: ${carried(ruleset, h.sheet.equipment).join(', ') || 'nic'}${bottles.length ? `, ${t.elixirPlural}: ${bottles.join(', ')}` : ''}`;
   });
   // The chapter's goal on the screens is 0 while it is open: reaching the place it names closes it, though the chapter goes on.
+  // Written "cel 5: …", not "5. …": a list "0. X; 2. Y; 5. Z" read as places gave goal 1 for the first one (16.12.2026).
   const goals = ctx.goals;
   const user = `Bohaterowie:
 ${heroes.join('\n')}${shop ? `\n${t.elixirPage.title}: ${ruleset.elixirs.map((e) => `${e.id} (${e.name}${e.price ? `, ${e.price} ${t.currencyShort}` : ', nie na sprzedaż'})`).join(', ')}.` : ''}
-Otwarte cele: ${goals.map((g) => `${g.id}. ${g.text}`).join('; ') || 'brak, więc goalsDone i goalsLost puste'}.
+Otwarte cele (numer to id celu, nie miejsce na liście): ${goals.map((g) => `cel ${g.id}: ${g.text}${g.id === 0 ? ' (cel rozdziału)' : ''}`).join('; ') || 'brak, więc goalsDone i goalsLost puste'}.
 Obecni: ${ctx.npcsPresent.map((n) => `${n.id} (${nameLabel(n, ctx.knownNames[n.id])})`).join(', ') || 'nikt'}.
 Towarzysze drużyny: ${ctx.companions.join(', ') || 'brak'}.
 Ta tura:
@@ -569,11 +597,27 @@ export function chapterCheckMessages(ctx: GameContext, goal: string): ChatMessag
   return [
     {
       role: 'system',
-      content: 'Sprawdzasz przebieg gry fabularnej. Zwracasz wyłącznie JSON. reached: true tylko wtedy, gdy w historii poniżej jest konkretne zdarzenie, które spełnia podany cel. Liczy się to, co naprawdę padło w opowieści (streszczenie i ostatnie wypowiedzi); dziennik to tylko notatki pomocnicze i sam wpis w nim nie jest dowodem. Gdy cel ma kilka części (np. odnaleźć coś i zdecydować, co z tym zrobić), muszą się wydarzyć wszystkie. Nastrój, groza, przeczucia, plotki i to, co dopiero może się stać, nie wystarczą; pytanie Mistrza Gry, czy bohater coś zrobi („czy wypowiesz jego imię?”), ani zapowiedź, że ktoś zaraz to zrobi, też nie. Słowa postaci, które mogą być przykrywką albo wymówką („tylko odzyskujemy mienie firmowe”), nie wyjaśniają tajemnicy, dopóki opowieść ich nie potwierdzi. Przykład: cel „odnaleźć imię i zdecydować, co z nim zrobić”: samo odnalezienie imienia to false, odnalezienie i podjęta decyzja to true, także opisane innymi słowami. evidence: to zdarzenie jednym zdaniem, a gdy go nie ma, pusty napis.',
+      content: 'Sprawdzasz przebieg gry fabularnej. Zwracasz wyłącznie JSON. reached: true tylko wtedy, gdy w historii poniżej jest konkretne zdarzenie, które spełnia podany cel. Liczy się to, co naprawdę padło w opowieści (streszczenie i ostatnie wypowiedzi); dziennik to tylko notatki pomocnicze i sam wpis w nim nie jest dowodem. Gdy cel ma kilka części (np. odnaleźć coś i zdecydować, co z tym zrobić), muszą się wydarzyć wszystkie. Nastrój, groza, przeczucia, plotki i to, co dopiero może się stać, nie wystarczą; pytanie Mistrza Gry, czy bohater coś zrobi („czy wypowiesz jego imię?”), ani zapowiedź, że ktoś zaraz to zrobi, też nie. Słowa postaci, które mogą być przykrywką albo wymówką („tylko odzyskujemy mienie firmowe”), nie wyjaśniają tajemnicy, dopóki opowieść ich nie potwierdzi. Przykład: cel „odnaleźć imię i zdecydować, co z nim zrobić”: samo odnalezienie imienia to false, odnalezienie i podjęta decyzja to true, także opisane innymi słowami. Termin w celu („przed 3:17”, „zanim czyściciele…”, „przed świtem”) to presja opowieści, a nie osobna część: gdy reszta celu się wydarzyła, nie odrzucaj go tylko dlatego, że godzina w opowieści już minęła albo nikt jej nie podał. Odrzuć go z powodu terminu tylko wtedy, gdy opowieść wprost mówi, że bohaterowie nie zdążyli i przez to przegrali. evidence: to zdarzenie jednym zdaniem, a gdy go nie ma, pusty napis.',
     },
     {
       role: 'user',
       content: `Cel do sprawdzenia: ${goal}\nStreszczenie dotychczasowej gry: ${ctx.summary || 'brak'}\nDziennik bohaterów: ${ctx.journal.join(' | ') || 'pusty'}\nOstatnie wypowiedzi:\n${ctx.recent.map((r) => `${r.speakerName}: ${r.text}`).join('\n') || 'brak'}`,
+    },
+  ];
+}
+
+/** Is a clue the scribe wrote worth the journal? Asked on its own, with the chapter's secrets in view, so a fact that leads somewhere stays and small talk about the world goes. */
+export function clueCheckMessages(ctx: GameContext, clue: string): ChatMessage[] {
+  const { campaign } = ctx.bundle;
+  const chapter = campaign.pack.chapters.find((c) => c.id === ctx.chapterId) ?? campaign.pack.chapters[0];
+  return [
+    {
+      role: 'system',
+      content: 'Oceniasz wpis do dziennika bohaterów gry fabularnej. Dziennik ma być krótki i przydatny: zostają w nim tylko tropy. Zwracasz wyłącznie JSON. helps: true tylko wtedy, gdy wpis podaje konkretny fakt, który przybliża bohaterów do celu rozdziału albo do jednego z ich celów, albo odsłania kawałek tajemnicy: imię albo miejsce, które trzeba odwiedzić albo skąd coś działa (skąd dobiega głos, gdzie ktoś czeka), przedmiot, który coś otwiera albo dowodzi, sprzeczność w zeznaniach, czyjś ukryty motyw, termin albo zagrożenie, które zmienia plan. helps: false dla ogólników o świecie i ludziach („Lokatorzy mają ciężkie życie”, „W barze jest tłoczno”), cudzych nastrojów, uprzejmości, cen i spraw codziennych, odpowiedzi na żarty i błahe pytania, opisu tego, co bohater właśnie zrobił, oraz gdy dziennik mówi już to samo innymi słowami. Gdy masz wątpliwość, false. why: kilka słów uzasadnienia.',
+    },
+    {
+      role: 'user',
+      content: `Cel rozdziału: ${chapter?.goal ?? 'brak'}\nCo się kryje w tym rozdziale (bohaterowie jeszcze tego nie wiedzą): ${[...(chapter?.secrets ?? []), ...campaign.pack.gmSecrets].join(' ') || 'brak'}\nCele bohaterów: ${ctx.goals.map((g) => g.text).join(' | ') || 'brak'}\nDziennik bohaterów: ${ctx.journal.join(' | ') || 'pusty'}\nWpis do oceny: ${clue}`,
     },
   ];
 }
@@ -619,7 +663,7 @@ export function condenseMessages(older: string): ChatMessage[] {
 export const CREATOR_ORDER: CreatorStage[] = ['concept', 'archetype', 'ancestry', 'strength', 'details', 'confirm'];
 
 const STAGE_GOAL: Record<CreatorStage, string> = {
-  concept: 'Zapytaj krótko, najwyżej dwoma prostymi zdaniami (gracz słyszy to na głos i odpowiada mówiąc, więc nie pisz „napisz”), kim jest jego bohater: jak się nazywa i czym zajmował się, zanim trafił do tej historii. Daj przykład odpowiedzi, np. „Jestem Lira, była złodziejka, która ukradła nie to, co trzeba”.',
+  concept: 'Zapytaj krótko, najwyżej dwoma prostymi zdaniami (gracz słyszy to na głos i odpowiada mówiąc, więc nie pisz „napisz”), kim jest jego bohater: jak się nazywa i czym zajmował się, zanim trafił do tej historii. Daj przykład odpowiedzi z tego świata, np. „Jestem {example}”.',
   archetype: 'Zapytaj, jaką ścieżkę wybiera bohater: przedstaw krótko, że do wyboru są role widoczne na ekranie telefonu. Nawiąż do tego, co gracz powiedział o bohaterze, i zaproponuj jedną z listy po nazwie.',
   ancestry: 'Zapytaj, z jakiego ludu pochodzi bohater. Wspomnij, że opisy ludów są na telefonie.',
   strength: 'Zapytaj, w czym bohater jest naprawdę dobry, co jest jego mocną stroną. Wymień kilka cech z telefonu w naturalny sposób.',
@@ -629,14 +673,22 @@ const STAGE_GOAL: Record<CreatorStage, string> = {
   done: '',
 };
 
-export function creatorSayMessages(ruleset: Ruleset, stage: CreatorStage, draft: CreatorDraftView, history: { role: 'gm' | 'player'; text: string }[], tone: Tone, worldName: string): ChatMessage[] {
+/** A concept example for the creator's question, from the world's own ("Mara, była rzeczniczka korporacji..."), so a neon city does not get a herbalist; without the name for a hero already named. */
+function conceptExample(examples: readonly string[], named: boolean): string {
+  const e = examples[0] ?? 'Lira, była złodziejka, która ukradła nie to, co trzeba';
+  if (!named) return e;
+  const what = e.includes(', ') ? e.slice(e.indexOf(', ') + 2) : e;
+  return what.charAt(0).toUpperCase() + what.slice(1);
+}
+
+export function creatorSayMessages(ruleset: Ruleset, stage: CreatorStage, draft: CreatorDraftView, history: { role: 'gm' | 'player'; text: string }[], tone: Tone, worldName: string, examples: readonly string[] = []): ChatMessage[] {
   const known = describeDraft(ruleset, draft);
   const system = `Jesteś Mistrzem Gry i prowadzisz rozmowę, w której gracz tworzy bohatera do gry fabularnej w świecie ${worldName}. Gracz gra pierwszy raz. Mówisz na głos przez syntezator, więc pisz naturalne, krótkie zdania: najwyżej 3 zdania i jedno pytanie. Bez list, bez markdown, bez emoji, bez prefiksu NARRATOR.
 Ton rozmowy: ciepło, z nutą grozy i czarnego humoru (humor ${tone.humor}/3, groza ${tone.horror}/3). Reaguj krótko na odpowiedź gracza, zanim zadasz następne pytanie.
 Nie znasz płci gracza ani bohatera, dopóki z rozmowy nie wynika: do tego czasu pisz bez form rodzajowych (np. „czym się zajmujesz”, „kim jest twój bohater”, nie „zajmowałeś”). Nie zaczynaj od powitania „Witaj”.`;
   const convo = history.slice(-6).map((h) => `${h.role === 'gm' ? 'MG' : 'Gracz'}: ${h.text}`).join('\n');
   const choices = stage === 'archetype' ? `\nŚcieżki do wyboru (nie podawaj ich liczby, nie wymyślaj innych): ${ruleset.archetypes.map((a) => a.name).join(', ')}.` : '';
-  const user = `${known ? `Co już wiemy o bohaterze: ${known}\n` : ''}${convo ? `Rozmowa do tej pory:\n${convo}\n` : ''}Twoje zadanie teraz: ${stage === 'concept' && draft.name ? conceptGoal(draft.name) : STAGE_GOAL[stage]}${choices}`;
+  const user = `${known ? `Co już wiemy o bohaterze: ${known}\n` : ''}${convo ? `Rozmowa do tej pory:\n${convo}\n` : ''}Twoje zadanie teraz: ${stage === 'concept' && draft.name ? conceptGoal(draft.name, conceptExample(examples, true)) : STAGE_GOAL[stage].replace('{example}', conceptExample(examples, false))}${choices}`;
   return [
     { role: 'system', content: system },
     { role: 'user', content: user },
@@ -644,8 +696,8 @@ Nie znasz płci gracza ani bohatera, dopóki z rozmowy nie wynika: do tego czasu
 }
 
 /** The first question when the player already gave the hero's name at the door: only who the hero was before. */
-function conceptGoal(name: string): string {
-  return `Bohater nazywa się ${name}: to imię podał gracz, nie pytaj o nie. Możesz jednym słowem skomentować imię. Zapytaj krótko, najwyżej dwoma prostymi zdaniami (gracz słyszy to na głos i odpowiada mówiąc, więc nie pisz „napisz”), kim jest ${name} i czym się zajmuje, zanim trafi do tej historii. Daj przykład odpowiedzi, np. „Była złodziejka, która ukradła nie to, co trzeba”.`;
+function conceptGoal(name: string, example: string): string {
+  return `Bohater nazywa się ${name}: to imię podał gracz, nie pytaj o nie. Możesz jednym słowem skomentować imię. Zapytaj krótko, najwyżej dwoma prostymi zdaniami (gracz słyszy to na głos i odpowiada mówiąc, więc nie pisz „napisz”), kim jest ${name} i czym się zajmuje, zanim trafi do tej historii. Daj przykład odpowiedzi z tego świata, np. „${example}”.`;
 }
 
 export function describeDraft(ruleset: Ruleset, d: CreatorDraftView): string {
@@ -746,7 +798,7 @@ export function bondMessages(ctx: GameContext, question: string, answer: string)
     {
       role: 'user',
       content: `Zapytałeś graczy: „${question}”. ${answer ? `Odpowiedź: „${answer}”.` : 'Gracze poprosili, żebyś sam to wymyślił.'}
-bond: jedno lub dwa zdania w trzeciej osobie, co łączy bohaterów (zapamiętamy to na całą kampanię).
+bond: jedno lub dwa zdania w trzeciej osobie, co łączy bohaterów (zapamiętamy to na całą kampanię).${ctx.legacy.length ? ' Bohaterowie znają się z poprzednich przygód: więź wyrasta z tego, co razem przeszli, nie wymyślaj im nowego poznania.' : ''}
 say: 1–2 zdania narratora, którymi to podsumowujesz przy stole, ciepło i z nutą czarnego humoru, bez prefiksu NARRATOR.`,
     },
   ];
@@ -754,6 +806,22 @@ say: 1–2 zdania narratora, którymi to podsumowujesz przy stole, ciepło i z n
 
 export function isCheckNeeded(i: Interpretation, ruleset: Ruleset): boolean {
   return i.kind === 'GAME_ACTION' && i.difficulty > 0 && ruleset.skills.some((s) => s.key === i.skill);
+}
+
+/** Picking a lock, breaking a seal, hacking a panel: "próbuję wytrychem otworzyć plombę", "włamuję się do terminala". */
+const BREAK_IN = /(?<![a-z])(?:wytrych\w*|wlam\w*|hakuj\w*|zhakow\w*|rozbraj\w*|(?:otworzyc|otwieram|otwiera|forsuj\w*|zrywam|zerwac|lamie|zlamac|obejsc|obchodze)\s+(?:\w+\s+){0,2}?(?:zamek|zamka|zamki|plomb\w*|zabezpiecz\w*|klodk\w*|blokad\w*|sejf\w*))/;
+/** Electronics among those: a hack, not deft fingers. */
+const ELECTRONIC = /(?<![a-z])(?:elektroniczn\w*|hak\w*|zhakow\w*|terminal\w*|kod\w*|panel\w*|system\w*|kamer\w*|dron\w*)/;
+
+/**
+ * A break-in the interpreter left without a test ("wytrychem elektronicznym próbuję po cichu otworzyć plombę" came back with difficulty 0 and the seal just opened, 16.12.2026): it gets one, a medium one, with deft fingers or, for electronics, the systems skill. Everything else is left as the interpreter saw it.
+ */
+export function breakInCheck(i: Interpretation, text: string, ruleset: Ruleset): Interpretation {
+  if (i.kind !== 'GAME_ACTION' || isCheckNeeded(i, ruleset) || ['ATTACK', 'CAST_SPELL', 'HEAL', 'REST', 'FLEE'].includes(i.action)) return i;
+  const said = fold(text);
+  if (!BREAK_IN.test(said)) return i;
+  const skill = ELECTRONIC.test(said) && ruleset.skills.some((s) => s.key === 'arcana') ? 'arcana' : 'sleight';
+  return ruleset.skills.some((s) => s.key === skill) ? { ...i, skill, difficulty: 12 } : i;
 }
 
 export function recapTask(previously: string, heroes: string[]): string {

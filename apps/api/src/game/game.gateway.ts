@@ -4,6 +4,7 @@ import type { Server, Socket } from 'socket.io';
 import type { Role, SeatNo } from '@mythkeeper/engine';
 import { Broadcaster, roomOf, seatRoomOf } from './broadcaster.service';
 import { SessionService } from './session.service';
+import { TurnService } from './turn.service';
 
 interface JoinBody {
   campaignId: string;
@@ -20,6 +21,7 @@ export class GameGateway implements OnGatewayInit, OnGatewayDisconnect {
   constructor(
     private readonly bus: Broadcaster,
     private readonly session: SessionService,
+    private readonly turns: TurnService,
   ) {}
 
   afterInit(server: Server): void {
@@ -43,6 +45,8 @@ export class GameGateway implements OnGatewayInit, OnGatewayDisconnect {
       }
       // While a roll's outcome waits for the narrator, the newcomer sees what the others see.
       socket.emit('state', this.bus.stateFor(body.campaignId, state));
+      // The table or a phone opens a story in play: the GM prompt is read now, not on the first turn.
+      if (body.role === 'table' || body.role === 'player') this.turns.warm(body.campaignId);
       return { ok: true };
     } catch (e) {
       this.log.warn(`join failed: ${(e as Error).message}`);

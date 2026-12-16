@@ -1,5 +1,9 @@
-import { sameStranger } from '../src/game/extras.service';
-import { callsPlace, goesWith, leftBehind, walksOff } from '../src/game/turn.service';
+import { NarratorService, roleAlias } from '../src/game/narrator.service';
+import { breakInCheck } from '../src/llm/prompts';
+import { labelOf, sameStranger, saysOwnName } from '../src/game/extras.service';
+import { isWeaponEntry } from '../src/game/session.service';
+import { onlyStandsBy } from '../src/game/narrator.service';
+import { comesAlong, farLabel, preparedPlace, samePlaceName, callsPlace, callsWholePlace, calledAlong, firstPerson, headsOff, named, onlyTheHour, aboutAJoke, passedThrough, showsArrival, onlyOutside, stillHere, placeIn, goesWith, leftBehind, playerLine, sendsOff, seenHere, onTheLine, properPlaceName, timeOfDay, timePasses, walksOff, castKey, idleAnswer, mentions } from '../src/game/turn.service';
 
 /** Who an improvised label is, and who talks as one of those on the way. */
 describe('extras words', () => {
@@ -28,6 +32,7 @@ describe('extras words', () => {
     expect(leftBehind('Ja zostaję z Juno na randce we dwoje.', juno)).toBe(false);
     expect(leftBehind('Kilon zostaje z Juno przy ladzie, a Mira zostaje w gospodzie.', juno)).toBe(false);
     expect(leftBehind('Zostawiacie Juno przy ladzie.', juno)).toBe(true);
+    expect(leftBehind('Juno i Kilon idą za nią, a Hanu zostaje przy barze, patrząc na nich z troską.', juno)).toBe(false);
   });
   it('leaves no one behind on a word of their description, only on their name or whole label', () => {
     const juno = { id: 'juno', name: 'Juno Abara', stranger: 'Dziewczyna z kapsuły 31-20', aliases: ['Juno', 'nurka', 'dziewczyna z 31-20', 'ta mała od kabli', 'Meduza'] };
@@ -51,6 +56,15 @@ describe('extras words', () => {
     expect(walksOff('seat:1: Kasimir niech wychodzi.\nnarrator: Kasimir kręci głową.', kasimir)).toBe(false);
     // "przed wyjściem", a smile gone from a face: no one walks out.
     expect(walksOff('narrator: Uśmiech znika z twarzy Juno.', juno)).toBe(false);
+    // Hiding in the shadow of the shelves is still in the room; a short alias ("Kas") is not a word that only starts like it ("kasetkę").
+    const kas = { id: 'kasimir', name: 'Kasimir Varga', aliases: ['Kasimir', 'Kas', 'brat Ilse'] };
+    const sale = 'narrator: Juno bierze kasetkę i znika w cieniu regałów, by schować ją bezpiecznie.';
+    expect(walksOff(sale, juno)).toBe(false);
+    expect(walksOff(sale, kas)).toBe(false);
+    expect(walksOff('narrator: Juno znika za drzwiami.', juno)).toBe(true);
+    expect(saysOwnName('Juno bierze kasetkę.', kas)).toBe(false);
+    expect(saysOwnName('Podaję Kasowi kubek.', kas)).toBe(true);
+    expect(saysOwnName('Patrzę na Kasimirowi.', kas)).toBe(true);
   });
   it('names a far place only by the first word of its name and every number in it', () => {
     expect(callsPlace('Wracamy do baru na kluski.', 'Bar Pod Rurą')).toBe(true);
@@ -58,5 +72,324 @@ describe('extras words', () => {
     expect(callsPlace('Idziemy do kapsuły 31-17 po notes.', 'Kapsuła 31-17')).toBe(true);
     expect(callsPlace('Wjeżdżacie na korytarz.', 'Korytarz piętra 31')).toBe(false);
     expect(callsPlace('Wychodzicie na korytarz trzydziestego pierwszego, numer 31 na drzwiach.', 'Korytarz piętra 31')).toBe(true);
+  });
+  it('tells the player\'s own line from the story, under the seat or the hero\'s name', () => {
+    expect(playerLine('Kilon: Zostawiam Zdziśka, biorę Juno pod rękę.', ['Kilon'])).toBe(true);
+    expect(playerLine('Bożowaleczna Bożena: Wychodzę.', ['Kilon', 'Bożowaleczna Bożena'])).toBe(true);
+    expect(playerLine('seat:1: Wychodzę.', [])).toBe(true);
+    expect(playerLine('narrator: Kilon odchodzi od terminala.', ['Kilon'])).toBe(false);
+    const juno = { id: 'juno', name: 'Juno', aliases: [] };
+    expect(walksOff('Kilon: Juno wychodzi, a ja zostaję.\nnarrator: Juno kiwa głową.', juno, ['Kilon'])).toBe(false);
+  });
+  it('takes a place name with a capital or a number for one place', () => {
+    expect(properPlaceName('Bar Pod Rurą')).toBe(true);
+    expect(properPlaceName('Kapsuła 31-17')).toBe(true);
+    expect(properPlaceName('Klatka schodowa')).toBe(false);
+    expect(properPlaceName('Karczma')).toBe(false);
+  });
+  it('reads the scribe\'s time of day as one of the five the table knows', () => {
+    expect(timeOfDay('wczesny ranek')).toBe('rano');
+    expect(timeOfDay('popołudnie')).toBe('popołudnie');
+    expect(timeOfDay('południe')).toBe('południe');
+    expect(timeOfDay('zmierzch')).toBe('wieczór');
+    expect(timeOfDay('północ')).toBe('noc');
+    expect(timeOfDay(null)).toBeNull();
+    expect(timeOfDay('bez zmian')).toBeNull();
+  });
+  it('takes seeing the heroes off for staying behind', () => {
+    expect(sendsOff('Idźcie szybko, zanim ten deszcz zmieni się w prawdziwą ulewę.\nTrzymajcie się razem.')).toBe(true);
+    expect(sendsOff('Powodzenia, chłopaki.')).toBe(true);
+    expect(sendsOff('Musimy się spieszyć.')).toBe(false);
+    expect(sendsOff('Idziemy razem, prowadź.')).toBe(false);
+  });
+  it('takes along someone the player called when the story moves the group', () => {
+    const kasimir = { id: 'kasimir', name: 'Kasimir Varga', given: 'Kasimir', aliases: ['Kasimir'] };
+    const story = 'Kilon chwyta Juno za rękę. Pędzicie w górę, czując na plecach kroki czyściciela.';
+    expect(calledAlong('Łapię Juno za rękę, kiwam na Kasimira i biegniemy na dach.', story, kasimir)).toBe(true);
+    expect(calledAlong('Biegnę sam na dach.', story, kasimir)).toBe(false);
+    expect(calledAlong('Kiwam na Kasimira i biegniemy na dach.', 'Kilon biegnie sam po schodach.', kasimir)).toBe(false);
+  });
+  it('turns orders and future forms in suggestions into what the player says now', () => {
+    expect(firstPerson('Przygotuj się do wyjęcia rdzenia.')).toBe('Przygotowuję się do wyjęcia rdzenia.');
+    expect(firstPerson('Podaję rękę Juno i trzymaj ją.')).toBe('Podaję rękę Juno i trzymam ją.');
+    expect(firstPerson('Odbezpieczyć lekki pistolet')).toBe('Odbezpieczam lekki pistolet');
+    expect(firstPerson('Przyjrzyć się szufladzie numer 9')).toBe('Przyglądam się szufladzie numer 9');
+    expect(firstPerson('Zakończyć połączenie i wracam do grupy')).toBe('Kończę połączenie i wracam do grupy');
+    expect(firstPerson('Przytulam się do ściany i słuchaj.')).toBe('Przytulam się do ściany i słucham.');
+    expect(firstPerson('Nakazać mu opuszczenie klatki')).toBe('Nakazuję mu opuszczenie klatki');
+    expect(firstPerson('Obserwuję będę reakcje Yun na terminalu')).toBe('Obserwuję reakcje Yun na terminalu');
+    expect(firstPerson('Będę obserwować drzwi')).toBe('Będę obserwować drzwi');
+    expect(firstPerson('Podziękować Kwitowi za posiłek')).toBe('Podziękuję Kwitowi za posiłek');
+    expect(firstPerson('Podać Yunowi kabel i poczekać na sygnał')).toBe('Podaję Yunowi kabel i czekam na sygnał');
+    expect(firstPerson('Napisać list do rady')).toBe('Napisać list do rady');
+    expect(firstPerson('Podważę rygiel za beczkami.')).toBe('Podważam rygiel za beczkami.');
+    expect(firstPerson('Wyciągnij skalpel i sprawdzam gęstość smaru.')).toBe('Wyciągam skalpel i sprawdzam gęstość smaru.');
+    expect(firstPerson('Zapytam Juno o szczegóły.')).toBe('Pytam Juno o szczegóły.');
+    expect(firstPerson('Użyję skanera wszczepów.')).toBe('Używam skanera wszczepów.');
+    expect(firstPerson('Zjedz porcję pierogów z algami.')).toBe('Jem porcję pierogów z algami.');
+    expect(firstPerson('Spójrz na mapę i zaplanuj trasę do chłodni.')).toBe('Patrzę na mapę i planuję trasę do chłodni.');
+    expect(firstPerson('Przytulić Kilona mocniej')).toBe('Przytulam Kilona mocniej');
+    expect(firstPerson('Zerknąć na Hanu i uśmiechnąć się')).toBe('Zerkam na Hanu i uśmiecham się');
+    // The model's future forms are said now, as a player says them.
+    expect(firstPerson('Wyjmę wytrychy elektroniczne i zaczynam pracę.')).toBe('Wyjmuję wytrychy elektroniczne i zaczynam pracę.');
+    expect(firstPerson('Zajrzę głębiej w szczelinę za automatem')).toBe('Zaglądam głębiej w szczelinę za automatem');
+    expect(firstPerson('Przyjrzę się mapie')).toBe('Przyglądam się mapie');
+  });
+  it('takes a pack entry with a number for the weapon it names', () => {
+    expect(isWeaponEntry('Dwa noże', 'Noże')).toBe(true);
+    expect(isWeaponEntry('Para noży', 'Noże')).toBe(true);
+    expect(isWeaponEntry('Lekki pistolet', 'Lekki pistolet')).toBe(true);
+    expect(isWeaponEntry('Lekki pancerz', 'Lekki pistolet')).toBe(false);
+    expect(isWeaponEntry('Wytrychy elektroniczne', 'Noże')).toBe(false);
+  });
+  it('moves the hour only on words of time going by', () => {
+    expect(timePasses('Po kilku minutach marszu dobiega ich zapach smażonego tłuszczu.')).toBe(false);
+    expect(timePasses('Czekają do zmroku przy oknie.')).toBe(true);
+    expect(timePasses('Mija godzina, zanim Hanu wraca.')).toBe(true);
+    expect(timePasses('Budzi się na zimnej podłodze.')).toBe(true);
+    expect(timePasses('Nocny klub tętni muzyką.')).toBe(true);
+  });
+  it('draws a change only where the story shows it', () => {
+    const places = [{ id: 'bar-pod-rura', name: 'Bar Pod Rurą' }, { id: 'maszynownia-windy', name: 'Maszynownia windy' }];
+    const story = 'Narrator: Hanu upuszcza ołówek na ladę.\nNarrator: Na zielonym ekranie starej windy w maszynowni zaczynają przeskakiwać czerwone znaki błędu.';
+    const screen = { picture: 'Add red error characters on the elevator screen', pictureSeen: 'Na zielonym ekranie starej windy w maszynowni zaczynają przeskakiwać czerwone znaki błędu.' };
+    expect(seenHere(screen, story, 'bar-pod-rura', places)).toBeNull();
+    expect(seenHere({ picture: 'Add a pencil on the counter', pictureSeen: 'Hanu upuszcza ołówek na ladę.' }, story, 'bar-pod-rura', places)).toBe('Add a pencil on the counter');
+    expect(seenHere({ picture: 'Add a pencil on the counter', pictureSeen: 'Ołówek turla się po podłodze.' }, story, 'bar-pod-rura', places)).toBeNull();
+    expect(seenHere({ picture: 'Add a pencil on the counter', pictureSeen: null }, story, 'bar-pod-rura', places)).toBeNull();
+    // A gate here is no place called "Brama Arki" elsewhere.
+    const gate = { picture: 'Add pulsing red lights on the gate panel', pictureSeen: 'Czerwone diody na panelu bramy zaczynają pulsować.' };
+    expect(seenHere(gate, `Narrator: ${gate.pictureSeen}`, 'p-korytarz', [{ id: 'p-korytarz', name: 'Korytarz awaryjny' }, { id: 'wejscie-arka', name: 'Brama Arki' }])).toBe(gate.picture);
+  });
+  it('keeps a voice on the phone out of the scene', () => {
+    const rhee = { id: 'rhee', name: 'Paxton Rhee', given: 'Paxton', stranger: 'Mężczyzna w szarym garniturze', aliases: ['Rhee'] };
+    const call = 'Kilon: Dzwonię do Rhee.\nnarrator: Kilon wyciąga komunikator i łączy się z Rhee.\nnarrator: Po chwili w głośniku słychać znudzony głos.\nrhee: Słyszę cię, Kilonie.';
+    expect(onTheLine(call, rhee)).toBe(true);
+    const walkIn = 'Kilon: Dzwonię do Rhee.\nnarrator: Kilon chowa komunikator. Kwadrans później Rhee wchodzi do baru.\nrhee: No to jestem.';
+    expect(onTheLine(walkIn, rhee)).toBe(false);
+    expect(onTheLine('narrator: Przy barze siedzi mężczyzna w szarym garniturze.\nrhee: Dobry wieczór.', rhee)).toBe(false);
+    // Music from the speakers is not his voice: he stands behind the counter.
+    const hanu = { id: 'hanu', name: 'Hanu', aliases: [] };
+    const call2 = 'narrator: Kilon wyciąga terminal i nawiązuje połączenie z Rhee; na ekranie pojawia się twarz Paxtona.\nrhee: Twoi ludzie są bardzo wydajni.\nnarrator: Paxton patrzy prosto w kamerę, a jego głos jest chłodny.';
+    expect(onTheLine(call2, rhee)).toBe(true);
+    expect(onTheLine('narrator: Hanu stoi za ladą, a jego mechaniczna ręka uderza o blat w takt muzyki z głośników.\nhanu: Co dla was podać?', hanu)).toBe(false);
+  });
+  it('hears no mention of the brother where only the sister is spoken of', () => {
+    const kasimir = { id: 'kasimir', name: 'Kasimir Varga', aliases: ['Kasimir', 'Kas', 'brat Ilse', 'pompiarz'] };
+    expect(mentions('Szron na szufladzie z ciałem Ilse bieleje.', kasimir)).toBe(false);
+    expect(mentions('Brat stoi przy szufladzie.', kasimir)).toBe(true);
+    expect(mentions('Pompiarz zaciska pięści.', kasimir)).toBe(true);
+    expect(mentions('Kasimir milczy.', kasimir)).toBe(true);
+  });
+  it('takes an answer to a question from nowhere for no clue', () => {
+    const lore = 'Ilse Varga nie żyje, jej Pulsar kosztuje 3870 kredytów. Bar Pod Rurą, Hanu, Juno.';
+    expect(idleAnswer('Juno nie zna nikogo o imieniu Zbyszek.', 'Juno, znasz jakiegoś Zbyszka?', lore)).toBe(true);
+    expect(idleAnswer('Gołąb na ostro kosztuje dziesięć kredytów.', 'Hanu, ile kosztuje u ciebie gołąb na ostro?', lore)).toBe(true);
+    expect(idleAnswer('Ilse nigdy nie miała czasu na gołębie.', 'Czy twoja siostra lubiła gołębie?', lore)).toBe(true);
+    // A fact the adventure holds, or something new that is no answer of no, stays.
+    expect(idleAnswer('Pulsar kosztuje 3870 kredytów.', 'Ile kosztuje Pulsar?', lore)).toBe(false);
+    expect(idleAnswer('W szufladzie leży klucz do sejfu.', 'Szukam w szufladzie klucza.', lore)).toBe(false);
+  });
+  it('reads a name the scribe gave for someone of the cast as their key', () => {
+    const cast = [{ id: 'dozorczyni', name: 'Odessa „Dess” Marlowe', given: 'Odessa', aliases: ['Dess', 'Marlowe'] }, { id: 'hanu', name: 'Hanu', aliases: [] }];
+    expect(castKey(cast, 'Dess')).toBe('dozorczyni');
+    expect(castKey(cast, 'hanu')).toBe('hanu');
+    expect(castKey(cast, 'Ktoś')).toBe('Ktoś');
+  });
+  it('takes a known place of more words for itself when the exchange says all of them', () => {
+    expect(callsWholePlace('Wchodzę po schodach na dach i otwieram drzwi do maszynowni windy.', 'Maszynownia windy')).toBe(true);
+    expect(callsWholePlace('Wchodzę do maszynowni.', 'Maszynownia windy')).toBe(false);
+    expect(callsWholePlace('Idziemy na korytarz piętra 31.', 'Korytarz piętra 31')).toBe(true);
+    expect(callsWholePlace('Idziemy na korytarz piętra 40.', 'Korytarz piętra 31')).toBe(false);
+  });
+});
+
+describe('labelOf', () => {
+  it('names someone the GM only tagged by their role, and keeps a real label', () => {
+    expect(labelOf('Przybyły', 'Pracownik techniczny, poleruje rury')).toBe('Pracownik techniczny');
+    expect(labelOf('Robotnik Techniczny', 'pracownik utrzymania')).toBe('Robotnik techniczny');
+    expect(labelOf('Strażnik Gardane', 'strażnik')).toBe('Strażnik Gardane');
+    expect(labelOf('Głos z tłumu', 'windykator Vellum')).toBe('Windykator Vellum');
+    expect(labelOf('Mężczyzna przy ogniu', 'Stary bywalec')).toBe('Mężczyzna przy ogniu');
+    expect(labelOf('Nieznajomy', '')).toBe('Nieznajomy');
+  });
+});
+
+describe('passedThrough', () => {
+  it('tells a place on the way from the place reached', () => {
+    const s = 'Bohaterowie opuszczają halę kasyna i wracają do znanej im drogi przez korytarz Piątego Pokładu, aż docierają do baru Rdza i Piana.';
+    expect(passedThrough(s, 'Korytarz Piątego Pokładu')).toBe(true);
+    expect(passedThrough(s, 'Kasyno Arki')).toBe(false);
+    expect(passedThrough('Przechodzicie przez korytarz i stajecie przed drzwiami.', 'Korytarz Piątego Pokładu')).toBe(false);
+    expect(passedThrough('Wchodzicie do korytarza Piątego Pokładu.', 'Korytarz Piątego Pokładu')).toBe(false);
+  });
+});
+
+describe('showsArrival', () => {
+  it('wants a move proved by someone going or by the place named', () => {
+    expect(showsArrival('Zza drzwi dobiega gwałtowny huk i krzyk strażników, gdy mechanizm blokady zostaje siłowo rozszczepiony.', 'Korytarz Piątego Pokładu')).toBe(false);
+    expect(showsArrival('Wchodzicie w ciemność za drzwiami.', 'Korytarz Piątego Pokładu')).toBe(true);
+    expect(showsArrival('W korytarzu pachnie smarem.', 'Korytarz Piątego Pokładu')).toBe(true);
+  });
+});
+
+describe('breakInCheck', () => {
+  const ruleset = { skills: [{ key: 'sleight' }, { key: 'arcana' }, { key: 'persuasion' }] } as never;
+  const plain = { kind: 'GAME_ACTION', action: 'USE_ITEM', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: null, uses: [] as string[] } as const;
+  it('gives a break-in without a test a medium one', () => {
+    expect(breakInCheck(plain, 'Recytuję wiersz, a wytrychem elektronicznym próbuję po cichu otworzyć plombę.', ruleset)).toMatchObject({ skill: 'arcana', difficulty: 12 });
+    expect(breakInCheck(plain, 'Otwieram ten stary zamek spinką.', ruleset)).toMatchObject({ skill: 'sleight', difficulty: 12 });
+    // A test the interpreter set, a fight, or no break-in at all: as it was.
+    const set = { ...plain, skill: 'persuasion', difficulty: 15 };
+    expect(breakInCheck(set, 'Włamuję się gadką do jego serca.', ruleset)).toBe(set);
+    expect(breakInCheck({ ...plain, action: 'ATTACK' }, 'Rozbrajam go ciosem.', ruleset).difficulty).toBe(0);
+    expect(breakInCheck(plain, 'Otwieram drzwi do baru.', ruleset)).toBe(plain);
+  });
+});
+
+describe('placeIn', () => {
+  it('finds the place a chapter objective sends the heroes to', () => {
+    expect(placeIn('Zejdź do piwnicy, zanim windykatorzy zabiorą ciało Ilse', 'Chłodnia w piwnicy')).toBe(true);
+    expect(placeIn('Dostań się na dach do maszynowni windy przed 3:17', 'Maszynownia windy')).toBe(true);
+    expect(placeIn('Zejdź do piwnicy, zanim windykatorzy zabiorą ciało Ilse', 'Korytarz piętra 31')).toBe(false);
+    expect(placeIn('Ustal, co łączy zgaszone światła i zniknięcia ludzi', 'Cmentarz za świątynią')).toBe(false);
+    expect(placeIn('Idź śladem zgaszonych świateł do Sylvennaru', 'Skraj Sylvennaru')).toBe(true);
+  });
+});
+
+describe('stillHere', () => {
+  const kasimir = { id: 'kasimir', name: 'Kasimir Varga', stranger: 'Mężczyzna pod drzwiami 31-17', aliases: ['Kasimir', 'pompiarz'] };
+  it('sees someone the story shows standing by', () => {
+    expect(stillHere('Kilon i Varga stoją obok Bożeny, patrząc na dziewczynę.', kasimir)).toBe(true);
+    // Named in passing, or a word of the label in a sentence about someone else: not shown here.
+    expect(stillHere('Juno mówi, że Varga wyszedł godzinę temu.', kasimir)).toBe(false);
+    expect(stillHere('Juno stoi przy drzwiach.', kasimir)).toBe(false);
+  });
+});
+
+describe('onlyOutside', () => {
+  it('tells a spot at the door from going in', () => {
+    expect(onlyOutside('Bożena wychodzi z windy, a Kilon i Varga czekają na nią przy progu kapsuły 31-17.', 'Kapsuła 31-17')).toBe(true);
+    expect(onlyOutside('Stoją przed kasynem i patrzą w deszcz.', 'Kasyno Arki')).toBe(true);
+    expect(onlyOutside('Przy progu kapsuły Kilon zrywa plombę i wchodzi do środka.', 'Kapsuła 31-17')).toBe(false);
+    expect(onlyOutside('W kapsule pachnie zimnem.', 'Kapsuła 31-17')).toBe(false);
+  });
+});
+
+describe('roleAlias', () => {
+  it('tells a role word among the aliases from a name', () => {
+    expect(roleAlias('Strażnik', 'Strażnik w mundurze')).toBe(true);
+    expect(roleAlias('Dace Moreau', 'Strażnik w mundurze')).toBe(false);
+    expect(roleAlias('Bezimienny', 'Nieznajomy w kapturze')).toBe(false);
+    expect(roleAlias('Strażnik', null)).toBe(false);
+  });
+});
+
+describe('NarratorService.aliases', () => {
+  it('maps a surname label to its person, and a shared one to the one who is here', () => {
+    const narrator = Object.create(NarratorService.prototype) as NarratorService;
+    const npc = (id: string, name: string, family: string) => ({ id, name, family, given: name.split(' ')[0], stranger: null, aliases: [] });
+    const npcs = [npc('ilse', 'Ilse Varga', 'Varga'), npc('kasimir', 'Kasimir Varga', 'Varga'), npc('dess', 'Dess Holm', 'Holm')];
+    const at = (present: string[]) => narrator.aliases({ campaign: { npcsPresent: present }, seats: [], bundle: { campaign: { npcs } } } as never);
+    // The brother is here, the sister is not: "VARGA:" is him.
+    expect(at(['kasimir'])['varga']).toBe('kasimir');
+    expect(at([])['varga']).toBeUndefined();
+    expect(at(['kasimir', 'ilse'])['varga']).toBeUndefined();
+    expect(at([])['holm']).toBe('dess');
+  });
+});
+
+describe('aboutAJoke', () => {
+  it('spots a clue that only records a joke', () => {
+    expect(aboutAJoke("Yun uznał żart Bożeny o 'karmieniu' automatów za zabawny.")).toBe(true);
+    expect(aboutAJoke('Dace jest rozbawiony pytaniem o zupę.')).toBe(true);
+    // A laugh in the dark is a clue.
+    expect(aboutAJoke('Z szybu wentylacyjnego dobiega śmiech dziecka.')).toBe(false);
+    expect(aboutAJoke('Terminal uruchomił procedurę kwarantanny danych.')).toBe(false);
+  });
+});
+
+describe('onlyTheHour', () => {
+  it('drops a journal line that only tells the time', () => {
+    expect(onlyTheHour('Jest godzina 23:48.')).toBe(true);
+    expect(onlyTheHour('Godzina 7:05 rano')).toBe(true);
+    expect(onlyTheHour('O 3:17 czyściciele wyczyszczą budynek.')).toBe(false);
+  });
+
+  it('knows a line that only parks a hero who did not act', () => {
+    expect(onlyStandsBy('Kilon stoi obok Bożeny, trzymając rękę na terminalu, który wciąż pulsuje rytmicznym światłem.', 'Kilon')).toBe(true);
+    expect(onlyStandsBy('Bożena stoi obok Kilona, obserwując całą scenę z lekkim uśmiechem na twarzy.', 'Bożena Wilk')).toBe(true);
+    expect(onlyStandsBy('Obok niego Bożena stoi nieruchomo, trzymając kubek i obserwując każdą reakcję otoczenia.', 'Bożena Wilk')).toBe(true);
+    expect(onlyStandsBy('Bożena wciąż obserwuje strażnika w milczeniu.', 'Bożena')).toBe(true);
+    // Something happens to them, or they are someone else: told.
+    expect(onlyStandsBy('Kilon stoi jak wryty, gdy pod jego stopami pęka podłoga.', 'Kilon')).toBe(false);
+    expect(onlyStandsBy('Strażnik stoi obok automatu, obserwując halę.', 'Kilon')).toBe(false);
+  });
+
+  it('names a stranger by the noun of their label, not by its adjective', () => {
+    const worker = { id: 'x-pracownik', name: 'Pracownik techniczny', stranger: 'Pracownik techniczny', aliases: [] };
+    expect(named('Na końcu korytarza wyłania się wejście do bloku technicznego.', worker)).toBe(false);
+    expect(named('Pracownik poprawia kombinezon.', worker)).toBe(true);
+  });
+
+  it('knows whether anybody goes anywhere in an exchange', () => {
+    // The gate opened, nobody stepped through.
+    expect(headsOff('Kilon: Gaszę papierosa o bramę, krzyczę: Sezamie, otwórz się! A potem podważam panel skalpelem.\nnarrator: Mechanizm ustępuje, a ciężkie skrzydło bramy zaczyna się otwierać.\nnarrator: Brama uchyla się na tyle, by przejść, ukazując ciemne wnętrze za nią.')).toBe(false);
+    expect(headsOff('Kilon: Macham Yunowi.\nnarrator: Bohaterowie przechodzą przez ciężkie drzwi.')).toBe(true);
+    expect(headsOff('Bożena: Idziemy z Kilonem do bloku technicznego.\nnarrator: Na końcu korytarza wyłania się wejście do bloku.')).toBe(true);
+    expect(headsOff('Kilon: Dziękuję.\nnarrator: Drzwi zamykają się za nimi z głuchym uderzeniem.')).toBe(true);
+  });
+});
+
+describe('saysOwnName', () => {
+  const kwit = { given: 'Kwit', name: 'Kwit', aliases: ['Włodarz Karczmy', 'Stary Kwit', 'Kwituś'] };
+  it('hears the name and a one-word alias, not the words of a description', () => {
+    expect(saysOwnName('Kwit odstawia szklankę.', kwit)).toBe(true);
+    expect(saysOwnName('Kwitusia nie ma.', kwit)).toBe(true);
+    expect(saysOwnName('To włodarz karczmy.', kwit)).toBe(false);
+    expect(saysOwnName('Stary rybak kiwa głową.', kwit)).toBe(false);
+  });
+});
+
+describe('farLabel', () => {
+  it('tells a voice from afar from someone in the scene', () => {
+    expect(farLabel('Mężczyzna w oddali')).toBe(true);
+    expect(farLabel('Głos z tłumu')).toBe(true);
+    expect(farLabel('Kobieta zza drzwi')).toBe(true);
+    expect(farLabel('Mężczyzna przy ognisku')).toBe(false);
+    expect(farLabel('Głośny handlarz')).toBe(false);
+  });
+});
+
+describe('samePlaceName', () => {
+  it('reads a place name in any word order', () => {
+    expect(samePlaceName('Szkieletowe Schody', 'Schody Szkieletowe')).toBe(true);
+    expect(samePlaceName('Brama Arki', 'brama arki')).toBe(true);
+    expect(samePlaceName('Brama Arki', 'Brama Mułu')).toBe(false);
+  });
+});
+
+describe('preparedPlace', () => {
+  const places = [{ id: 'kasyno-targ', name: 'Kasyno Arki' }, { id: 'karczma-a', name: 'Karczma Pod Kotwicą' }, { id: 'karczma-b', name: 'Karczma Rybna' }, { id: 'p-kasyno-stare', name: 'Kasyno Stare' }];
+  it('finds the one prepared place of that kind, until the heroes have been there', () => {
+    expect(preparedPlace(places, 'Kasyno Gardane', new Set())?.id).toBe('kasyno-targ');
+    expect(preparedPlace(places, 'Kasyno Gardane', new Set(['kasyno-targ']))).toBeNull();
+    // Two inns: no guessing which one.
+    expect(preparedPlace(places, 'Karczma w porcie', new Set())).toBeNull();
+    expect(preparedPlace(places, 'Hala targowa', new Set())).toBeNull();
+    // The noun in another form, later in the name.
+    const block = [{ id: 'chlodnia', name: 'Chłodnia w piwnicy' }, { id: 'korytarz-31', name: 'Korytarz piętra 31' }];
+    expect(preparedPlace(block, 'Piwnica Ula 14', new Set())?.id).toBe('chlodnia');
+    expect(preparedPlace(block, 'Dach Ula 14', new Set())).toBeNull();
+  });
+});
+
+
+describe('comesAlong and showing the way', () => {
+  const guard = { id: 'dace', name: 'Dace', stranger: 'Strażnik w mundurze', given: 'Dace', aliases: ['Strażnik'] };
+  it('a guard who points the way from the door stays at the door', () => {
+    expect(comesAlong('Drugi strażnik wskazuje drogą do wnętrza, robiąc krok w bok.', guard)).toBe(false);
+    expect(comesAlong('Strażnik wskazuje wam drogę i idzie przodem.', guard)).toBe(true);
+    expect(comesAlong('Strażnik idzie przed wami.', guard)).toBe(true);
   });
 });

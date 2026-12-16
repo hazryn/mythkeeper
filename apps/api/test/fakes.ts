@@ -1,6 +1,7 @@
 import {
   aftermathSchema,
   chapterCheckSchema,
+  clueCheckSchema,
   chronicleSchema,
   finaleSchema,
   bondSchema,
@@ -32,6 +33,8 @@ export class FakeLlm {
   interpret: Record<string, unknown> = { kind: 'GAME_ACTION', action: 'NPC_INTERACTION', target: 'mira', skill: 'persuasion', difficulty: 10, helped: false };
   /** The answer to the second look before running ahead. */
   chapterCheck: { reached: boolean; evidence: string } = { reached: true, evidence: 'Bohaterowie wypowiedzieli imiona zapomnianych na placu.' };
+  /** The answer to the second look at a clue: does it lead anywhere. */
+  clueCheck: (clue: string) => { helps: boolean; why: string } = () => ({ helps: true, why: 'prowadzi dalej' });
   /** Overrides merged into the scripted aftermath (combat, moveTo, ...). */
   aftermathPatch: Record<string, unknown> = {};
   /** The accountant's answer for the next turns: what changed hands, which goals closed, who joined, each with its quote. Empty by default. */
@@ -39,7 +42,7 @@ export class FakeLlm {
   /** The accountant's call fails, as a model that times out or answers nonsense. */
   ledgerFails = false;
   /** The answer to the question where the heroes are; null: the same move as the scripted aftermath (its moveTo and newPlace). */
-  where: { where: string; newPlace?: Record<string, unknown>[] } | null = null;
+  where: { where: string; newPlace?: Record<string, unknown>[]; evidence?: string } | null = null;
   /** The question where the heroes are fails: the scribe's move stands. */
   whereFails = false;
 
@@ -62,7 +65,7 @@ export class FakeLlm {
       if (this.whereFails) throw new Error('where: the model did not answer');
       const p = this.aftermathPatch as { moveTo?: string | null; newPlace?: Record<string, unknown>[] };
       const w = this.where ?? (p.newPlace?.length ? { where: 'new', newPlace: p.newPlace } : { where: p.moveTo ?? 'stay', newPlace: [] });
-      return { evidence: '', where: w.where, newPlace: (w.newPlace ?? []).map((x) => newPlaceSchema.parse(x)) } as T;
+      return { evidence: ('evidence' in w && w.evidence) || '', where: w.where, newPlace: (w.newPlace ?? []).map((x) => newPlaceSchema.parse(x)) } as T;
     }
     if (s === creatorDraftSchema) return { ...emptyDraft, ...(this.extract.shift() ?? {}) } as T;
     if (s === creatorFinalSchema) {
@@ -99,6 +102,7 @@ export class FakeLlm {
     }
     if (s === bondSchema) return { bond: 'Oboje są winni Mirze pieniądze.', say: 'Długi łączą mocniej niż krew.' } as T;
     if (s === chapterCheckSchema) return chapterCheckSchema.parse(this.chapterCheck) as T;
+    if (s === clueCheckSchema) return clueCheckSchema.parse(this.clueCheck(messages.at(-1)!.content.split('Wpis do oceny: ').at(-1)!)) as T;
     if (s === nameFormsSchema) {
       const name = messages[1].content.match(/Imię: (.*?)\. Zaimek/)![1];
       return { gen: `${name}a`, dat: `${name}owi`, acc: `${name}a`, ins: `${name}em`, loc: `${name}ie`, voc: `${name}ie` } as T;
