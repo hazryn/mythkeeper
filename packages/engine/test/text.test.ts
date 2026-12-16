@@ -118,6 +118,10 @@ describe('nearWord', () => {
   });
   it('hears a person give their own name', () => {
     expect(asksName('Jak masz na imię?')).toBe(true);
+    // Asking two women at once (16.12.2026).
+    expect(asksName('Podchodzę do dwóch kobiet i pytam je o imiona i co tu robią')).toBe(true);
+    expect(asksName('Jak się nazywacie?')).toBe(true);
+    expect(asksName('Przedstaw się, nieznajomy.')).toBe(true);
     expect(asksName('Dokąd jedziesz?')).toBe(false);
     expect(selfName('Jaromir z Zakrzynia. I nie pytaj o drogę, bo jej już nie ma.', true)).toBe('Jaromir');
     expect(selfName('Jaromir z Zakrzynia.', false)).toBeNull();

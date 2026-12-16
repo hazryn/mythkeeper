@@ -72,7 +72,9 @@ export class NarratorService {
   aliases(l: Loaded): Record<string, string> {
     const out: Record<string, string> = {};
     const present = new Set(l.campaign.npcsPresent ?? []);
-    for (const n of l.bundle.campaign.npcs) {
+    // Two people may share a name (a woman in the bar called Ines, while Ines Okafor sits in the café): the one here speaks under it, so those here are written last.
+    const cast = [...l.bundle.campaign.npcs].sort((a, b) => Number(present.has(a.id)) - Number(present.has(b.id)));
+    for (const n of cast) {
       out[n.id.toLowerCase()] = n.id;
       // Someone the GM brought in without a name is called by a role ("Strażnik", "Barman"): elsewhere that is some other guard, a newcomer, not the one left at the street door.
       if (n.id.startsWith('x-') && !n.given && !present.has(n.id)) continue;

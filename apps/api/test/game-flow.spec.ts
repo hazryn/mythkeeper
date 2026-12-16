@@ -1235,6 +1235,31 @@ describe('game flow (API + Postgres, fake AI)', () => {
       llm.aftermathPatch = {};
       await say(1, { text: 'Jak masz na imię?' });
       expect((await state()).npcs.find((n) => n.id === 'x-woznica')).toMatchObject({ name: 'Bogdan' });
+      // A stranger here may bear the name of someone of the story who is elsewhere (a woman in the bar called Ines, while Ines Okafor sits in the café, 16.12.2026): the stranger takes it, the one elsewhere stays where she is, and the name's lines are the stranger's.
+      const ds = app.get(DataSource);
+      const [{ whereabouts, npcs_present: present, location_id: at }] = await ds.query(`SELECT whereabouts, npcs_present, location_id FROM campaigns WHERE id = $1`, [id]);
+      const away = at === 'cmentarz' ? 'plac' : 'cmentarz';
+      await ds.query(`UPDATE campaigns SET whereabouts = $2::jsonb WHERE id = $1`, [id, JSON.stringify({ ...whereabouts, edrik: away })]);
+      const washer = { label: 'Praczka', name: null, role: 'Praczka z balią', look: 'Kobieta z rękami czerwonymi od ługu.', portrait: 'a washerwoman with red hands', gender: 'female' };
+      look();
+      llm.narration.push('NARRATOR: Przy studni praczka płucze bieliznę.\nPRACZKA: Czego się gapisz?');
+      llm.aftermathPatch = { extras: [washer] };
+      await say(1, { text: 'Podchodzę do praczki' });
+      look();
+      llm.narration.push('PRACZKA: Edrik. Tak mnie nazwał ojciec, bo chciał syna.');
+      llm.aftermathPatch = { extras: [{ ...washer, label: 'Edrik', name: 'Edrik' }] };
+      await say(1, { text: 'Jak masz na imię?' });
+      let s = await state();
+      expect(s.npcs.find((n) => n.id === 'x-praczka')).toMatchObject({ name: 'Edrik' });
+      expect(s.npcsPresent).not.toContain('edrik');
+      look();
+      llm.narration.push('EDRIK: Woda zimna jak u topielca.');
+      llm.aftermathPatch = {};
+      await say(1, { text: 'Pomagam jej przy balii' });
+      const [{ speaker }] = await ds.query(`SELECT speaker FROM transcript_entries WHERE campaign_id = $1 AND text = 'Woda zimna jak u topielca.' ORDER BY id DESC LIMIT 1`, [id]);
+      expect(speaker).toBe('x-praczka');
+      s = await state();
+      await ds.query(`UPDATE campaigns SET whereabouts = $2::jsonb, npcs_present = $3 WHERE id = $1`, [id, JSON.stringify(whereabouts), present]);
     });
 
     it('takes a name the table has not heard out of the narrator\'s words', async () => {

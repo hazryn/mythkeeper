@@ -219,9 +219,9 @@ export function selfName(line: string, asked: boolean): string | null {
   return bare && !NOT_NAMES.has(fold(bare[1]!)) ? bare[1]! : null;
 }
 
-/** Did the hero ask someone's name ("Jak masz na imię?", "Kim jesteś?")? */
+/** Did the hero ask someone's name ("Jak masz na imię?", "Kim jesteś?", "pytam je o imiona", "Przedstaw się")? */
 export function asksName(said: string): boolean {
-  return /imi[eę]|nazywasz|nazywacie|kim\s+jeste|jak\s+(?:cię|was|ciebie)\s+(?:zwą|wołają)/iu.test(said);
+  return /imi[eęo]|imion|nazywasz|nazywacie|kim\s+jeste|przedstaw|jak\s+(?:cię|was|ciebie)\s+(?:zwą|wołają)/iu.test(said);
 }
 
 /** Words the small model cuts short or misspells, as it writes them, with the right form: "kombinez" and "kombinezie" for a jumpsuit (kombinezon), "noż" for a knife. */
