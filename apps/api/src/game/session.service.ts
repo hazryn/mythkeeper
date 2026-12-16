@@ -68,15 +68,9 @@ const RECENT_STEP = 20;
 /** The lines the wiki is chosen from: what was just said, not the whole window. */
 const WIKI_LINES = 12;
 
-/**
- * The heroes' goals as the table and the GM see them: the chapter's main goal from the pack first, then what the story added. With a chapter goal in place, a goal the scribe called main is a side one: the chapter goal is the one main line. Once the story reaches it (the books strike it out, the chapter may go on), it stays among the reached goals and the story's own main goals lead again.
- */
-export function tableGoals(campaign: Pick<Campaign, 'chapterId' | 'goals' | 'completedAt'>, pack: CampaignPack): GoalView[] {
-  const chapter = pack.chapters.find((c) => c.id === campaign.chapterId) ?? pack.chapters[0];
-  const goal = campaign.completedAt ? undefined : chapter?.objective;
-  const objective = goal && !(campaign.goals ?? []).some((g) => g.done && g.text === goal) ? goal : undefined;
-  const story = (campaign.goals ?? []).map((g) => (objective && !g.done && g.kind === 'main' ? { ...g, kind: 'side' as const } : g));
-  return objective ? [{ id: 0, kind: 'main', text: objective, done: false, doneAt: null }, ...story] : story;
+/** The heroes' goals as the screens show them: the story's own, the main one with its steps toward it. The chapters' goals stay the GM's (16.12.2026): the players see no chapters, and a chapter's goal on the screen went stale as the story moved on. */
+export function tableGoals(campaign: Pick<Campaign, 'goals'>): GoalView[] {
+  return (campaign.goals ?? []).map((g) => ({ ...g, steps: g.kind === 'main' && !g.done ? (g.steps ?? []) : undefined }));
 }
 
 /** How many of the latest lines the GM sees when the transcript has `count`: from RECENT_LINES up to RECENT_LINES + RECENT_STEP - 1, so the first line shown stays put for RECENT_STEP lines. */
@@ -360,7 +354,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       summary: l.campaign.summary,
       knownNames: l.campaign.knownNames ?? {},
       journal: journal.reverse().map((j) => j.text),
-      goals: tableGoals(l.campaign, l.bundle.campaign.pack).filter((g) => !g.done).map(({ id, kind, text }) => ({ id, kind, text })),
+      goals: tableGoals(l.campaign).filter((g) => !g.done).map(({ id, kind, text }) => ({ id, kind, text })),
       milestones: milestones.reverse().map((j) => j.text),
       recent: recent.map((r) => ({ speakerName: r.speakerName, text: r.text })),
       encounter: l.campaign.encounter,
@@ -587,7 +581,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
     // Descriptions written earlier for any table come along; elixirs carry their effect from the ruleset. A thing from the story has its own, written for this table.
     const described = [...weapons, ...gear, ...bottles].map((i) => (i.about ? i : { ...i, about: (storyThing(r, sheet, i) ? this.itemArt.knownStoryAbout(l.campaign.id, i.name) : this.itemArt.knownAbout(r.id, i.name)) ?? undefined }));
     // What the heroes' main goal is about stands out in the pack; an elixir never is the goal itself.
-    const aims = tableGoals(l.campaign, l.bundle.campaign.pack).filter((g) => !g.done && g.kind === 'main').map((g) => g.text);
+    const aims = tableGoals(l.campaign).filter((g) => !g.done && g.kind === 'main').map((g) => g.text);
     return described.map((i) => (i.kind !== 'potion' && questItem(i.name, aims) ? { ...i, quest: true } : i));
   }
 
@@ -803,7 +797,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       suggestions: campaign.suggestions,
       journal: journal.map((j) => ({ id: Number(j.id), seat: j.seat, kind: j.kind, text: j.text, createdAt: j.createdAt.toISOString() })),
       // Open goals first, the main ones before the side ones; then the reached ones, newest first.
-      goals: tableGoals(campaign, bundle.campaign.pack).sort((a, b) => Number(a.done) - Number(b.done) || (a.done ? (b.doneAt ?? '').localeCompare(a.doneAt ?? '') : Number(a.kind === 'side') - Number(b.kind === 'side') || a.id - b.id)),
+      goals: tableGoals(campaign).sort((a, b) => Number(a.done) - Number(b.done) || (a.done ? (b.doneAt ?? '').localeCompare(a.doneAt ?? '') : Number(a.kind === 'side') - Number(b.kind === 'side') || a.id - b.id)),
       transcript: transcript.reverse().map((t) => this.line(l, t)),
       busy: this.isBusy(id),
       publicOrigin: config.publicOrigin,

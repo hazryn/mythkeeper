@@ -5,11 +5,11 @@ import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { config } from '../config';
-import { bondOf, restatesOpen, errandOfNow, stepToward, aftermathSchema, roleCaption, findKnownSpell, fitsSpell, carriedElixirs, whereSchema, applyRelation, asksName, ledgerSchema, verifyLedger, quoted, elixirsBooked, type Ledger, selfName, nameFormsSchema, bondSchema, chapterCheckSchema, clueCheckSchema, goneSchema, nextGoalSchema, peopleHereSchema, nearbySchema, interpretSchema, nearDuplicate, sameGoal, logPlace, applyStanding, standingLabel, gameDate, storyDay, advanceClock, clockNow, periodOf, type PlaceEvent, type Aftermath, type Npc, type Location, fold, type Interpretation, type SeatNo, nameLabel, saysName, EXTRA_SPEAKER, unheardNames, unrevealedNames } from '@mythkeeper/engine';
+import { bondOf, restatesOpen, errandOfNow, stepToward, sameAim, aftermathSchema, roleCaption, findKnownSpell, fitsSpell, carriedElixirs, whereSchema, applyRelation, asksName, ledgerSchema, verifyLedger, quoted, elixirsBooked, type Ledger, selfName, nameFormsSchema, bondSchema, chapterCheckSchema, clueCheckSchema, goneSchema, goalKeeperSchema, peopleHereSchema, nearbySchema, interpretSchema, nearDuplicate, sameGoal, logPlace, applyStanding, standingLabel, gameDate, storyDay, advanceClock, clockNow, periodOf, type PlaceEvent, type Aftermath, type Npc, type Location, fold, type Interpretation, type SeatNo, nameLabel, saysName, EXTRA_SPEAKER, unheardNames, unrevealedNames } from '@mythkeeper/engine';
 import { ContentService } from '../content/content.service';
 import { Campaign, GameEvent, JournalEntry, NpcState, TranscriptEntry } from '../entities';
 import { OllamaService } from '../llm/ollama.service';
-import { type GameContext, PACE_PUSH, actionTask, aftermathMessages, whereMessages, ledgerMessages, bondMessages, chapterCheckMessages, clueCheckMessages, goalLostMessages, goalMetMessages, goneMessages, nextGoalMessages, peopleHereMessages, nearbyMessages, nameFormsMessages, gmMessages, gmPrefixes, interpretMessages, joinTask, openingTask, questionTask, rulesTask } from '../llm/prompts';
+import { type GameContext, PACE_PUSH, actionTask, aftermathMessages, whereMessages, ledgerMessages, bondMessages, chapterCheckMessages, clueCheckMessages, goalLostMessages, goalMetMessages, goneMessages, goalKeeperMessages, peopleHereMessages, nearbyMessages, nameFormsMessages, gmMessages, gmPrefixes, interpretMessages, joinTask, openingTask, questionTask, rulesTask } from '../llm/prompts';
 import { foldMemory } from './memory';
 import { ExtrasService, saysOwnName } from './extras.service';
 import { LooksService } from './looks.service';
@@ -19,7 +19,7 @@ import { CHAPTER_MIN_TURNS, ProgressService } from './progress.service';
 import { ChronicleService } from './chronicle.service';
 import { Broadcaster } from './broadcaster.service';
 import { NarratorService, SpokenLine, type TurnTiming } from './narrator.service';
-import { Loaded, SessionService, inStory, tableGoals } from './session.service';
+import { Loaded, SessionService, inStory } from './session.service';
 import { withPlaces } from './cast';
 import { PlaceLoreService } from './place-lore.service';
 import { keptLocation, placeKey } from './world-places';
@@ -530,9 +530,7 @@ export class TurnService {
     books = elixirsBooked(books, l.bundle.ruleset.elixirs);
     const said = { '1': '', '2': '', [String(turn.seat)]: turn.said } as Record<'1' | '2', string>;
     const goals = (l.campaign.goals ?? []).map((g) => ({ ...g }));
-    // The chapter's goal on the screens, while it is open, is goal 0 to the books.
-    const objective = tableGoals(l.campaign, l.bundle.campaign.pack).find((g) => g.id === 0);
-    const { accepted, rejected } = verifyLedger(books, { said, narration: turn.narration, using: turn.using ? (String(turn.seat) as '1' | '2') : undefined, heroes: Object.fromEntries(ctx.heroes.map((h) => [String(h.seatNo), [h.sheet.name, ...Object.values(h.sheet.nameForms ?? {})]])) }, { openGoals: [...(objective ? [0] : []), ...goals.filter((g) => !g.done).map((g) => g.id)], present: l.campaign.npcsPresent ?? [], companions: l.campaign.companions ?? [], maxCompanions: MAX_COMPANIONS, carried: Object.fromEntries(ctx.heroes.map((h) => [String(h.seatNo), [...h.sheet.equipment, ...h.sheet.weapons.map((w) => w.name)]])) });
+    const { accepted, rejected } = verifyLedger(books, { said, narration: turn.narration, using: turn.using ? (String(turn.seat) as '1' | '2') : undefined, heroes: Object.fromEntries(ctx.heroes.map((h) => [String(h.seatNo), [h.sheet.name, ...Object.values(h.sheet.nameForms ?? {})]])) }, { openGoals: goals.filter((g) => !g.done).map((g) => g.id), present: l.campaign.npcsPresent ?? [], companions: l.campaign.companions ?? [], maxCompanions: MAX_COMPANIONS, carried: Object.fromEntries(ctx.heroes.map((h) => [String(h.seatNo), [...h.sheet.equipment, ...h.sheet.weapons.map((w) => w.name)]])) });
     const count = Object.values(accepted).reduce((n, list) => n + list.length, 0);
     this.log.log(`ledger in ${((Date.now() - t0) / 1000).toFixed(1)}s: ${count} accepted, ${rejected.length} dropped${count ? ` ${JSON.stringify(accepted)}` : ''}`);
     for (const r of rejected) this.log.log(`ledger entry dropped (${r.why}): ${JSON.stringify(r.entry)}`);
@@ -541,11 +539,6 @@ export class TurnService {
     // A goal the story shows done still gets the second look, asked on its own: the books quote a line, the check reads the whole story so far.
     const reachedAt = new Date().toISOString();
     for (const done of accepted.goalsDone) {
-      // Reached, the chapter's goal joins the reached ones under its own text; the chapter itself closes on its own check.
-      if (done.id === 0) {
-        if (objective && (await this.confirmed(ctx, exchange, objective.text))) goals.push({ id: Math.max(0, ...goals.map((x) => x.id)) + 1, kind: 'main', text: objective.text, done: true, doneAt: reachedAt }), (patch.goals = goals);
-        continue;
-      }
       const g = goals.find((x) => x.id === done.id)!;
       if (await this.confirmed(ctx, exchange, g.text)) Object.assign(g, { done: true, doneAt: reachedAt }), (patch.goals = goals);
     }
@@ -573,44 +566,68 @@ export class TurnService {
   private async books(l: Loaded, turnId: string, exchange: string, turn: PlayerTurn): Promise<void> {
     try {
       await this.settle(l, turnId, await this.session.context(l), exchange, turn);
-      await this.nextGoal(l, turnId, exchange);
+      await this.keepGoal(l, turnId, exchange);
       await this.session.broadcast(l.campaign.id);
     } catch (e) {
       this.log.warn(`ledger after a question failed: ${(e as Error).message}`);
     }
   }
 
-  /** The next main goal once none is open: the chapter's goal reached before the chapter may close (it closes only after enough turns), and the story's own main goals all reached. The story names what comes next (the client's order, the GM's answer to a question), and a quote of it puts it up as the main goal; a story that names nothing leaves the goals as they are. */
-  private async nextGoal(l: Loaded, turnId: string, exchange: string): Promise<void> {
+  /**
+   * The keeper of the main goal, after every turn (a question too): the goal the players see comes from the story, not from the chapters (16.12.2026). With a main goal open, the keeper may make it more exact as the story adds a place, a person or a time (a new wording needs a quote and must still be about the same thing); with none open, a goal the story names goes up, quoted. Either way it keeps 0–3 steps of the scene toward the main goal, striking out those the exchange finished; a step the scene left behind goes.
+   */
+  private async keepGoal(l: Loaded, turnId: string, exchange: string): Promise<void> {
     if (l.campaign.completedAt) return;
-    const goals = l.campaign.goals ?? [];
-    const shown = tableGoals(l.campaign, l.bundle.campaign.pack);
-    if (shown.some((g) => !g.done && g.kind === 'main')) return;
     try {
+      const goals = (l.campaign.goals ?? []).map((g) => ({ ...g, steps: g.steps?.map((x) => ({ ...x })) }));
+      const main = goals.findLast((g) => g.kind === 'main' && !g.done);
       const ctx = await this.session.context(l, { wiki: false });
-      const reached = goals.filter((g) => g.done && !g.lost).map((g) => g.text);
-      const open = shown.filter((g) => !g.done).map((g) => g.text);
-      const asked = nextGoalMessages(ctx, reached, open);
-      const answer = await this.llm.json(nextGoalSchema, asked, { temperature: 0.1, maxTokens: 300 });
-      this.keep(l, turnId, 'next-goal', asked, answer);
-      const text = answer.goal?.trim().replace(/\s+/g, ' ').replace(/[.!]+$/, '') ?? '';
-      if (!text) return;
+      const open = (main?.steps ?? []).filter((x) => !x.done);
+      const asked = goalKeeperMessages(ctx, { main: main?.text ?? null, steps: open.map((x) => x.text), reached: goals.filter((g) => g.done && !g.lost).map((g) => g.text), side: goals.filter((g) => !g.done && g.kind === 'side').map((g) => g.text) });
+      const answer = await this.llm.json(goalKeeperSchema, asked, { temperature: 0.1, maxTokens: 400 });
+      this.keep(l, turnId, 'goal-keeper', asked, answer);
+      const clean = (x: string) => x.trim().replace(/\s+/g, ' ').replace(/[.!]+$/, '');
+      const text = clean(answer.goal ?? '');
       const told = [exchange, ...ctx.recent.map((r) => r.text)].join('\n');
-      if (!quoted(answer.evidence, told)) {
-        this.log.log(`next goal dropped, the story does not say it (${answer.evidence || 'no quote'}): ${text}`);
-        return;
+      let changed = false;
+      let target = main;
+      if (text && (!main || fold(text) !== fold(main.text))) {
+        if (!quoted(answer.evidence, told)) this.log.log(`main goal kept, the story does not say "${text}" (${answer.evidence || 'no quote'})`);
+        else if (main && !sameAim(text, main.text)) this.log.log(`main goal kept, "${text}" is about something else than "${main.text}"`);
+        else if (!main && sameGoal(text, goals.filter((g) => !g.done).map((g) => g.text))) this.log.log(`next goal dropped, an open one says it already: ${text}`);
+        else if (!(await this.metAlready(ctx, text))) {
+          if (main) {
+            this.log.log(`main goal made more exact: "${main.text}" -> "${text}" (${answer.evidence})`);
+            main.text = text;
+          } else {
+            target = { id: Math.max(0, ...goals.map((x) => x.id)) + 1, kind: 'main', text, done: false, doneAt: null, steps: [] };
+            goals.push(target);
+            this.log.log(`next main goal: ${text} (${answer.evidence})`);
+          }
+          changed = true;
+        }
       }
-      if (sameGoal(text, open)) {
-        this.log.log(`next goal dropped, an open one says it already: ${text}`);
-        return;
+      if (target) {
+        const now = new Date().toISOString();
+        const done = answer.stepsDone.map(clean);
+        const before = target.steps ?? [];
+        // Finished steps stay a while, struck out; open ones the keeper no longer names were left behind by the scene.
+        const kept = before.filter((x) => x.done || done.some((d) => fold(d) === fold(x.text)) || answer.steps.some((n) => sameGoal(clean(n), [x.text]))).map((x) => (!x.done && done.some((d) => fold(d) === fold(x.text)) ? { ...x, done: true, doneAt: now } : x));
+        const fresh = answer.steps.map(clean).filter((n) => n && !kept.some((x) => sameGoal(n, [x.text])) && !sameGoal(n, [target!.text]));
+        const steps = [...kept.filter((x) => x.done).slice(-STEPS_KEPT), ...kept.filter((x) => !x.done), ...fresh.map((n) => ({ text: n, done: false, doneAt: null }))].slice(-(STEPS_KEPT + STEPS_OPEN));
+        const open = steps.filter((x) => !x.done).slice(0, STEPS_OPEN);
+        const next = [...steps.filter((x) => x.done), ...open];
+        if (JSON.stringify(next) !== JSON.stringify(before)) {
+          target.steps = next;
+          changed = true;
+          this.log.log(`steps toward "${target.text}": ${next.map((x) => `${x.done ? '[x]' : '[ ]'} ${x.text}`).join('; ') || 'none'}`);
+        }
       }
-      if (await this.metAlready(ctx, text)) return;
-      const next = [...goals.map((g) => ({ ...g })), { id: Math.max(0, ...goals.map((x) => x.id)) + 1, kind: 'main' as const, text, done: false, doneAt: null }];
-      await this.campaigns.update(l.campaign.id, { goals: next });
-      l.campaign.goals = next;
-      this.log.log(`next main goal: ${text} (${answer.evidence})`);
+      if (!changed) return;
+      await this.campaigns.update(l.campaign.id, { goals });
+      l.campaign.goals = goals;
     } catch (e) {
-      this.log.warn(`question of the next goal failed: ${(e as Error).message}`);
+      this.log.warn(`goal keeper failed: ${(e as Error).message}`);
     }
   }
 
@@ -891,7 +908,9 @@ export class TurnService {
       }
       // "Uzyskać identyfikator transportu i czas wyjazdu" written down after the reader had shown both (16.12.2026): a goal the story has already met would hang open on the screen.
       if (await this.metAlready(ctx, text)) continue;
-      goals.push({ id: Math.max(0, ...goals.map((x) => x.id)) + 1, kind: g.kind, text, done: false, doneAt: null });
+      // One main goal at a time: another one the scribe calls main is a side goal next to it.
+      const kind = g.kind === 'main' && goals.some((x) => x.kind === 'main' && !x.done) ? 'side' : g.kind;
+      goals.push({ id: Math.max(0, ...goals.map((x) => x.id)) + 1, kind, text, done: false, doneAt: null });
       added.add(goals.at(-1)!.id);
       goalsChanged = true;
     }
@@ -1153,7 +1172,7 @@ export class TurnService {
       // The epilogue may fail (the model, the voice); the turn itself is done, and the table can still close the story by hand.
       await this.chronicle.finale(l).catch((e: Error) => this.log.warn(`finale after the last chapter failed: ${e.message}`));
     } else if (closed === 'chapter') await this.reviewGoals(l);
-    if (closed !== 'end') await this.nextGoal(l, turnId, exchange);
+    if (closed !== 'end') await this.keepGoal(l, turnId, exchange);
     await this.session.broadcast(id);
   }
 
@@ -1433,6 +1452,10 @@ function afterArrival(exchange: string, reached: string | undefined): string {
 const NEAR_ROADS = 3;
 /** At most this many places made during one story: past it the map stops growing on its own. */
 const MAX_PLACES = 40;
+
+/** Steps toward the main goal: open at once, and finished ones kept struck out. */
+const STEPS_OPEN = 3;
+const STEPS_KEPT = 2;
 
 /** How many goals may be open at once. */
 const OPEN_GOALS = 3;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { asksName, mendWords, echoOf, echoes, reportsSpeech, selfName, fold, nearDuplicate, overusedTics, phantomSpeech, unrevealedNames, sameGoal, sequelBondQuestion, stepToward, voicedParts, joinVoiced, restatesOpen, errandOfNow } from '../src/text';
+import { sameAim, asksName, mendWords, echoOf, echoes, reportsSpeech, selfName, fold, nearDuplicate, overusedTics, phantomSpeech, unrevealedNames, sameGoal, sequelBondQuestion, stepToward, voicedParts, joinVoiced, restatesOpen, errandOfNow } from '../src/text';
 
 describe('text', () => {
   it('folds Polish letters', () => {
@@ -218,5 +218,12 @@ describe('errandOfNow', () => {
     expect(errandOfNow('Kupić bilet na Arkę', 'Pytam kucharza o windę.')).toBe(false);
     expect(errandOfNow('Dostać się do zaplombowanej kapsuły 31-17', 'Idę pod kapsułę 31-17.')).toBe(false);
     expect(errandOfNow('Odnieść Jorunn zgubiony klucz', 'Biorę klucz Jorunn.')).toBe(false);
+  });
+});
+
+describe('sameAim', () => {
+  it('takes a goal made more exact for the same goal, and one about something else for another', () => {
+    expect(sameAim('Dostarcz jednostkę priorytetową do magazynu Vellum przy nabrzeżu 4 przed 20:30', 'Dostarczyć jednostkę priorytetową do doków przy nabrzeżu 4')).toBe(true);
+    expect(sameAim('Odnajdź Kwita w Mule', 'Dostarczyć jednostkę priorytetową do doków przy nabrzeżu 4')).toBe(false);
   });
 });

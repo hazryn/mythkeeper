@@ -1,11 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { randomUUID } from 'node:crypto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { CHAPTER_XP, gainXp, nearDuplicate, type SeatNo } from '@mythkeeper/engine';
 import { Campaign, Character, GameEvent, JournalEntry } from '../entities';
 import { Broadcaster } from './broadcaster.service';
-import { NarratorService } from './narrator.service';
 import { Loaded, SessionService, inStory } from './session.service';
 import { PACE_PUSH } from '../llm/prompts';
 
@@ -14,15 +12,8 @@ export const MILESTONE_GAP = 3;
 /** Player actions a chapter needs at least before the model may close it. */
 export const CHAPTER_MIN_TURNS = 10;
 
-const ORDINALS = ['pierwszy', 'drugi', 'trzeci', 'czwarty', 'piąty', 'szósty', 'siódmy', 'ósmy', 'dziewiąty', 'dziesiąty'];
-
-/** "II. Zgaszone okna" -> "Zgaszone okna": the numeral is spoken as a word instead. */
-export function bareTitle(title: string): string {
-  return title.replace(/^[IVXLC]+\.\s*/, '').trim();
-}
-
 /**
- * Story progress: milestones give experience (never kills), a reached chapter goal opens the next chapter and is worth more. Guards keep the model from rushing either.
+ * Story progress: milestones give experience (never kills), a reached chapter goal opens the next chapter (quietly: the players see no chapters) and is worth more. Guards keep the model from rushing either.
  */
 @Injectable()
 export class ProgressService {
@@ -30,7 +21,6 @@ export class ProgressService {
 
   constructor(
     private readonly session: SessionService,
-    private readonly narrator: NarratorService,
     private readonly bus: Broadcaster,
     @InjectRepository(Campaign) private readonly campaigns: Repository<Campaign>,
     @InjectRepository(Character) private readonly characters: Repository<Character>,
@@ -122,7 +112,7 @@ export class ProgressService {
     const closed = chapters.slice(index, upTo + 1);
     await this.events.save(this.events.create({ campaignId: l.campaign.id, turnId, type: 'chapter', payload: { done: done?.id ?? null, next: next?.id ?? null, closed: closed.map((c) => c.id) } }));
     // Every closed chapter counts, so running ahead never costs the heroes the experience the slow road would have given.
-    await this.award(l, CHAPTER_XP * closed.length, closed.length > 1 ? `koniec rozdziałów ${closed.map((c) => bareTitle(c.title)).join(', ')}` : `koniec rozdziału ${bareTitle(done.title)}`);
+    await this.award(l, CHAPTER_XP * closed.length, 'postęp w opowieści');
     if (!next) {
       // A story that ran ahead to its end stands on its last chapter, not on the one it skipped.
       if (done && l.campaign.chapterId !== done.id) {
@@ -133,22 +123,11 @@ export class ProgressService {
       this.bus.toCampaign(l.campaign.id, 'journal.added', { id: Number(entry.id), seat: 'all', kind: 'milestone', text: entry.text, createdAt: entry.createdAt.toISOString() });
       return 'end';
     }
-    // The chapter goals the heroes reached stay on the screens a while, struck out, before the next chapter's goal takes the lead.
-    const reachedGoals = closed.filter((c) => c.objective && !(l.campaign.goals ?? []).some((g) => g.done && g.text === c.objective)).map((c, i) => ({ id: Math.max(0, ...(l.campaign.goals ?? []).map((g) => g.id)) + 1 + i, kind: 'main' as const, text: c.objective!, done: true, doneAt: new Date().toISOString() }));
+    // The players see no chapters (16.12.2026): a chapter closes quietly, without a card, a spoken line or its goal among the heroes' goals; the main goal comes from the story.
     l.campaign.chapterId = next.id;
-    if (reachedGoals.length) l.campaign.goals = [...(l.campaign.goals ?? []), ...reachedGoals];
-    await this.campaigns.update(l.campaign.id, { chapterId: next.id, ...(reachedGoals.length ? { goals: l.campaign.goals } : {}) });
+    await this.campaigns.update(l.campaign.id, { chapterId: next.id });
     await this.chapterEntry(l, next.title);
-    const number = upTo + 2;
-    this.bus.toCampaign(l.campaign.id, 'chapter.started', { number, title: next.title, objective: next.objective ?? null });
     await this.session.broadcast(l.campaign.id);
-    const spoken = `Tu kończy się rozdział ${ORDINALS[index] ?? String(index + 1)}. Rozdział ${ORDINALS[number - 1] ?? String(number)}: ${bareTitle(next.title)}.`;
-    try {
-      // An interlude, not a GM turn: kept out of the 'play' channel so "the GM's previous turn" still means the story.
-      await this.narrator.speak(l, randomUUID(), [{ speaker: 'narrator', text: spoken }], 'recap');
-    } catch (e) {
-      this.log.warn(`chapter line failed: ${(e as Error).message}`);
-    }
     return 'chapter';
   }
 }

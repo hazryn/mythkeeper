@@ -40,7 +40,7 @@ function split(text: string): { title: string; text: string } {
 
 const pages = computed<Page[]>(() =>
   (state.value?.journal ?? [])
-    .filter((j: JournalLine) => j.seat === 'all' && (j.kind === 'chronicle' || j.kind === 'milestone' || j.kind === 'chapter') && !j.text.startsWith('Epilog.') && !j.text.startsWith('Koniec kampanii:'))
+    .filter((j: JournalLine) => j.seat === 'all' && (j.kind === 'chronicle' || j.kind === 'milestone') && !j.text.startsWith('Epilog.') && !j.text.startsWith('Koniec kampanii:'))
     .map((j) => {
       const date = new Date(j.createdAt).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' });
       if (j.kind === 'milestone' || j.kind === 'chapter') return { key: j.id, kind: j.kind, title: '', text: j.text, date };

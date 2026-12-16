@@ -79,6 +79,13 @@ export function stepToward(text: string, open: readonly string[]): boolean {
   });
 }
 
+/** Whether a new wording of the main goal is still about the same thing: it shares a word of substance with the old one ("Dostarcz jednostkę do magazynu przy nabrzeżu 4" for "Dostarcz jednostkę priorytetową do doków"), so a goal made more exact replaces it, and one about something else does not. */
+export function sameAim(text: string, old: string): boolean {
+  const content = (t: string) => new Set(stemList(t).filter((w) => w.length >= 4 && !GOAL_STOP.has(w)));
+  const b = content(old);
+  return [...content(text)].some((w) => b.has(w));
+}
+
 /**
  * True when a new goal is one the heroes already have, said again with a qualifier: "Zdecydować los Ilse oraz dowodu przed przyjściem Czyścicieli" is "Poznać całą prawdę od Babci i zdecydować los Ilse oraz dowodu". Looser than nearDuplicate: three of the shorter goal's words that carry meaning, and most of them.
  */

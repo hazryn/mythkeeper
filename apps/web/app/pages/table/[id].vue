@@ -41,7 +41,7 @@ const activeSeat = ref<SeatNo | null>(null);
 let saidTimer: ReturnType<typeof setTimeout> | undefined;
 const { confirm } = useConfirm();
 
-// Story beats shown as title cards one after another: a new chapter, a hero's level.
+// Story beats shown as title cards one after another: a new day, a hero's level. Chapters stay the GM's (16.12.2026).
 interface Herald {
   key: string;
   eyebrow: string;
@@ -158,7 +158,6 @@ on('combat.ended', (e) => {
   if (e.how === 'victory') sound('sfx-victory', 600);
 });
 on('day.changed', (e) => showHerald({ key: `day-${e.label}`, eyebrow: 'Mija czas', title: e.label, lines: e.feast ? [e.feast] : [] }));
-on('chapter.started', (e) => showHerald({ key: `ch-${e.number}`, eyebrow: `Rozdział ${e.number}`, title: e.title.replace(/^[IVXLC]+\.\s*/, ''), lines: e.objective ? [e.objective] : [] }));
 on('hero.levelup', (e) =>
   showHerald({
     key: `lv-${e.seatNo}-${e.level}`,
@@ -168,7 +167,7 @@ on('hero.levelup', (e) =>
   }),
 );
 const JOURNAL_TITLE = { quest: 'Nowe zadanie', clue: 'Nowy trop w dzienniku', note: 'Nowa notatka', milestone: 'Kamień milowy', chronicle: 'Kronika uzupełniona' } as const;
-// A new chapter has its own card on the table (chapter.started); its journal line would only repeat it.
+// The players see no chapters (16.12.2026): a chapter's journal line is not news.
 on('journal.added', (j) => j.kind !== 'chapter' && toast.info(j.text, JOURNAL_TITLE[j.kind]));
 on('error', (e) => toast.error(e.message));
 

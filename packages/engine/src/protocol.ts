@@ -66,8 +66,13 @@ export const newPlaceSchema = z.object({
 /** Places next door to one the heroes reach for the first time, made up so the map has somewhere to go: a staircase, a back room, a side street. */
 export const nearbySchema = z.object({ places: z.array(newPlaceSchema.omit({ people: true, road: true })).max(2).default([]) });
 
-/** The heroes' next main goal as the story names it, with the line that names it; null when it names none. */
-export const nextGoalSchema = z.object({ evidence: z.string().max(400).default(''), goal: z.string().max(200).nullable().default(null) });
+/** The keeper of the heroes' main goal, after each turn: the main goal as it stands now (the same, made more exact, or a new one when none is open), with the line that says it, and the next few steps of the scene toward it, with those the exchange finished. */
+export const goalKeeperSchema = z.object({
+  evidence: z.string().max(400).default(''),
+  goal: z.string().max(200).nullable().default(null),
+  steps: z.array(z.string().max(120)).max(5).default([]),
+  stepsDone: z.array(z.string().max(120)).max(5).default([]),
+});
 
 /** Who of those in the scene walked out of the place in this exchange, each with the quote that shows it: asked on its own when the story shows anyone going. */
 export function goneSchema(ids: readonly string[]) {

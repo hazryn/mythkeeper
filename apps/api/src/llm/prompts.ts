@@ -232,7 +232,8 @@ export function contextLayers(ctx: GameContext): string[] {
       `## Ton\n${toneText(ctx.tone)}`,
       `## Świat: ${world.world.name}\n${world.world.summary}`,
       `## Kampania: ${campaign.pack.title}\n${campaign.pack.premise}`,
-      `## Rozdział: ${chapter.title}\nCel rozdziału: ${chapter.goal}${chapter.beats.length ? `\nMożliwe wątki: ${chapter.beats.join(' ')}` : ''}${chapter.secrets.length ? `\nSekrety rozdziału (tylko dla Ciebie): ${chapter.secrets.join(' ')}` : ''}`,
+      // The players see no chapters (16.12.2026): to the GM a chapter is only where the story may go, never a task to push the heroes into.
+      `## Kierunek opowieści (tylko dla Ciebie; gracze go nie znają i nie musisz ich do niego prowadzić)\nOpowieść może zmierzać ku temu: ${chapter.goal}${chapter.beats.length ? `\nMożliwe wątki, gdy pasują do tego, czym zajmują się bohaterowie: ${chapter.beats.join(' ')}` : ''}${chapter.secrets.length ? `\nSekrety (tylko dla Ciebie): ${chapter.secrets.join(' ')}` : ''}`,
       campaign.pack.gmSecrets.length ? `## Wielka tajemnica (tylko dla Ciebie, odsłaniaj powoli)\n${campaign.pack.gmSecrets.join(' ')}` : '',
       legacyBlock(ctx.legacy),
       ctx.date ? `## Dzień\nDziś ${ctx.date.full}, ${ctx.date.season}.${ctx.date.feast ? ` Dziś ${ctx.date.feast.name}: ${ctx.date.feast.note} Niech to święto widać i słychać w scenie (ludzie, zwyczaje, światła).` : ''}${ctx.date.coming ? ` ${ctx.date.coming.inDays === 1 ? 'Jutro' : `Za ${ctx.date.coming.inDays} dni`} ${ctx.date.coming.name}: ${ctx.date.coming.note} Ludzie już się szykują; możesz o tym wspomnieć, gdy pasuje.` : ''}` : '',
@@ -526,16 +527,22 @@ Wpis: {label: jak nazwała ich narracja, konkretnie, nigdy numerowane, name: imi
   ];
 }
 
-/** The opening words of the question what the heroes are after now: the test LLM knows it by them. */
-export const NEXT_GOAL_MARKER = 'Ustalasz, jaki główny cel mają teraz bohaterowie.';
+/** The opening words of the goal keeper's question: the test LLM knows it by them. */
+export const GOAL_KEEPER_MARKER = 'Pilnujesz głównego celu bohaterów.';
 
-/** The heroes' next main goal, asked on its own once no main goal is open: the chapter's goal was reached early (the container opened two turns into the chapter, 16.12.2026) and the GM told the next step aloud ("Głównym zadaniem pozostaje teraz dostarczenie jej do magazynu przy nabrzeżu 4"), yet nothing wrote it down, as the scribe does not run after a question. */
-export function nextGoalMessages(ctx: GameContext, reached: readonly string[], open: readonly string[]): ChatMessage[] {
-  const system = `${NEXT_GOAL_MARKER} Ostatni główny cel został osiągnięty albo żadnego nie ma, a opowieść toczy się dalej. Z ostatnich wypowiedzi (narracji, słów postaci i odpowiedzi Mistrza Gry na pytania graczy) ustal, co bohaterowie mają teraz zrobić jako następny duży krok. Zwracasz wyłącznie JSON.
-- evidence: dokładny cytat z ostatnich wypowiedzi, który ten cel wskazuje: polecenie albo prośba zleceniodawcy, słowa Mistrza Gry o głównym zadaniu, umowa, termin. Gdy nic takiego nie padło, pusty napis.
-- goal: cel w trybie rozkazującym, krótko jak na liście zadań (najwyżej 12 słów), konkretnie: co, dokąd albo komu, do kiedy, jeśli to padło, np. „Dostarcz chip do punktu odbioru przy nabrzeżu 4 przed 20:30”. Nigdy cel już osiągnięty ani żaden z listy, nie drobny ruch tej chwili („wycofaj się”, „rozejrzyj się”), nie wybór między dwiema rzeczami. null, gdy opowieść żadnego nie wskazała.`;
-  const user = `Osiągnięte cele: ${reached.join('; ') || 'brak'}
-Otwarte cele poboczne: ${open.join('; ') || 'brak'}
+/**
+ * The keeper of the heroes' main goal, asked after every turn. The main goal comes from the story, not from the chapters the players no longer see (16.12.2026): the keeper writes it down when the story names one (the GM told the next step aloud, "Głównym zadaniem pozostaje teraz dostarczenie jej do magazynu przy nabrzeżu 4", and nothing wrote it down), makes it more exact as the story adds a place, a person or a time, and keeps 0–3 steps of the scene toward it ("Omiń strażnika", "Przechwyć paczkę"), striking out those the exchange finished.
+ */
+export function goalKeeperMessages(ctx: GameContext, now: { main: string | null; steps: readonly string[]; reached: readonly string[]; side: readonly string[] }): ChatMessage[] {
+  const system = `${GOAL_KEEPER_MARKER} Po każdej wymianie ustalasz, jak brzmi teraz główny cel bohaterów i jakie są najbliższe kroki do niego w tej scenie. Zwracasz wyłącznie JSON.
+- goal: główny cel po tej wymianie, w trybie rozkazującym, krótko jak na liście zadań (najwyżej 12 słów), konkretnie: co, dokąd albo komu, do kiedy, jeśli to padło, np. „Dostarcz chip do magazynu przy nabrzeżu 4 przed 20:30”. Gdy cel główny jest: przepisz go bez zmian, chyba że opowieść go doprecyzowała (padło miejsce, osoba, termin) albo zleceniodawca zmienił zadanie; wtedy podaj nowe brzmienie. Gdy celu głównego nie ma: cel, który opowieść właśnie wskazała (polecenie albo prośba zleceniodawcy, umowa, słowa Mistrza Gry o głównym zadaniu), a gdy żadnego nie wskazała, null. Nigdy cel już osiągnięty, drobny ruch tej chwili („rozejrzyj się”) ani wybór między dwiema rzeczami.
+- evidence: gdy goal jest nowy albo brzmi inaczej niż obecny: dokładny cytat z ostatnich wypowiedzi, który to mówi. Inaczej pusty napis.
+- steps: 0–3 najbliższe kroki bohaterów w tej scenie, które prowadzą do celu głównego, każdy w trybie rozkazującym, najwyżej 8 słów, np. „Omiń strażnika przy bramie”, „Przechwyć paczkę od kuriera”, „Zgub pościg w tłumie”. Tylko to, co wynika z sytuacji teraz; nie to, co już się stało. Gdy celu głównego nie ma albo scena niczego takiego nie stawia, pusta lista.
+- stepsDone: te z dotychczasowych kroków, które bohaterowie zrobili w ostatniej wymianie, przepisane dokładnie z listy. Inaczej pusta lista.`;
+  const user = `Cel główny: ${now.main ?? 'brak'}
+Dotychczasowe kroki: ${now.steps.join('; ') || 'brak'}
+Osiągnięte cele: ${now.reached.join('; ') || 'brak'}
+Otwarte cele poboczne: ${now.side.join('; ') || 'brak'}
 Streszczenie dotychczasowej gry: ${ctx.summary || 'brak'}
 Ostatnie wypowiedzi:
 ${ctx.recent.map((r) => `${r.speakerName}: ${r.text}`).join('\n') || 'brak'}`;
@@ -669,12 +676,11 @@ Przykłady:
     const bottles = carriedElixirs(ruleset, h.sheet).map(({ elixir, count }) => `${elixir.name} ×${count}`);
     return `- gracz ${h.seatNo}: ${h.sheet.name}, ${t.purse.toLowerCase()}: ${h.sheet.coins ?? 0} ${t.currencyShort}, ekwipunek: ${carried(ruleset, h.sheet.equipment).join(', ') || 'nic'}${bottles.length ? `, ${t.elixirPlural}: ${bottles.join(', ')}` : ''}`;
   });
-  // The chapter's goal on the screens is 0 while it is open: reaching the place it names closes it, though the chapter goes on.
   // Written "cel 5: …", not "5. …": a list "0. X; 2. Y; 5. Z" read as places gave goal 1 for the first one (16.12.2026).
   const goals = ctx.goals;
   const user = `Bohaterowie:
 ${heroes.join('\n')}${shop ? `\n${t.elixirPage.title}: ${ruleset.elixirs.map((e) => `${e.id} (${e.name}${e.price ? `, ${e.price} ${t.currencyShort}` : ', nie na sprzedaż'})`).join(', ')}.` : ''}
-Otwarte cele (numer to id celu, nie miejsce na liście): ${goals.map((g) => `cel ${g.id}: ${g.text}${g.id === 0 ? ' (cel rozdziału)' : ''}`).join('; ') || 'brak, więc goalsDone i goalsLost puste'}.
+Otwarte cele (numer to id celu, nie miejsce na liście): ${goals.map((g) => `cel ${g.id}: ${g.text}`).join('; ') || 'brak, więc goalsDone i goalsLost puste'}.
 Obecni: ${ctx.npcsPresent.map((n) => `${n.id} (${nameLabel(n, ctx.knownNames[n.id])})`).join(', ') || 'nikt'}.
 Towarzysze drużyny: ${ctx.companions.join(', ') || 'brak'}.
 Ta tura:

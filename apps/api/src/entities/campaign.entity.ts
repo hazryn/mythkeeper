@@ -12,6 +12,8 @@ export interface StoredGoal {
   doneAt: string | null;
   /** Closed because the story made it impossible, not reached. */
   lost?: boolean;
+  /** Of the main goal: the steps of the scene toward it, kept by the goal keeper. */
+  steps?: { text: string; done: boolean; doneAt: string | null }[];
 }
 
 /** A cast member's changed look: in Polish for the GM, and the portrait painted for it (null while it is being painted or when painting failed). */

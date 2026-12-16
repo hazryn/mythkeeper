@@ -122,7 +122,6 @@ on('hero.levelup', (e) => {
   toast.success(`+${e.hpGain} do zdrowia i ${e.points} pkt do rozdania w zakładce Postać. Za: ${e.reason}.`, `Awans na poziom ${e.level}`);
   navigator.vibrate?.([60, 40, 60, 40, 120]);
 });
-on('chapter.started', (e) => toast.info(e.objective ?? e.title, e.objective ? e.title : undefined));
 on('day.changed', (e) => toast.info(e.feast ? `Dziś ${e.feast}.` : 'Mija czas.', e.label));
 on('error', (e) => toast.error(e.message));
 

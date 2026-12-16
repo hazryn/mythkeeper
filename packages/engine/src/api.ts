@@ -345,6 +345,15 @@ export interface GoalView {
   doneAt: string | null;
   /** Closed because the story made it impossible (the chance gone, the person dead), not reached: shown struck out, not ticked. */
   lost?: boolean;
+  /** Of an open main goal: the next steps of the scene toward it ("Omiń strażnika przy bramie"), a step just done struck out for a while. */
+  steps?: GoalStep[];
+}
+
+/** One step of the scene toward the main goal. */
+export interface GoalStep {
+  text: string;
+  done: boolean;
+  doneAt: string | null;
 }
 
 export interface CampaignState {

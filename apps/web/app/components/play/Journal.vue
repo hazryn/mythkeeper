@@ -20,9 +20,7 @@ const label = { clue: 'Trop', quest: 'Zadanie', note: 'Notatka', milestone: 'Kam
     <h3 class="eyebrow mb-2">Dziennik drużyny</h3>
     <p v-if="empty" class="mb-4 rounded-2xl bg-ink-850 p-6 text-center text-parchment-mute">Jeszcze pusto. Tropy i zadania pojawią się tu same.</p>
     <section v-for="p in parts" :key="p.head?.id ?? 'start'" class="mb-5">
-      <h4 v-if="p.head" class="mb-2 flex items-center gap-2 font-serif text-xl font-semibold text-parchment">
-        <Bookmark class="size-5 shrink-0 text-ember" />{{ p.head.text }}
-      </h4>
+      <!-- The players see no chapters (16.12.2026): the parts stay apart, without their headings. -->
       <ul class="space-y-2">
         <li v-for="j in p.items" :key="j.id" class="flex gap-3 rounded-2xl bg-ink-850 p-4">
           <component :is="icon[j.kind]" class="mt-0.5 size-5 shrink-0" :class="j.kind === 'quest' || j.kind === 'milestone' ? 'text-ember' : j.kind === 'chronicle' ? 'text-echo' : 'text-parchment-mute'" />

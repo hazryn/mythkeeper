@@ -23,7 +23,7 @@ import { PlaceLoreService } from '../src/game/place-lore.service';
 import { OllamaService } from '../src/llm/ollama.service';
 import { VoiceClient } from '../src/voice/voice.client';
 import { GameGateway } from '../src/game/game.gateway';
-import { GONE_MARKER, NEARBY_MARKER, NEXT_GOAL_MARKER, PEOPLE_MARKER, WHERE_MARKER, aftermathMessages, contextBlock } from '../src/llm/prompts';
+import { GONE_MARKER, NEARBY_MARKER, GOAL_KEEPER_MARKER, PEOPLE_MARKER, WHERE_MARKER, aftermathMessages, contextBlock } from '../src/llm/prompts';
 import { FakeImages, FakeLlm, FakeVoice, RecordingBroadcaster } from './fakes';
 
 describe('game flow (API + Postgres, fake AI)', () => {
@@ -2279,13 +2279,10 @@ describe('game flow (API + Postgres, fake AI)', () => {
       // A heading, not knowledge: the GM and the scribe never see it among the clues.
       expect((await session.context(await session.load(id))).journal).not.toContain('II. Zgaszone okna');
       expect(s.seats[0].hero!.sheet.xp).toBe(xp + 2);
-      // The card shows the chapter's goal as the players see it, never the GM's notes with the secrets.
-      expect(bus.of('chapter.started')).toEqual([{ number: 2, title: 'II. Zgaszone okna', objective: 'Ustal, co łączy zgaszone światła i zniknięcia ludzi' }]);
-      // The new chapter's goal leads on the screens; the one just reached stays below, struck out.
-      expect(s.goals[0]).toEqual({ id: 0, kind: 'main', text: 'Ustal, co łączy zgaszone światła i zniknięcia ludzi', done: false, doneAt: null });
-      expect(s.goals.find((g) => g.text.startsWith('Poznaj mieszkańców Bryndale'))).toMatchObject({ kind: 'main', done: true });
-      expect((await session.context(await session.load(id))).goals.filter((g) => g.kind === 'main').map((g) => g.text)).toEqual(['Ustal, co łączy zgaszone światła i zniknięcia ludzi']);
-      expect(voice.spoken.at(-1)!.text).toBe('Tu kończy się rozdział pierwszy. Rozdział drugi: Zgaszone okna.');
+      // The players see no chapters (16.12.2026): no card, no spoken line, and the chapter's goal is not among the heroes' goals.
+      expect(bus.of('chapter.started')).toEqual([]);
+      expect(s.goals.some((g) => g.text === 'Ustal, co łączy zgaszone światła i zniknięcia ludzi' || g.text.startsWith('Poznaj mieszkańców Bryndale'))).toBe(false);
+      expect(voice.spoken.some((v) => v.text.startsWith('Tu kończy się rozdział'))).toBe(false);
     });
 
     it('when the heroes run ahead of the plot, every chapter up to the one they reached closes at once', async () => {
@@ -2324,8 +2321,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
       expect(s.lastChapter).toBe(true);
       // Three chapters closed (II, III and IV): the shortcut pays like the long road.
       expect(s.seats[0].hero!.sheet.xp).toBe(xp + 3 * 2);
-      expect(bus.of('chapter.started')).toEqual([{ number: 5, title: expect.stringMatching(/Ostatnie Światło/), objective: expect.stringMatching(/Serca Splotu/) }]);
-      expect(voice.spoken.at(-1)!.text).toMatch(/^Tu kończy się rozdział drugi\. Rozdział piąty: /);
+      expect(bus.of('chapter.started')).toEqual([]);
       const [ev] = await ds.query(`SELECT payload FROM game_events WHERE campaign_id = $1 AND type = 'chapter' ORDER BY id DESC LIMIT 1`, [id]);
       expect(ev.payload).toEqual({ done: 'ludzie-ktorzy-pamietaja', next: 'ostatnie-swiatlo', closed: ['zgaszone-okna', 'sciezka', 'ludzie-ktorzy-pamietaja'] });
       const scribe = llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith('Jesteś skrybą')).at(-1)!.messages[1].content;
@@ -2577,17 +2573,17 @@ describe('game flow (API + Postgres, fake AI)', () => {
     it('keeps the heroes\' goals: new ones appear as the story reveals them, reached ones are struck out, the GM steers by the open ones', async () => {
       const gm = () => llm.calls.filter((c) => c.kind === 'stream').at(-1)!.messages.map((m) => m.content).join('\n');
       const scribe = () => llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith('Jesteś skrybą')).at(-1)!.messages[1].content;
-      const seen = new Set((await state()).goals.map((g) => g.id));
-      const fresh = async () => (await state()).goals.filter((g) => !seen.has(g.id));
-      // The chapter's own goal leads: what the scribe calls a main goal is a side one under it.
-      const lead = (await state()).goals[0]!;
-      expect(lead).toMatchObject({ id: 0, kind: 'main', done: false });
+      const ds = app.get(DataSource);
+      const [{ goals: kept }] = await ds.query(`SELECT goals FROM campaigns WHERE id = $1`, [id]);
+      await ds.query(`UPDATE campaigns SET goals = '[]'::jsonb WHERE id = $1`, [id]);
+      const fresh = async () => (await state()).goals;
+      // No main goal open: what the scribe calls the main goal leads; a quest of the journal is a side one.
       look();
       llm.aftermathPatch = { goals: [{ kind: 'main', text: 'Dowiedzieć się, kto gasi okna we wsi.' }], journal: [{ seat: 'all', kind: 'quest', text: 'Odnieść Mirze zgubiony kubek' }] };
       await say(1, { text: 'Pytam, co się dzieje we wsi' });
       let goals = await fresh();
       expect(goals).toEqual([
-        expect.objectContaining({ kind: 'side', text: 'Dowiedzieć się, kto gasi okna we wsi', done: false, doneAt: null }),
+        expect.objectContaining({ kind: 'main', text: 'Dowiedzieć się, kto gasi okna we wsi', done: false, doneAt: null }),
         expect.objectContaining({ kind: 'side', text: 'Odnieść Mirze zgubiony kubek', done: false }),
       ]);
       const main = goals[0]!;
@@ -2606,8 +2602,10 @@ describe('game flow (API + Postgres, fake AI)', () => {
       llm.aftermathPatch = { goals: [{ kind: 'main', text: 'Sprawdzić, czy zgaszone światła i zniknięcia ludzi mają przyczynę' }] };
       await say(1, { text: 'Zastanawiam się nad światłami' });
       expect(await fresh()).toHaveLength(2);
-      expect(gm()).toContain(`- Główny: ${lead.text}`);
-      expect(gm()).toContain('- Poboczny: Dowiedzieć się, kto gasi okna we wsi');
+      expect(gm()).toContain('- Główny: Dowiedzieć się, kto gasi okna we wsi');
+      expect(gm()).toContain('- Poboczny: Odnieść Mirze zgubiony kubek');
+      // No chapter's goal on the screens any more (16.12.2026).
+      expect((await state()).goals.some((g) => g.id === 0)).toBe(false);
       // The books strike the errand out the moment it is promised, quoting the player: a promise is no proof, the story has to show it done.
       const cup = goals[1]!;
       const books = () => llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith('Jesteś księgowym')).at(-1)!.messages[1].content;
@@ -2646,11 +2644,10 @@ describe('game flow (API + Postgres, fake AI)', () => {
       llm.ledger = { goalsDone: [{ id: main.id, evidence: 'Wit przyznaje, że to on gasi okna we wsi' }] };
       await say(1, { text: 'Kto gasi okna we wsi?' });
       llm.ledger = {};
-      expect(scribe()).toContain(`${main.id}. [poboczny] Dowiedzieć się, kto gasi okna we wsi`);
-      // The books see the heroes' open goals by their ids, the chapter's goal on the screens as goal 0.
+      expect(scribe()).toContain(`${main.id}. [główny] Dowiedzieć się, kto gasi okna we wsi`);
+      // The books see the heroes' open goals by their ids.
       expect(books()).toContain(`cel ${main.id}: Dowiedzieć się, kto gasi okna we wsi`);
-      expect(books()).toContain(`cel 0: ${lead.text} (cel rozdziału)`);
-      expect((await state()).goals.find((g) => g.id === 0)).toMatchObject({ done: false });
+      expect(books()).not.toContain('cel 0:');
       goals = (await state()).goals;
       // Open ones first, the reached one after them, with the time it was reached.
       expect(goals.find((g) => g.id === main.id)).toMatchObject({ done: true });
@@ -2659,58 +2656,59 @@ describe('game flow (API + Postgres, fake AI)', () => {
       look();
       await say(1, { text: 'Rozglądam się znowu' });
       expect(gm()).not.toContain('Dowiedzieć się, kto gasi okna we wsi');
-      // The heroes reach what the chapter's goal on the screens names, though the chapter goes on: the books strike it out after the second look, and the goals the story added lead again as main ones.
-      const ds = app.get(DataSource);
-      const [{ goals: kept }] = await ds.query(`SELECT goals FROM campaigns WHERE id = $1`, [id]);
+      // The main goal reached, a new main goal the scribe writes leads again.
       look();
       llm.aftermathPatch = { goals: [{ kind: 'main', text: 'Porozmawiać z głosem spod studni' }] };
       await say(1, { text: 'Myślę, co dalej' });
       llm.aftermathPatch = {};
-      expect((await state()).goals.find((g) => g.text === 'Porozmawiać z głosem spod studni')).toMatchObject({ kind: 'side', done: false });
-      look();
-      llm.narration.push('NARRATOR: Stajecie wreszcie tam, dokąd prowadził was cel rozdziału.');
-      llm.ledger = { goalsDone: [{ id: 0, evidence: 'Stajecie wreszcie tam, dokąd prowadził was cel rozdziału' }] };
-      await say(1, { text: 'Idę dalej' });
-      llm.ledger = {};
-      const reached = (await state()).goals;
-      expect(reached.find((g) => g.id === 0)).toBeUndefined();
-      expect(reached.find((g) => g.text === lead.text)).toMatchObject({ kind: 'main', done: true });
-      expect(reached.find((g) => g.text === 'Porozmawiać z głosem spod studni')).toMatchObject({ kind: 'main', done: false });
-      // Reached once, it is not offered to the books again.
-      look();
-      await say(1, { text: 'Rozglądam się' });
-      expect(books()).not.toContain(`0. ${lead.text}`);
+      expect((await state()).goals.find((g) => g.text === 'Porozmawiać z głosem spod studni')).toMatchObject({ kind: 'main', done: false });
       await ds.query(`UPDATE campaigns SET goals = $2::jsonb WHERE id = $1`, [id, JSON.stringify(kept)]);
     });
 
-    it('puts up the next main goal the story names once the chapter goal is reached and no other is open, also after a question', async () => {
+    it('keeps the main goal from the story: puts it up when the story names one (also after a question), makes it more exact, and keeps the steps of the scene toward it', async () => {
       const ds = app.get(DataSource);
       const [{ goals: kept }] = await ds.query(`SELECT goals FROM campaigns WHERE id = $1`, [id]);
       const at = new Date().toISOString();
       await ds.query(`UPDATE campaigns SET goals = $2::jsonb WHERE id = $1`, [id, JSON.stringify((kept as { done: boolean; doneAt: string | null }[]).map((g) => ({ ...g, done: true, doneAt: g.doneAt ?? at })))]);
-      const asked = () => llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith(NEXT_GOAL_MARKER)).length;
-      // The chapter goal is reached in the answer to a question, and the GM says what comes next (the priority unit to the pickup point, 16.12.2026): it goes up as the main goal.
+      const asked = () => llm.calls.filter((c) => c.kind === 'json' && c.messages[0].content.startsWith(GOAL_KEEPER_MARKER)).length;
+      const main = async () => (await state()).goals.filter((g) => !g.done);
+      // No main goal open, and the GM says what comes next in the answer to a question (the priority unit to the pickup point, 16.12.2026): it goes up as the main goal.
       llm.narration.push('NARRATOR: Masz już to, po co przyszedłeś. Głównym zadaniem jest teraz zanieść kamień do kapliczki za wsią przed świtem.');
-      llm.ledger = { goalsDone: [{ id: 0, evidence: 'Masz już to, po co przyszedłeś' }] };
-      llm.nextGoal = { evidence: 'Głównym zadaniem jest teraz zanieść kamień do kapliczki za wsią przed świtem', goal: 'Zanieś kamień do kapliczki za wsią przed świtem.' };
+      llm.goalKeeper = { evidence: 'Głównym zadaniem jest teraz zanieść kamień do kapliczki za wsią przed świtem', goal: 'Zanieś kamień do kapliczki za wsią przed świtem.', steps: [], stepsDone: [] };
       const n = asked();
       await http().post(`/api/campaigns/${id}/seats/1/say`).send({ text: 'Czy mam już to, czego szukałem?', ask: true }).expect(201);
       await idle();
-      llm.ledger = {};
       expect(asked()).toBe(n + 1);
-      expect((await state()).goals.filter((g) => !g.done)).toEqual([expect.objectContaining({ kind: 'main', text: 'Zanieś kamień do kapliczki za wsią przed świtem' })]);
-      // With a main goal open, nothing more is asked.
+      expect(await main()).toEqual([expect.objectContaining({ kind: 'main', text: 'Zanieś kamień do kapliczki za wsią przed świtem' })]);
+      const goal = (await main())[0]!;
+      // Asked after every turn: the story makes the goal more exact, quoted, and the steps of the scene come up under it.
       look();
-      await say(1, { text: 'Ruszam' });
-      expect(asked()).toBe(n + 1);
-      // A goal the story does not say is not put up.
-      await ds.query(`UPDATE campaigns SET goals = (SELECT jsonb_agg(g || '{"done": true}'::jsonb) FROM jsonb_array_elements(goals) g) WHERE id = $1`, [id]);
-      llm.nextGoal = { evidence: 'Gospodyni prosi was o odnalezienie męża', goal: 'Odnajdź męża gospodyni' };
-      look();
-      await say(1, { text: 'Rozglądam się' });
+      llm.narration.push('NARRATOR: Pustelnik mówi, że kapliczka stoi przy starym dębie, a drogi pilnuje strażnik z psem.');
+      llm.goalKeeper = { evidence: 'kapliczka stoi przy starym dębie', goal: 'Zanieś kamień do kapliczki przy starym dębie przed świtem', steps: ['Omiń strażnika z psem', 'Znajdź stary dąb'], stepsDone: [] };
+      await say(1, { text: 'Pytam pustelnika o drogę' });
       expect(asked()).toBe(n + 2);
-      expect((await state()).goals.filter((g) => !g.done)).toEqual([]);
-      llm.nextGoal = { evidence: '', goal: null };
+      expect(await main()).toEqual([expect.objectContaining({ id: goal.id, text: 'Zanieś kamień do kapliczki przy starym dębie przed świtem', steps: [expect.objectContaining({ text: 'Omiń strażnika z psem', done: false }), expect.objectContaining({ text: 'Znajdź stary dąb', done: false })] })]);
+      // A step done is struck out; a step the scene left behind goes; a new one comes.
+      look();
+      llm.narration.push('NARRATOR: Przemykasz za plecami strażnika, pies nawet nie podnosi łba.');
+      llm.goalKeeper = { evidence: '', goal: 'Zanieś kamień do kapliczki przy starym dębie przed świtem', steps: ['Przejdź przez bród'], stepsDone: ['Omiń strażnika z psem'] };
+      await say(1, { text: 'Przemykam za strażnikiem' });
+      expect((await main())[0]!.steps).toEqual([expect.objectContaining({ text: 'Omiń strażnika z psem', done: true }), expect.objectContaining({ text: 'Przejdź przez bród', done: false })]);
+      // A wording that the story does not say, or one about something else, leaves the goal as it is.
+      look();
+      llm.goalKeeper = { evidence: 'Gospodyni prosi was o odnalezienie męża', goal: 'Odnajdź męża gospodyni', steps: ['Przejdź przez bród'], stepsDone: [] };
+      await say(1, { text: 'Idę dalej' });
+      look();
+      llm.narration.push('NARRATOR: Gospodyni prosi was o odnalezienie męża.');
+      await say(1, { text: 'Słucham gospodyni' });
+      expect((await main())[0]).toMatchObject({ id: goal.id, text: 'Zanieś kamień do kapliczki przy starym dębie przed świtem' });
+      // The screens and the GM see one main goal; a main one the scribe writes next to it is a side goal.
+      look();
+      llm.aftermathPatch = { goals: [{ kind: 'main', text: 'Odnaleźć zaginionego męża gospodyni' }] };
+      await say(1, { text: 'Obiecuję poszukać jej męża' });
+      llm.aftermathPatch = {};
+      expect((await main()).map((g) => g.kind)).toEqual(['main', 'side']);
+      llm.goalKeeper = { evidence: '', goal: null, steps: [], stepsDone: [] };
       await ds.query(`UPDATE campaigns SET goals = $2::jsonb WHERE id = $1`, [id, JSON.stringify(kept)]);
     });
 
