@@ -298,6 +298,19 @@ useHead({ title: () => (state.value ? `${state.value.title} · stół` : 'Stół
       </div>
     </Transition>
 
+    <!-- Hearing the last turn again (someone stepped out): in plain sight while the table is quiet, not only in the hidden controls. -->
+    <Transition enter-from-class="opacity-0" leave-to-class="opacity-0" enter-active-class="transition duration-700" leave-active-class="transition duration-300">
+      <button
+        v-if="state?.phase === 'playing' && !narrating && !thinking.on && !said && !herald && !travel"
+        type="button"
+        class="absolute bottom-[3vh] left-1/2 z-20 flex -translate-x-1/2 items-center gap-[0.6vw] rounded-full bg-ink-950/60 px-[1.2vw] py-[0.6vw] text-[1vw] text-parchment-dim opacity-70 backdrop-blur transition hover:text-parchment hover:opacity-100 focus-visible:opacity-100"
+        @click="replay"
+      >
+        <Repeat class="size-[1.1vw]" aria-hidden="true" />
+        Powtórz ostatnią turę
+      </button>
+    </Transition>
+
     <!-- Travel: the map shows the road from the old place to the new one. -->
     <Transition enter-from-class="opacity-0 scale-[0.98]" leave-to-class="opacity-0" enter-active-class="transition duration-700" leave-active-class="transition duration-1000">
       <div v-if="travel && state?.map" :key="travel.key" class="absolute inset-0 z-30 grid place-items-center bg-ink-950/70 backdrop-blur-[4px]" role="status" :aria-label="`Droga do: ${state.location?.name ?? ''}`">
