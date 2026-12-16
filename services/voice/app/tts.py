@@ -47,6 +47,29 @@ class PiperEngine:
 
 # How long a remote Chatterbox that did not answer is taken as off before it is asked again.
 REMOTE_RETRY_S = 30.0
+# A remote server that answered its health check this recently is not asked again before each line: the check costs half a second, and while the server speaks the previous line it waits behind it.
+REMOTE_UP_S = 15.0
+
+
+class FifoLock:
+    """A lock taken in the order it was asked for. The Chatterbox server reads one line at a time behind a plain lock, which lets any waiting request in next: with a few lines waiting, the first sentence of an answer could be read last, and the table sat in silence. Lines go to it one by one from here, first come, first read."""
+
+    def __init__(self):
+        self._cv = threading.Condition()
+        self._next = 0
+        self._serving = 0
+
+    def __enter__(self):
+        with self._cv:
+            ticket = self._next
+            self._next += 1
+            while self._serving != ticket:
+                self._cv.wait()
+
+    def __exit__(self, *exc):
+        with self._cv:
+            self._serving += 1
+            self._cv.notify_all()
 
 
 class ChatterboxClient:
@@ -70,6 +93,8 @@ class ChatterboxClient:
         self._lock = threading.Lock()
         self._hashes: dict[str, tuple[tuple[int, int], str]] = {}
         self._down_until = 0.0
+        self._up_until = 0.0
+        self._turn = FifoLock()
 
     def healthy(self) -> dict | None:
         try:
@@ -83,7 +108,10 @@ class ChatterboxClient:
             # A laptop that is off would cost every line the health timeout; once is enough, then the stand-in voice speaks at once for a while.
             if time.monotonic() < self._down_until:
                 raise TtsError(f"chatterbox server at {self.url} is not reachable")
+            if time.monotonic() < self._up_until:
+                return
             if self.healthy():
+                self._up_until = time.monotonic() + REMOTE_UP_S
                 return
             self._down_until = time.monotonic() + REMOTE_RETRY_S
             raise TtsError(f"chatterbox server at {self.url} is not reachable")
@@ -126,9 +154,15 @@ class ChatterboxClient:
         try:
             return self._http.post(f"{self.url}/speak", json={"text": text, "language": "pl", "voice": voice, "exaggeration": exaggeration}, timeout=240)
         except httpx.HTTPError as e:
+            # The server went away since its last health check: the next line asks again.
+            self._up_until = 0.0
             raise TtsError(f"chatterbox request failed: {e}") from e
 
     def synthesize(self, text: str, sample: str, exaggeration: float = 0.5) -> bytes:
+        with self._turn:
+            return self._synthesize(text, sample, exaggeration)
+
+    def _synthesize(self, text: str, sample: str, exaggeration: float) -> bytes:
         self.ensure_running()
         voice = self._remote_name(sample) if self.remote else sample
         r = self._speak(text, voice, exaggeration)

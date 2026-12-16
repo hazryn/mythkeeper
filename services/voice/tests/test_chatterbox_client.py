@@ -91,6 +91,19 @@ def test_remote_server_that_is_off_is_asked_again_only_after_a_while(tmp_path, m
     assert len(server.spoken) == 1
 
 
+def test_remote_server_that_answered_is_not_asked_before_every_line(tmp_path, monkeypatch):
+    (tmp_path / "mk-wiedzma.wav").write_bytes(tone_wav(6.0))
+    server = FakeServer()
+    client = remote(tmp_path, server)
+    asked = []
+    real = client.healthy
+    monkeypatch.setattr(client, "healthy", lambda: asked.append(1) or real())
+    for line in ("Kto tam?", "Otwieraj.", "Już idę."):
+        client.synthesize(line, "mk-wiedzma")
+    assert len(asked) == 1
+    assert len(server.spoken) == 3
+
+
 def test_remote_model_is_not_unloaded_for_the_gm(tmp_path):
     server = FakeServer()
     assert remote(tmp_path, server).unload() is False
@@ -117,3 +130,33 @@ def test_local_server_gets_a_library_sample_it_does_not_have(tmp_path):
     client.synthesize("Dobry wieczór.", "lib-k03-vox")
     assert list(server.samples) == ["lib-k03-vox"]
     assert server.spoken == ["lib-k03-vox"]
+
+
+def test_lines_are_read_in_the_order_they_came(tmp_path):
+    import threading
+    import time
+
+    order: list[str] = []
+    gate = threading.Event()
+
+    class SlowServer(FakeServer):
+        def handle(self, request):
+            if request.url.path == "/speak":
+                gate.wait(2)
+                order.append(httpx.Response(200, content=request.content).json()["text"])
+            return super().handle(request)
+
+    (tmp_path / "narrator.wav").write_bytes(tone_wav(1.0))
+    server = SlowServer()
+    client = remote(tmp_path, server)
+    server.samples[client._remote_name("narrator")] = b"x"
+    threads = []
+    for i in range(5):
+        t = threading.Thread(target=client.synthesize, args=(f"line {i}", "narrator"))
+        t.start()
+        threads.append(t)
+        time.sleep(0.05)
+    gate.set()
+    for t in threads:
+        t.join(5)
+    assert order == [f"line {i}" for i in range(5)]
