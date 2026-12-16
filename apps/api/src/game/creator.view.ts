@@ -40,7 +40,7 @@ export function creatorOptions(bundle: PackBundle, content: ContentService, stat
     case 'archetype':
       return [...r.archetypes.map((a) => ({ id: a.id, label: a.name, hint: a.description, art: content.assetUrl(content.rulesetDir(r.id), a.art) })), surprise];
     case 'ancestry':
-      return [...r.ancestries.map((a) => ({ id: a.id, label: a.name, hint: a.description })), surprise];
+      return [...r.ancestries.map((a) => ({ id: a.id, label: a.name, hint: a.description, art: content.assetUrl(content.rulesetDir(r.id), a.art) })), surprise];
     case 'strength':
       return [...r.attributes.map((a) => ({ id: a.key, label: a.name, hint: a.description })), surprise];
     case 'details':

@@ -58,6 +58,9 @@ export const ancestrySchema = z.object({
   traits: z.array(z.object({ id: z.string(), name: z.string(), text: z.string() })).default([]),
   /** How someone of this people looks, in English, put before a portrait prompt (a wolf-folk hero is painted with a wolf's head, not as a man). Left out for humans. */
   look: z.string().optional(),
+  /** A picture of someone of this people for the creator's tiles (a path in the ruleset's folder), and the prompt it was painted from. */
+  art: z.string().optional(),
+  artPrompt: z.string().optional(),
 });
 
 export const SPELL_TIERS = ['sztuczka', 'czar', 'rytual'] as const;

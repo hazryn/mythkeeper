@@ -229,6 +229,8 @@ archetypes:
 
 ancestries:
   - id: czlowiek
+    art: assets/ancestry-czlowiek.jpg
+    artPrompt: a stubborn young human village woman, half-body portrait, wool cloak and simple linen dress, a basket on her arm, freckled determined face, standing on a muddy market street of a timber village at dusk with lanterns
     name: Człowiek
     description: "Najliczniejszy lud Eryndoru, różnorodny i uparty."
     attributes: {}
@@ -237,6 +239,8 @@ ancestries:
     traits:
       - { id: wszechstronnosc, name: Wszechstronność, text: "Jedna dodatkowa wyszkolona umiejętność." }
   - id: aeliri
+    art: assets/ancestry-aeliri.jpg
+    artPrompt: a slender elf-like person of the long-lived people, half-body portrait, fine-boned ageless face, slightly pointed ears half hidden by long silver-streaked hair, old knowing eyes, dark embroidered robe, holding an old scroll in a candlelit archive of dusty books
     name: Aeliri
     description: "Ludzie Długiej Pamięci. Żyją 180–250 lat i pamiętają to, co inni woleliby zapomnieć."
     attributes: { wit: 1 }
@@ -244,6 +248,8 @@ ancestries:
       - { id: dluga-pamiec, name: Długa pamięć, text: "Przewaga na testy pamięci i historii. Pierwsza luka w pamięci z ceny magii jest ignorowana." }
     look: "slender elf-like person with subtle elven features, fine-boned ageless face, slightly pointed ears half hidden by long hair, old knowing eyes"
   - id: durn
+    art: assets/ancestry-durn.jpg
+    artPrompt: a stocky dwarf-like mountain craftsman, half-body portrait, short and broad-shouldered, heavy calloused hands holding a forge hammer, weathered skin tanned by wind and fire, braided beard, leather apron, glowing forge and stone hall behind him
     name: Durn
     description: "Dzieci Kamienia z Varkhenu. Rzecz zrobiona rękami przechowuje kawałek twórcy."
     attributes: { end: 1 }
@@ -252,6 +258,8 @@ ancestries:
       - { id: oko-rzemieslnika, name: Oko rzemieślnika, text: "+2 HP. Przewaga w ocenie przedmiotów, kamienia i metalu." }
     look: "stocky dwarf-like mountain folk, short and broad-shouldered, heavy calloused hands, weathered skin tanned by wind and forge fire, often bearded"
   - id: veyr
+    art: assets/ancestry-veyr.jpg
+    artPrompt: a pale young woman of the borderland, half-body portrait, uncanny mismatched eyes with irises like cracked glass, faint pale luminous patterns on her skin, grey travelling cloak, standing at the edge of a foggy marsh with leaning grave markers
     name: Veyr
     description: "Zrodzeni z Pogranicza Morvhastu. Czasem czują wspomnienia, które nie należą do nich."
     attributes: { per: 1 }
@@ -259,12 +267,16 @@ ancestries:
       - { id: czucie-echa, name: Czucie Echa, text: "Wyczuwasz Echa w pobliżu. Raz na sesję słyszysz cudze wspomnienie. NPC bywają nieufni." }
     look: "human with uncanny eyes (silver, mismatched or with irises like cracked glass) and faint pale luminous patterns on the skin"
   - id: sylvar
+    art: assets/ancestry-sylvar.jpg
+    artPrompt: a wild woodland human of the green circle, half-body portrait, leaves and small antler charms woven into braided hair, green-stained hands, moss-coloured hooded cloak, standing among ancient giant trees and ferns in green-gold forest light
     name: Sylvar
     description: "Ludzie Zielonego Kręgu z głębi Sylvennaru."
     attributes: { agi: 1 }
     traits:
       - { id: dziecko-lasu, name: Dziecko lasu, text: "Przewaga na Przetrwanie w lesie. Proste porozumienie ze zwierzętami." }
   - id: skaari
+    art: assets/ancestry-skaari.jpg
+    artPrompt: an anthropomorphic lizard person, half-body portrait, reptilian head with slit-pupil eyes and a forked tongue, fine ash-grey scales, a long tail, dark undertaker's robe and embalming tools at the belt, standing calmly in a candlelit crypt
     name: Skaar
     description: "Jaszczurzy lud zimnej krwi z Morvhastu, grabarze i balsamiści. Skaar się nie mści, Skaar czeka."
     attributes: { per: 1 }
@@ -272,6 +284,8 @@ ancestries:
       - { id: zimna-krew, name: Zimna krew, text: "Przewaga na Medycynę i Przenikliwość przy zmarłych (jak i kiedy ktoś umarł) oraz na testy przeciw truciznom i rozkładowi. W mrozie, dopóki się nie rozgrzejesz, utrudnienie na testy Zręczności." }
     look: "anthropomorphic lizard person with a reptilian head, slit-pupil eyes, forked tongue and a long tail, covered in fine scales (green-bronze when young, ash grey in adulthood, bone white in old age), tall lean humanoid body"
   - id: fenr
+    art: assets/ancestry-fenr.jpg
+    artPrompt: an anthropomorphic wolf person, half-body portrait, wolf's head with grey fur, amber eyes and pointed ears, humanoid body in fur-lined mountain gear with a walking spear, standing on a snowy mountain pass under a cold sky
     name: Fenr
     description: "Wilczy lud z Varkhenu: przewodnicy górscy i strażnicy przełęczy, związani honorem stada."
     attributes: { str: 1 }
@@ -279,6 +293,8 @@ ancestries:
       - { id: wilczy-wech, name: Wilczy węch, text: "Przewaga na Przetrwanie przy tropieniu i na wyczucie strachu po zapachu. Raz na sesję wycie: sojusznicy w zasięgu głosu mają przewagę na najbliższy test przeciw strachowi." }
     look: "anthropomorphic wolf person with a wolf's head, grey fur, amber eyes, pointed ears, humanoid body"
   - id: selkar
+    art: assets/ancestry-selkar.jpg
+    artPrompt: an anthropomorphic seal person, half-body portrait, round seal head with long whiskers and large dark moist eyes, sleek grey spotted hide, stocky heavy humanoid body in a fisherman's oilskin coat, holding a lantern on a rocky shore with a lighthouse and crashing waves
     name: Selkar
     description: "Foczy lud z Kaelstrandu: rybacy i latarnicy, którzy słyszą morze i mają pieśń na każdą śmierć."
     attributes: { end: 1 }
@@ -286,6 +302,8 @@ ancestries:
       - { id: dziecko-fali, name: Dziecko fali, text: "Przewaga na pływanie, nurkowanie i nasłuchiwanie morza (sztorm, coś w wodzie). Wstrzymujesz oddech na kilka minut. Na lądzie, na śliskim i stromym, utrudnienie na Akrobatykę." }
     look: "anthropomorphic seal person with a round seal head, long whiskers, large dark moist eyes, sleek grey spotted hide, stocky heavy humanoid body"
   - id: kavi
+    art: assets/ancestry-kavi.jpg
+    artPrompt: a small anthropomorphic guinea pig person, half-body portrait, short and round, patchy multicolored fur, small rounded ears, bright beady eyes, tiny clawed hands holding a quill and a ledger, merchant's waistcoat, in a cosy burrow-town shop lit by candles with shelves of scrolls and goods
     name: Kavi
     description: "Drobny lud morskich świnek z Valdary: kupcy, skrybowie i plotkarze z norowych miasteczek."
     attributes: { cha: 1 }
@@ -293,6 +311,8 @@ ancestries:
       - { id: maly-i-niepozorny, name: Mały i niepozorny, text: "Przewaga na Skradanie i chowanie się w ciasnych miejscach. Raz na sesję znasz plotkę o osobie albo miejscu: MG mówi coś prawdziwego, choć niekoniecznie przyjemnego. Gdy oblejesz test strachu, piszczysz." }
     look: "small anthropomorphic guinea pig person, short and round, patchy multicolored fur, small rounded ears, bright beady eyes, tiny clawed hands, humanoid posture"
   - id: nyrath
+    art: assets/ancestry-nyrath.jpg
+    artPrompt: a dark elf, half-body portrait, deep black skin, long pointed ears, silver-white hair, pale glowing eyes, dark hooded cloak, standing warily at the mouth of a cave under the roots of a huge forest, faint moonlight
     name: Nyrath
     description: "Mroczne elfy spod Sylvennaru, gałąź Aelirów zostawiona w ciemności. Pamiętają za dużo, a ludzie się ich boją."
     attributes: { agi: 1 }

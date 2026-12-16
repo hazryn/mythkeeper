@@ -238,6 +238,8 @@ archetypes:
 
 ancestries:
   - id: kalveranin
+    art: assets/ancestry-kalveranin.jpg
+    artPrompt: a quick-witted young woman of the crowded middle city, half-body portrait, cheap patched jacket with a hood, a small cable implant behind one ear, wry ironic smile, standing on a packed maglev platform among blurred commuters and flickering advertising screens she ignores
     name: Kalveranin
     nameFem: Kalveranka
     description: "Urodzony w Pierścieniu, najliczniejszy lud miasta: szybki, ironiczny i odporny na reklamy."
@@ -247,6 +249,8 @@ ancestries:
     traits:
       - { id: wszechstronnosc, name: Dziecko Środka, text: "Jedna dodatkowa wyszkolona umiejętność." }
   - id: mulowiec
+    art: assets/ancestry-mulowiec.jpg
+    artPrompt: a weathered man from the flooded lower city, half-body portrait, pale skin with a faint green tint, salt-crusted hair, a cheap breathing filter implanted at the throat, oilskin coat, standing in a narrow longboat between half-sunken rooftops on black water, lanterns and hanging laundry
     name: Mułowiec
     nameFem: Mułowczyni
     description: "Z Mułu, z rodzin, które od pokoleń żyją na wodzie między dachami utopionego miasta."
@@ -255,6 +259,8 @@ ancestries:
       - { id: filtr, name: Filtr w gardle, text: "Przewaga na pływanie, nurkowanie i testy przeciw toksynom, smogowi i chorobom. W Mule nikt cię nie zgubi, w Koronie wszyscy cię zauważą." }
     look: "weathered pale skin with a faint green tint from an algae diet, salt-crusted hair, a cheap breathing filter implanted at the throat"
   - id: koronny
+    art: assets/ancestry-koronny.jpg
+    artPrompt: a fallen heiress from the corporate tower arcologies, half-body portrait, unnaturally flawless symmetrical face and luminous even skin, precise posture, an expensive tailored coat now torn and stained by rain, standing in a grimy street with the distant gleaming towers above the smog behind her
     name: Koronny
     nameFem: Koronna
     description: "Urodzony w arkologiach Korony, poprawiony genetycznie przed narodzinami. Ci przy stole spadli, uciekli albo zostali wydziedziczeni."
@@ -263,6 +269,8 @@ ancestries:
       - { id: pakiet-urodzinowy, name: Pakiet urodzinowy, text: "Przewaga na Wiedzę o mieście dotyczącą korporacji i na testy w Koronie. Na dole wszyscy wiedzą, skąd jesteś: trudniej kłamać, łatwiej zastraszyć." }
     look: "unnaturally flawless symmetrical face, luminous even skin, precise posture of someone raised in a corporate arcology"
   - id: seryjny
+    art: assets/ancestry-seryjny.jpg
+    artPrompt: a vat-grown worker from a production series, half-body portrait, plain slightly too even face, closely shaved head, a silver serial code etched along the jawline, heavy dam-worker overalls, behind him two blurred figures in the crowd with the very same face, massive concrete dam and pumps in the background
     name: Seryjny
     nameFem: Seryjna
     description: "Wyhodowany w serii do pracy na Tamie albo na farmach alg, wolny od Wyroku z 2079 roku. Ma twarz swojego rodzeństwa z serii."
@@ -272,6 +280,8 @@ ancestries:
       - { id: hodowla, name: Z hodowli, text: "+2 HP. Przewaga na testy wytrzymałości przy ciężkiej pracy, zimnie i braku snu. Gdzieś w mieście chodzi ktoś z twoją twarzą." }
     look: "a plain, slightly too even face shared by a whole production series, a silver serial code etched along the jawline, closely shaved head"
   - id: przebudowany
+    art: assets/ancestry-przebudowany.jpg
+    artPrompt: a heavily augmented man rebuilt after an accident, half-body portrait, matte carbon and steel prosthetic arm and torso panels, patches of synthetic skin with visible seams, a small blinking lease tag on the shoulder, standing in a rainy dockyard among cranes and shipping containers
     name: Przebudowany
     nameFem: Przebudowana
     description: "Więcej maszyny niż ciała, po wypadku na Tamie, w dokach albo w wojnie gangów. Ciało jest w większości w leasingu."
