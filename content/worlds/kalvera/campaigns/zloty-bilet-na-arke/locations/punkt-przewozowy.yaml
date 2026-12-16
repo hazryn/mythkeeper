@@ -1,0 +1,21 @@
+id: punkt-przewozowy
+name: Przystań Przewoźników
+description: Zardzewiały pomost przy samym kadłubie Arki. Powietrze pachnie solą, smarem i tanim tytoniem. Z lewej strony woda uderza o stalową konstrukcję, z prawej widoczna jest droga do wejścia na pokład.
+mood: brudny port
+timeOfDay: noc
+weather: mgła
+image: assets/loc-punkt-przewozowy.png
+imagePrompt: A rusty pier attached to a massive tilted cruise ship in a foggy lagoon at night. Dim orange lights from the ship reflect on the water. Industrial debris and wooden pallets scattered around.
+ambience: canal-night
+music: noir
+exits:
+  - wejscie-arka
+features:
+  - drewniane palety
+  - sterta pustych beczek
+  - zardzewiała linia cumownicza
+  - stara łódź motorowa
+threats:
+  - przemytnik
+safe: false
+hidden: false

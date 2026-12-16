@@ -1,0 +1,33 @@
+id: ines
+name: Ines Okafor
+stranger: Staruszka w kapturze
+given: Ines
+family: Okafor
+aliases:
+  - Ines
+  - Okafor
+  - Staruszka w kapturze
+  - Zielarka
+  - Sprzedawczyni alg
+role: Lokalna zielarka i handlarka algami.
+people: mulowiec
+appearance: Ma głęboką, zmarszczoną twarz o zielonkawym odcieniu skóry i siwe włosy zaplecione w ciasne warkocze. Nosi znoszony, ciężki kaptur i trzyma w dłoniach wiklinowy koszyk wypełniony śluzowatymi algami.
+personality: Chce chronić Arkę przed 'cyfrowym wykrwawieniem' i odpycha intruzów, jeśli boi się o spokój statku. Pod presją zaczyna recytować ciche modlitwy do wody i zaciska dłonie na koszyku.
+humor: Czerpie humor z fatalizmu i ludowej mądrości związanej z morzem. „Morze nie wybacza długów, a stalowa rdzę – zapomnienia.”
+knows:
+  - Wie, że kable w podłodze 'pulsują' inaczej niż prąd z generatora, bo obserwuje to podczas zbierania alg.
+  - Słyszała od Mułowców, że statek 'karze się' za każdą nową jednostkę danych, bo czuje to w kościach.
+secrets:
+  - Wie, że każdy mieszkaniec Arki jest częścią gigantycznego serwera Mavik.
+  - Uważa, że wyłączenie systemu to jedyny sposób na 'uwolnienie' dusz mieszkańców z cyfrowej pętli.
+attitude: 1
+voice: piper:pl_PL-gosia-medium
+voiceStyle:
+  speed: 0.95
+  pitch: -2
+  exaggeration: 0.5
+cast:
+  gender: female
+  register: low
+portrait: assets/npc-ines.png
+portraitPrompt: Elderly woman, Mułowcy ethnicity, pale greenish skin, deep wrinkles on face, grey hair in braids. Wearing a heavy worn-out hood and dark tunic. Holding a wicker basket with slimy green algae. Solemn expression. Background of a rusty ship interior with neon lights.

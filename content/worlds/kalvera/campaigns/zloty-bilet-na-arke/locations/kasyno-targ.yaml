@@ -1,0 +1,22 @@
+id: kasyno-targ
+name: Kasyno Arki
+description: Ogromna hala z przechyłem na lewą stronę. Stoły do ruletki są teraz ladami handlowymi, a w powietrzu unosi się zapach smażonych alg i taniego alkoholu. Z tyłu hali znajduje się wejście do niższych pokładów.
+mood: tłoczny bazar
+timeOfDay: noc
+weather: mgła
+image: assets/loc-kasyno-targ.png
+imagePrompt: A large tilted hall inside a ship converted into a market. Old gambling tables used as stalls, neon signs, crowds of people in silhouettes.
+ambience: bar-night
+music: bar
+exits:
+  - korytarz-wejsciowy
+  - tajne-wejscie-piatka
+features:
+  - stół do ruletki z produktami
+  - automat do gry (szafka)
+  - wieszaki z ubraniami
+  - ukryty terminal pod ladą
+threats:
+  - pies-stroz
+safe: true
+hidden: false

@@ -14,6 +14,8 @@ opening: >-
 startLocation: korytarz-31
 # The night before Wielka Wyprzedaż Ciał (27 listopada): at midnight Vellum halves the instalments for a day, the city is full of Vellum traffic, and nobody notices one more black van.
 startDate: { month: listopada, day: 26 }
+# "Kilka minut po dwudziestej trzeciej", as the opening says.
+startTime: "23:05"
 # Where on the great map of Kalvera the story takes place.
 worldPlace: ul-14
 startNpcs: [dozorczyni, kasimir]

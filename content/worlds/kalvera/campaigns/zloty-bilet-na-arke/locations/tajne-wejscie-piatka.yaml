@@ -1,0 +1,20 @@
+id: tajne-wejscie-piatka
+name: Szkieletowe Schody
+description: Ukryte za stertą skrzyń, schody prowadzą pionowo w dół do piątego pokładu. Konstrukcja trzeszczy pod ciężarem, a z dołu dobiega echo głosów i maszyny.
+mood: groza
+timeOfDay: noc
+weather: mgła
+image: assets/loc-tajne-wejscie-piatka.png
+imagePrompt: A hidden set of metal stairs descending into the dark hull of a ship. Surrounded by wooden crates and shadows.
+ambience: stairwell
+music: dread
+exits:
+  - kasyno-targ
+features:
+  - metalowe stopnie
+  - zardzewiały łańcuch
+  - sterta skrzyń z 'Mavik'
+  - latarka z pulsującym światłem
+threats: []
+safe: false
+hidden: true

@@ -1,0 +1,22 @@
+id: wejscie-arka
+name: Brama Arki
+description: Wąska szczelina między kadłubem a betonowym nabrzeżem, zagrodzona kratą. Przez pręty widać błysk neonów i słychać dudnienie basu z głośników na pokładzie. Od bramy prowadzi tunel do wnętrza statku.
+mood: napięcie
+timeOfDay: noc
+weather: mgła
+image: assets/loc-wejscie-arka.png
+imagePrompt: A narrow entrance between a giant ship hull and a concrete pier. A rusted iron gate partially blocks the way. Flickering neon lights and shadows.
+ambience: stairwell
+music: dread
+exits:
+  - punkt-przewozowy
+  - korytarz-wejsciowy
+features:
+  - metalowa kratka
+  - zardzewiały zamek
+  - plakat 'Radio Arka'
+  - cień za bramą
+threats:
+  - patrol-gardane
+safe: false
+hidden: false

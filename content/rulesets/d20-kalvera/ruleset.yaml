@@ -115,6 +115,7 @@ archetypes:
     art: assets/archetype-najemnik.jpg
     artPrompt: a hardened street mercenary in a scuffed armored jacket over a ballistic vest, heavy pistol in hand, a visible cheap combat implant in the forearm, standing guard in a rain-soaked neon alley at night, scar across the chin, determined eyes
     name: Najemnik
+    nameFem: Najemniczka
     description: "Ochroniarz, były żołnierz, mięśnie na wynajem. Staje między klientem a kulą i pilnuje, żeby kula przegrała."
     attributes: { str: 2, end: 1 }
     trained: [athletics, intimidation, perception]
@@ -129,6 +130,7 @@ archetypes:
     art: assets/archetype-nurek.jpg
     artPrompt: a young hacker with a shaved side of the head and a glowing neural port behind the ear, cable running to a battered deck strapped to the wrist, hunched on a fire escape in the rain, screens reflected in tired eyes, hoodie and patched jacket
     name: Nurek
+    nameFem: Nurka
     description: "Haker, który nurkuje w Warstwie. Otwiera drzwi, kamery i cudze wszczepy. Zawsze za jakąś cenę."
     attributes: { wit: 2, per: 1 }
     trained: [arcana, insight, perception]
@@ -143,6 +145,7 @@ archetypes:
     art: assets/archetype-szwacz.jpg
     artPrompt: a back-alley implant surgeon in a stained apron over a long coat, magnifying lens implant over one eye, gloved hands holding a small surgical tool, cramped neon-lit clinic stall under a train viaduct, tired kind face
     name: Szwacz
+    nameFem: Szwaczka
     description: "Uliczny chirurg i mechanik ciał. Łata rany, wszczepy i ludzi, którym Vellum zatrzasnęło abonament."
     attributes: { per: 2, end: 1 }
     trained: [medicine, insight, persuasion]
@@ -161,6 +164,7 @@ archetypes:
     art: assets/archetype-lowca-nagrod.jpg
     artPrompt: a weathered bounty hunter woman in a long rain coat and a wide-brimmed hat, a long-barrelled rifle over the shoulder, a small scout drone hovering by her head, standing on a rooftop overlooking a neon megacity in the rain, cold patient eyes
     name: Łowca nagród
+    nameFem: Łowczyni nagród
     description: "Szuka ludzi, których szuka ktoś inny, i zwykle znajduje ich pierwszy."
     attributes: { agi: 2, per: 1 }
     trained: [survival, perception, driving]
@@ -175,6 +179,7 @@ archetypes:
     art: assets/archetype-posrednik.jpg
     artPrompt: a sharp-dressed street broker in a dark tailored suit with a loosened tie, holographic contact cards floating over one palm, sitting in a smoky neon bar booth, sly charming smile, rings on fingers
     name: Pośrednik
+    nameFem: Pośredniczka
     description: "Zna wszystkich, wszyscy są mu coś winni. Załatwia roboty, ludzi i fałszywe twarze."
     attributes: { cha: 2, wit: 1 }
     trained: [persuasion, deception, insight]
@@ -206,6 +211,7 @@ archetypes:
     art: assets/archetype-reporter.jpg
     artPrompt: an investigative street reporter in a worn rain jacket with a camera eye implant glowing faintly, a small recorder drone on the shoulder, standing in a crowded neon market at night, notebook in hand, curious skeptical face
     name: Reporter
+    nameFem: Reporterka
     description: "Dziennikarz z pirackiego radia i kanałów Warstwy. Wie, gdzie szukać, i często wie za dużo."
     attributes: { wit: 2, per: 1 }
     trained: [lore, insight, perception]
@@ -218,6 +224,7 @@ archetypes:
     art: assets/archetype-technik.jpg
     artPrompt: a grease-stained drone technician in a utility vest full of tools, goggles pushed up on the forehead, three small repaired drones hovering around, standing in a cluttered workshop on a rooftop at night with rain and neon below, cheerful tired grin
     name: Technik
+    nameFem: Techniczka
     description: "Mechanik dronów, maszyn i wszystkiego, co bzyczy. Jego najlepsi przyjaciele mają śmigła."
     attributes: { wit: 2, agi: 1 }
     trained: [arcana, driving, sleight]
@@ -232,6 +239,7 @@ archetypes:
 ancestries:
   - id: kalveranin
     name: Kalveranin
+    nameFem: Kalveranka
     description: "Urodzony w Pierścieniu, najliczniejszy lud miasta: szybki, ironiczny i odporny na reklamy."
     attributes: {}
     anyAttribute: 1
@@ -240,6 +248,7 @@ ancestries:
       - { id: wszechstronnosc, name: Dziecko Środka, text: "Jedna dodatkowa wyszkolona umiejętność." }
   - id: mulowiec
     name: Mułowiec
+    nameFem: Mułowczyni
     description: "Z Mułu, z rodzin, które od pokoleń żyją na wodzie między dachami utopionego miasta."
     attributes: { end: 1 }
     traits:
@@ -247,6 +256,7 @@ ancestries:
     look: "weathered pale skin with a faint green tint from an algae diet, salt-crusted hair, a cheap breathing filter implanted at the throat"
   - id: koronny
     name: Koronny
+    nameFem: Koronna
     description: "Urodzony w arkologiach Korony, poprawiony genetycznie przed narodzinami. Ci przy stole spadli, uciekli albo zostali wydziedziczeni."
     attributes: { cha: 1 }
     traits:
@@ -254,6 +264,7 @@ ancestries:
     look: "unnaturally flawless symmetrical face, luminous even skin, precise posture of someone raised in a corporate arcology"
   - id: seryjny
     name: Seryjny
+    nameFem: Seryjna
     description: "Wyhodowany w serii do pracy na Tamie albo na farmach alg, wolny od Wyroku z 2079 roku. Ma twarz swojego rodzeństwa z serii."
     attributes: { end: 1 }
     hpBonus: 2
@@ -262,6 +273,7 @@ ancestries:
     look: "a plain, slightly too even face shared by a whole production series, a silver serial code etched along the jawline, closely shaved head"
   - id: przebudowany
     name: Przebudowany
+    nameFem: Przebudowana
     description: "Więcej maszyny niż ciała, po wypadku na Tamie, w dokach albo w wojnie gangów. Ciało jest w większości w leasingu."
     attributes: { str: 1 }
     traits:

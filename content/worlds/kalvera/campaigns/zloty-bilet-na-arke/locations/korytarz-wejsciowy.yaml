@@ -1,0 +1,22 @@
+id: korytarz-wejsciowy
+name: Korytarz Wejściowy
+description: Ciemny, wilgotny korytarz prowadzący do wnętrza statku. Podłoga jest śliska od kondensacji wody i smaru. Z przodu widać ciężkie drzwi do kasyna.
+mood: klaustrofobia
+timeOfDay: noc
+weather: mgła
+image: assets/loc-korytarz-wejsciowy.png
+imagePrompt: A dark, damp interior corridor of a ship. Water dripping from the ceiling, peeling paint on walls. A heavy metal door at the end.
+ambience: machine-room
+music: noir
+exits:
+  - wejscie-arka
+  - kasyno-targ
+features:
+  - drypiąca woda
+  - stara lampa na baterie
+  - odpryskująca farba
+  - ciężkie drzwi z napisem 'Kasyno'
+threats:
+  - szczury-z-mulu
+safe: false
+hidden: false

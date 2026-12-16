@@ -1,0 +1,30 @@
+id: kwit
+name: Kwit
+stranger: Włodarz Karczmy
+given: Kwit
+aliases:
+  - Włodarz Karczmy
+  - Właściciel Rdzy
+  - Stary Kwit
+role: Właściciel baru 'Rdza i Piana' na pokładzie Arki.
+people: kalveranin
+appearance: Mężczyzna o szerokich barkach i dłoniach wiecznie ubrudzonych smarem od serwisowania rur. Nosi znoszony, skórzany fartuch, pod którym prześwituje podkoszulek z logo Mavik.
+personality: Chce utrzymać swój bar w całości i dla tego potrafi udawać lojalnego wobec władz, choć w sytuacjach kryzysowych najpierw zabezpiecza zapasy alkoholu. Pod presją oferuje zniżki w zamian za szybkie usługi.
+humor: Bawi się czarnym humorem dotyczącym kondycji finansowej miasta i korporacyjnych abonamentów. „Uśmiech jest darmowy, ale za jego utrzymanie w tym mieście musisz zapłacić abonament, którego nikt nie chce opłacać.”
+knows:
+  - Zna lokalizację technicznych szyb prowadzących do piwnic i niższych pokładów, bo osobiście naprawia tamowe zawory.
+  - Wie, że Strażnicy z Gardane częściej przychodzą po 'podatek' niż po przestępców, bo sam ich przekupuje.
+secrets:
+  - Regularnie przyjmuje Przewoźników do swojego baru i dostarcza im towar poza oficjalnymi kanałami.
+  - Wie, że system prądu na Arce jest niestabilny i ma 'dziwne' skoki mocy, które nie wynikają z awarii.
+attitude: 1
+voice: piper:pl_PL-mc_speech-medium
+voiceStyle:
+  speed: 1
+  pitch: 0
+  exaggeration: 0.5
+cast:
+  gender: male
+  register: mid
+portrait: assets/npc-kwit.png
+portraitPrompt: Middle-aged man, Kalveranian, rugged face with grease stains on cheeks, short buzz cut hair, wearing a worn leather apron over a faded t-shirt, holding a heavy wrench, cynical smirk, background of a dimly lit industrial bar with neon signs and rusted pipes.

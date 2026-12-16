@@ -1,0 +1,30 @@
+id: tavi
+name: Tavi
+stranger: Kobieta w futrze
+given: Tavi
+aliases:
+  - Tavi Brennick
+  - Kobieta w futrze
+  - Turystka
+role: Turystka/Zbieraczka antyków.
+people: koronny
+appearance: Ma nienagannie symetryczną twarz i bladą, niemal świetlistą cerę typową dla mieszkańców Korony. Nosi ciężki płaszcz z syntetycznego futra, pod którym ukrywa kilka mosiężnych kółek do zegarków.
+personality: Szuka przedmiotów o wysokiej wartości historycznej i kolekcjonuje je bez względu na koszty. W sytuacjach stresowych zachowuje nienaganne maniery, starając się negocjować warunki zamiast uciekać.
+humor: Bawi się korporacyjną uprzejmością i dystansem do brutalnej rzeczywistości dołu. „Z całym szacunkiem, ale ta cena za wodę wydaje się być w rażącej sprzeczności z ogólnie przyjętymi standardami rynkowymi.”
+knows:
+  - Wie, że Strażnicy Rady Pokładowej są skorumpowani przez Vellum (widziała ich podczas wizyty w porcie).
+  - Zna cenną listę pamiątek z czasów przed Wielkim Przypływem, które można znaleźć na niższych pokładach.
+secrets:
+  - Uciekła z Korony po tym, jak jej rodzina straciła kontrakt z Mavikiem i została wykluczona z systemu.
+  - Wie, że niektóre 'antyki', które zbiera, są w rzeczywistości częściami starych serwerów.
+attitude: 1
+voice: piper:pl_PL-gosia-medium
+voiceStyle:
+  speed: 1
+  pitch: 0
+  exaggeration: 0.5
+cast:
+  gender: female
+  register: mid
+portrait: assets/npc-tavi.png
+portraitPrompt: A woman in her late 20s, Koronni lineage, perfectly symmetrical face, luminous skin. Short blonde hair, wearing a heavy synthetic fur coat over a high-collar dress. Holding an antique brass compass. Polite but slightly confused expression. Background of neon lights and rusted metal.

@@ -1,0 +1,75 @@
+# Campaign pack: Złoty bilet na Arkę. Written by the Game Master from the world wiki, set at Wrak Arki (Laguna).
+
+id: zloty-bilet-na-arke
+world: kalvera
+title: Złoty bilet na Arkę
+tagline: Wrak Arki to wolność od czynszów, ale nikt nie daje nic za darmo. Czasem cena za darmowy pokój jest zapisana w kodzie Twojego wszczepu.
+description: Jednostrzałowa misja w sercu Arki – wraku Meridian Grace. Przejdźcie przez labirynt pokładów, unikając Straży Pokładowej, by odzyskać 'dziedzictwo', za które otrzymacie czysty wszczep wzroku.
+players:
+  min: 1
+  max: 2
+evenings:
+  min: 1
+  max: 1
+premise: "Gracze dostają zlecenie od anonimowego zleceniodawcy z Lustra: mają odzyskać 'dziedzictwo' z wraku Meridian Grace. Mało kto wie, że statek to nie tylko schronienie dla squatterów, ale też miejsce ukrycia danych, których Vellum nie chce oddać. Bohaterowie docierają do Arki pod osłoną nocy, korzystając z usług Przewoźników. Na miejscu muszą poruszać się między pokładami, unikając wzroku strażników Rady Pokładowej i lokalnych gangów. Każdy krok na przechylonym pokładzie wymaga czujności, a każdy kontakt z mieszkańcami to ryzyko dekonspiracji. Nagroda za dostarczenie nośnika danych to 5000 kredytów oraz 'czysty' wszczep wzroku od Vellum, który nie ma wpisanego abonamentu."
+opening: |-
+  Zaczynacie na Przystani Przewoźników. Powietrze jest ciężkie od zapachu smaru i słonej wody, a neony odbijają się w kałużach oleju na zmurszonych deskach pomostu. Kwit siedzi za ladą 'Rdzy i Piany', polerując szklankę brudną szmatką. Słychać rytmiczne uderzenia fal o kadłub statku. W kącie, przy dogasającym ognisku z odpadów, siedzi Ines Okafor w swoim kapturze, obierając algi nożem. Kwit odstawia szklankę i spogląda na graczy spod zmęczonych powiek. 'Przychodzicie po mapę czy po problemy? Bo u mnie jedno zazwyczaj idzie w parze z drugim' – mówi niskim, zachrypniętym głosem. Na stole leży sterta pustych puszek i jedna, nowa, papierowa mapa z wyraźnymi oznaczeniami korytarzy.
+
+  Potem zapytaj bohaterów, co robią.
+startLocation: punkt-przewozowy
+startDate:
+  month: kwietnia
+  day: 14
+worldPlace: wrak-arki
+startNpcs:
+  - kwit
+  - ines
+cover: assets/cover.png
+bondQuestion: Co was łączy i dlaczego zdecydowaliście się przyjąć zlecenie od anonimowego zleceniodawcy z Lustra zamiast bezpieczniej spędzić noc w Mule?
+chapters:
+  - id: cienie-arki
+    title: I. Cienie Arki
+    goal: Gracze uzyskają mapę korytarzy i wejdą na piąty pokład dzięki pomocy Kwita.
+    objective: Znajdź tajne wejście do niższych pokładów i uzyskaj mapę wewnętrznych korytarzy.
+    beats:
+      - Spotkanie z Kwitem w 'Rdzy i Pianie'. Kwit żartuje z jakości alkoholu, ale przy odpowiednim przekupstwie (50 kredytów) pokazuje tajne przejście za beczkami z algami.
+      - Przejście przez Korytarz Wejściowy. Gracze muszą uważać na śliską podłogę i uniknąć patrolu lokalnych mieszkańców, którzy piją w pobliżu.
+      - Rozmowa z Ines w cieniu kadłuba przed wejściem do tunelu. Starsza kobieta ostrzega przed 'duszą statku' i prosi o niezakłócanie jej ogrodu alg.
+      - Przejście przez Szkieletowe Schody na piąty pokład. Konstrukcja trzeszczy, a z dołu słychać rytmiczne dudnienie maszyn.
+    secrets:
+      - Kwit ukrywa przed Gardane, że handluje z Przewoźnikami.
+      - Skoki mocy w systemie prądowym nie są awarią, ale wynikiem działania pasywnego serwera.
+      - Ines wie, że mieszkańcy są częścią cyfrowej pętli Mavik i uważa wyłączenie systemu za akt wyzwolenia.
+  - id: kasynowy-terminal
+    title: II. Kasynowy Terminal
+    goal: Gracze złamią zabezpieczenia w kasynie i odnajdą terminal dostępowy z 'dziedzictwem'.
+    objective: Przełam zabezpieczenia w dawnym kasynie i odszukaj ukryty terminal danych.
+    beats:
+      - Wkraczanie do Kasyna Arki. Powietrze jest ciężkie od zapachu smażonych alg; gracze muszą poruszać się cicho między ladami handlowymi.
+      - Konfrontacja z patrolami Strażników Pokładowych. Dace krąży po hali, sprawdzając dokumenty u sprzedawców.
+      - Spotkanie z Yunem przy jednym z terminali. Technik udaje naprawę instalacji, ale daje graczom wskazówkę dotyczącą 'dziwnego' protokołu Vellum za pomoc w obejściu blokady.
+      - Hakerowanie terminala w ukrytej niszy za starym automatem do gier. System wymaga autoryzacji lub siłowego przełamania zabezpieczeń.
+    secrets:
+      - Dace jest opłacany przez Vellum, by pilnować 'dziedzictwa' i chce awansu.
+      - Yun świadomie zostawia błędy w protokole bezpieczeństwa, by mieć więcej miejsca na własne skrypty.
+      - Terminal zawiera klucz do wyłączenia systemu zbierania danych z całego statku.
+  - id: cena-wolnosci
+    title: III. Cena Wolności
+    goal: Gracze odzyskają nośnik i uciekną, podejmując decyzję o jego zniszczeniu lub dostarczeniu.
+    objective: Odzyskaj nośnik danych i opuść statek przed przybyciem jednostki Gardane.
+    beats:
+      - Pobranie danych z terminala. System alarmowy zaczyna cicho pulsować czerwonym światłem na panelach.
+      - Pościg przez Korytarz Wejściowy. Strażnicy Dace'a i jednostka Gardane wchodzą do sektora, słychać huk ciężkich drzwi.
+      - Spotkanie z Tavi przy Bramie Arki. Turystka próbuje uciekać przed strażnikami i może zasłonić graczy swoim ciałem lub rozproszyć uwagę Strażników.
+      - "Finałowa decyzja przy Przystani Przewoźników: Gracze muszą zdecydować, czy dostarczyć klucz (za 5000 kredytów i wszczep), czy go zniszczyć przed przejęciem przez Gardane."
+    secrets:
+      - Zniszczenie klucza oznacza śmierć cyfrowego życia tysięcy mieszkańców Arki, którzy stracą dostęp do 'darmowych' usług.
+      - Dostarczenie klucza Vellum pozwoli im na pełną kontrolę nad danymi zbieranymi z mieszkańców.
+      - Tavi ucieka z Korony i wie, że szukane przez graczy 'dziedzictwo' to części starych serwerów.
+gmSecrets:
+  - Statek Arka nie jest tylko wolnym miastem, ale gigantycznym, pasywnym serwerem. Mieszkańcy, którzy korzystają z 'darmowego' prądu i WiFi generowanego przez stary generator, nieświadomie przekazują swoje dane do bazy danych Mavik. 'Dziedzictwo', które mają odzyskać gracze, to klucz do wyłączenia tego systemu, co oznaczałoby śmierć cyfrowego życia tysięcy mieszkańców.
+  - "Prawda o Arce: Statek to pasywny serwer Mavik. Mieszkańcy są 'żywymi procesorami'. Każdy sygnał WiFi i każdy impuls prądu służy do zbierania danych z ich wszczepów. Wyłączenie systemu to cyfrowe wymazanie tysięcy ludzi, ale też koniec inwigilacji."
+  - "Motywacje: Kwit chce przetrwać i chronić swój biznes przed Gardane. Ines wierzy, że technologia to pasożyt na duszy ludzkiej i chce 'uwolnić' mieszkańców. Dace jest zdesperowany, by awansować i potrzebuje kasy od Vellum. Yun chce po prostu mieć lepsze życie (lepszy abonament) i bawi się w hakowanie dla własnej satysfakcji."
+  - "Rozwiązania: 1) Dostarczenie klucza: Gracze dostają ogromną nagrodę, ale Arka staje się 'martwa' cyfrowo, a tysiące ludzi traci dostęp do podstawowej infrastruktury. 2) Zniszczenie klucza: System działa dalej, mieszkańcy są bezpieczni w swoim cyfrowym kokonie, ale gracze tracą nagrodę i mogą zostać ścignięci przez Vellum za sabotaż."
+  - "Wielka scena: Moment, gdy podczas ucieczki z kasyna terminal zaczyna migać na czerwono, a system ostrzegawczy Arki (generowany przez Mavik) zaczyna emitować wysoki ton, podczas gdy jednostka Gardane wlatuje na pokład, oświetlając wnętrze reflektorami."
+generated: true

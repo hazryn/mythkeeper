@@ -1,0 +1,29 @@
+id: yun
+name: Yun
+stranger: Chłopak z terminalem
+given: Yun
+aliases:
+  - Chłopak z terminalem
+  - Technik
+role: Technik utrzymania infrastruktury.
+people: seryjny
+appearance: Nosi wyświechtany kombinezon techniczny z wieloma kieszeniami i plamami smaru. Ma gładko ostrzyżoną głowę, a na jego żuchwie widnieje wyraźny, srebrny kod seryjny.
+personality: Chce uzyskać premiumowy abonament na wszczep wizyjny i obsesyjnie optymalizuje lokalną sieć. Pod presją wylicza prawdopodobieństwo awarii i skupia się na naprawie najsłabszego ogniwa systemu.
+humor: Bawi się logiką systemową i dosłownością, często śmiejąc się głośno po kilku sekundach od zrozumienia żartu. „System zgłasza błąd krytyczny w strukturze waszej konwersacji. Rozumiem teraz. To zabawne.”
+knows:
+  - Wie, że sieć Arki ma 'dziwne' opóźnienia w przesyłaniu pakietów danych do zewnętrznych serwerów Mavik, bo widzi to na swoich logach.
+  - Zna fizyczne rozmieszczenie głównych węzłów komunikacyjnych na niższych pokładach.
+secrets:
+  - Odkrył, że 'darmowy' prąd jest w rzeczywistości paliwem dla pasywnego serwera zbierającego dane mieszkańców.
+  - Świadomie ignoruje błędy w protokole bezpieczeństwa Vellum, by mieć więcej miejsca na własne skrypty.
+attitude: 1
+voice: piper:pl_PL-mc_speech-medium
+voiceStyle:
+  speed: 1
+  pitch: 0
+  exaggeration: 0.5
+cast:
+  gender: male
+  register: mid
+portrait: assets/npc-yun.png
+portraitPrompt: A man in his late 20s, Seryjny lineage with a symmetrical face and shaved head. A silver serial code is etched along his jawline. He wears a grease-stained technician's jumpsuit and holds a rugged portable terminal. Neutral expression, standing in a dimly lit corridor of a rusted ship interior.

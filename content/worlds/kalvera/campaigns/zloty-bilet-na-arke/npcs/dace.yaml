@@ -1,0 +1,28 @@
+id: dace
+name: Dace
+stranger: Strażnik w mundurze
+given: Dace
+aliases:
+  - Strażnik
+  - Dace Moreau
+role: Członek Rady Pokładowej, odpowiedzialny za bezpieczeństwo.
+appearance: Mężczyzna o szerokich barkach, noszący sfatygowany mundur Rady Pokładowej z naszytymi łatami. Na lewym policzku ma wypaloną tatuażową bliznę w kształcie kodu QR.
+personality: Dąży do awansu i stabilnego abonamentu medycznego; pod presją zaczyna agresywnie szantażować innych, zamiast współpracować.
+humor: Ciemny humor oparty na biurokracji i kosztach życia. „Bezpieczeństwo to luksus, za który większość z was już dawno przestała płacić.”
+knows:
+  - Wie, że strażnicy Gardane planują inspekcję Arki w ciągu najbliższych trzech dni (widział oficjalne powiadomienia).
+  - Zna korytarz serwisowy prowadzący do dawnego kasyna (często tam patroluje).
+secrets:
+  - Otrzymał już zaliczkę od Vellum za 'ochronę' dziedzictwa i wie, że statek służy jako pasywny serwer.
+  - Wie, że wyłączenie systemu danych doprowadzi do chaosu w Ulach.
+attitude: -2
+voice: piper:pl_PL-darkman-medium
+voiceStyle:
+  speed: 0.95
+  pitch: -2
+  exaggeration: 0.5
+cast:
+  gender: male
+  register: low
+portrait: assets/npc-dace.png
+portraitPrompt: Middle-aged man, heavy build, scarred face with a QR code tattoo on cheek, short buzz cut hair. Wearing a worn security uniform with patches, holding a heavy metal flashlight. Stern expression, industrial ship interior background.
