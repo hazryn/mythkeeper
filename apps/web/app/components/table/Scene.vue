@@ -86,8 +86,8 @@ function captionOf(n: { caption: string; nameLines: [string, string | null] | st
                 <span class="block truncate text-[0.85vw] font-medium">{{ n.nameLines[0] }}</span>
                 <span class="block h-[1.1vw] truncate text-[0.78vw] opacity-80">{{ n.nameLines[1] }}</span>
               </template>
-              <!-- A stranger's label ("Chłopak w kożuchu") may take both lines. -->
-              <span v-else class="line-clamp-2 flex h-[2.25vw] items-center justify-center text-[0.85vw] font-medium leading-[1.1vw]">{{ n.nameLines[0] }}</span>
+              <!-- A stranger's label ("Chłopak w kożuchu") may take both lines. The clamp sits on an inner span: a flex box drops the -webkit-box display line-clamp needs, and a third line would spill up over the portrait. -->
+              <span v-else class="flex h-[2.25vw] items-center justify-center overflow-hidden text-[0.85vw] font-medium leading-[1.1vw]"><span class="line-clamp-2">{{ n.nameLines[0] }}</span></span>
               <span class="mt-[0.1vw] block h-[1.05vw] truncate text-[0.72vw] text-parchment-mute">{{ captionOf(n) }}</span>
             </figcaption>
           </figure>
