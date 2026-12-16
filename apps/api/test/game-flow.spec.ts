@@ -1106,6 +1106,8 @@ describe('game flow (API + Postgres, fake AI)', () => {
       expect(images.rendered.at(-1)).toContain('an old grey man with a mug by the fire');
       s = await state();
       expect(s.npcs.find((n) => n.id === 'x-starzec')!.portrait).toMatch(/^\/media\/storage\/campaigns\/.+\/extras\/x-starzec-\d+\.png$/);
+      // The line he said before he joined shows his face now, as a replay and the transcript do.
+      expect(s.transcript.find((t) => t.text.includes('Siadaj, synu'))).toMatchObject({ speaker: 'extra:Starzec', portrait: s.npcs.find((n) => n.id === 'x-starzec')!.portrait });
 
       // Now in the cast, his label is his: his voice, not the narrator's.
       llm.narration.push('STARZEC: Wołaj mnie Vorn.');

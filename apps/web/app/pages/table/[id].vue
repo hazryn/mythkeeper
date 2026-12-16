@@ -287,7 +287,7 @@ useHead({ title: () => (state.value ? `${state.value.title} · stół` : 'Stół
     <!-- Subtitles of the voice that is playing right now. -->
     <!-- In the creator each card shows its own question, so the shared subtitles stay hidden there. -->
     <div v-if="state?.phase !== 'creation'" class="pointer-events-none absolute inset-x-0 z-20" :class="state?.phase === 'playing' ? 'bottom-[21vh]' : 'bottom-[4vh]'">
-      <TableSubtitles :segment="audio.current.value" />
+      <TableSubtitles :segment="audio.current.value" :npcs="state?.npcs" />
     </div>
 
     <!-- GM is thinking: a candle that breathes. -->

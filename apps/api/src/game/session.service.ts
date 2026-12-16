@@ -477,7 +477,13 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
   /** Speaker id to display name and portrait (narrator, NPC ids, seat:N). */
   speakerInfo(l: Loaded, speaker: string): { name: string; portrait: string | null } {
     if (speaker === 'narrator') return { name: 'Narrator', portrait: null };
-    if (speaker.startsWith(EXTRA_SPEAKER)) return { name: speaker.slice(EXTRA_SPEAKER.length), portrait: null };
+    if (speaker.startsWith(EXTRA_SPEAKER)) {
+      // Someone who spoke before the scribe added them to the cast ("extra:Maya") has a face once they joined: a replay and the transcript show it (those here first, when two share the label).
+      const label = fold(speaker.slice(EXTRA_SPEAKER.length));
+      const present = new Set(l.campaign.npcsPresent ?? []);
+      const joined = (l.campaign.extras ?? []).filter((e) => [e.name, e.stranger, ...e.aliases].some((x) => !!x && fold(x) === label)).sort((a, b) => Number(present.has(b.id)) - Number(present.has(a.id)))[0];
+      return { name: speaker.slice(EXTRA_SPEAKER.length), portrait: (joined?.portrait && this.content.assetUrl(l.bundle.campaign.dir, joined.portrait)) || null };
+    }
     if (speaker.startsWith('seat:')) {
       const seat = l.seats.find((s) => `seat:${s.seatNo}` === speaker);
       return { name: seat?.character?.name ?? seat?.playerName ?? speaker, portrait: seat?.character?.portrait ?? null };
