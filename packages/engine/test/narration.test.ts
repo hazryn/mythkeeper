@@ -122,6 +122,13 @@ describe('misspelled speaker labels', () => {
     expect(parseNarration('Osmyy: Dziękuję, że nie krzyczałaś przy tej dziurze.', { aliases: cast })).toEqual([{ speaker: 'osmy', text: 'Dziękuję, że nie krzyczałaś przy tej dziurze.' }]);
     expect(parseNarration('AMBROZZY: Spis się zgadza, siedem nazwisk, ani jednego więcej.', { aliases: cast })).toEqual([{ speaker: 'ambrozy', text: 'Spis się zgadza, siedem nazwisk, ani jednego więcej.' }]);
   });
+  it('gives a line under a misspelt label of several words to that person ("Mężyczna w grubym kurtorze", 16.12.2026)', () => {
+    const bar = { 'mężczyzna w grubym kurtorze': 'x-gruby', 'drugi mężczyzna w grubym kurtorze': 'x-drugi', 'mężczyzna w kurtce': 'x-kurtka' };
+    expect(parseNarration('Mężyczna w grubym kurtorze: Trzymaj te pięć tysięcy kredytów.', { aliases: bar })).toEqual([{ speaker: 'x-gruby', text: 'Trzymaj te pięć tysięcy kredytów.' }]);
+    expect(parseNarration('DRUGI MĘŻCZYZNA W GRUBYM KURTRZE: To nasza ostatnia szansa.', { aliases: bar })).toEqual([{ speaker: 'x-drugi', text: 'To nasza ostatnia szansa.' }]);
+    // Another word, not a typo, is another person: a newcomer.
+    expect(parseNarration('MĘŻCZYZNA W GRUBEJ KURTCE: Spadaj stąd.', { aliases: bar })[0]!.speaker).toBe('extra:Mężczyzna w grubej kurtce');
+  });
   it('leaves words that only look a little like a name to the narrator', () => {
     expect(parseNarration('Wtem: za oknem coś przemyka po śniegu, cicho i szybko.', { aliases: cast })[0]!.speaker).toBe('narrator');
   });

@@ -177,10 +177,19 @@ export class NarrationStreamParser {
     return this.nearSpeaker(key);
   }
 
-  /** A label the model misspelled ("Osmyy" for Osmy): one typo in a short name, two in a long one, and only when it points at a single person. */
+  /** A label the model misspelled ("Osmyy" for Osmy, "Mężyczna w grubym kurtorze" for the man in the thick jacket): one typo in a short name, two in a long one, word by word in a label of several words, and only when it points at a single person. */
   private nearSpeaker(key: string): string | null {
     const word = fold(key);
-    if (word.length < 4 || word.includes(' ')) return null;
+    if (word.includes(' ')) {
+      const words = word.split(' ');
+      const hits = new Set<string>();
+      for (const [alias, id] of this.aliases) {
+        const a = fold(alias).split(' ');
+        if (a.length === words.length && a.every((w, i) => w === words[i] || nearWord(w, words[i]!)) && a.some((w, i) => w === words[i] && w.length >= 4)) hits.add(id);
+      }
+      return hits.size === 1 ? [...hits][0]! : null;
+    }
+    if (word.length < 4) return null;
     const allowed = word.length <= 6 ? 1 : 2;
     const hits = new Set<string>();
     for (const [alias, id] of this.aliases) {
