@@ -1,16 +1,20 @@
 <script setup lang="ts">
+import { BookOpen, History } from 'lucide-vue-next';
 import type { MapView } from '@mythkeeper/engine';
 import type { LabelSide, MapPlace } from '~/utils/map';
 
 /**
- * The campaign map on parchment: known roads in ink, places the heroes have seen as solid pins, places they have only heard of as hollow ones, and the current place glowing. With `travel` a small flame walks the road from one place to the next.
+ * The campaign map on parchment: known roads in ink, places the heroes have seen as solid pins, places they have only heard of as hollow ones, and the current place glowing. A small badge marks a place with its story in the wiki, or one the heroes of an earlier story found. An adventure without a drawn map gets a schematic on a dark grid. With `travel` a small flame walks the road from one place to the next; with `selectable` each place is a button.
  */
-const props = defineProps<{ map: MapView; travel?: { from: string; to: string } | null; large?: boolean }>();
+const props = defineProps<{ map: MapView; travel?: { from: string; to: string } | null; large?: boolean; selectable?: boolean; selected?: string | null }>();
+const emit = defineEmits<{ select: [id: string] }>();
 
 const byId = computed(() => new Map(props.map.places.map((p) => [p.id, p])));
 
 const roads = computed(() => mapRoads(props.map.places));
-const side = (p: MapPlace) => labelSide(p, props.map.places);
+// On a schematic, names go above and below the pins in turn from left to right: roads there often run level, and a name beside a pin would lie on its road.
+const turns = computed(() => new Map([...props.map.places].sort((a, b) => a.x - b.x).map((p, i) => [p.id, i % 2 ? 'above' : 'below'] as const)));
+const side = (p: MapPlace): LabelSide => (props.map.image ? labelSide(p, props.map.places) : p.y < 12 ? 'below' : p.y > 88 ? 'above' : turns.value.get(p.id)!);
 const LABEL: Record<LabelSide, string> = {
   above: 'bottom-full mb-1 left-1/2 -translate-x-1/2',
   below: 'top-full mt-1 left-1/2 -translate-x-1/2',
@@ -39,7 +43,8 @@ watch(
 
 <template>
   <figure class="relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-parchment/15 bg-ink-850 shadow-2xl">
-    <img :src="map.image" alt="Mapa okolicy" class="absolute inset-0 size-full object-cover" draggable="false" />
+    <img v-if="map.image" :src="map.image" alt="Mapa okolicy" class="absolute inset-0 size-full object-cover" draggable="false" />
+    <div v-else class="absolute inset-0 bg-ink-900 bg-[linear-gradient(rgb(237_225_199/0.05)_1px,transparent_1px),linear-gradient(90deg,rgb(237_225_199/0.05)_1px,transparent_1px)] bg-[size:8%_10.67%]" role="img" aria-label="Schemat okolicy" />
     <!-- Fog: the edges of the known world fade into the dark. -->
     <div class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_45%,rgba(11,9,8,0.55)_100%)]" />
     <svg class="pointer-events-none absolute inset-0 size-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
@@ -62,22 +67,40 @@ watch(
     </svg>
     <ul class="absolute inset-0" aria-label="Znane miejsca">
       <li v-for="p in map.places" :key="p.id" class="absolute -translate-x-1/2 -translate-y-1/2" :style="{ left: `${p.x}%`, top: `${p.y}%` }">
-        <span class="relative block">
-          <span v-if="p.current" class="absolute inset-0 rounded-full bg-ember/50 motion-safe:animate-ping" />
-          <span
-            class="relative block rounded-full border-2"
-            :class="[
-              large ? 'size-[1.4vw]' : 'size-4',
-              p.current ? 'border-ember-bright bg-ember shadow-[0_0_18px_4px] shadow-ember/70' : p.visited ? 'border-ink-900 bg-parchment' : 'border-ink-900/70 border-dashed bg-parchment/30',
-            ]"
-          />
-          <span
-            class="absolute whitespace-nowrap rounded-md px-1.5 py-0.5 font-serif leading-tight"
-            :class="[LABEL[side(p)], large ? 'text-[1.35vw]' : 'text-xs', p.current ? 'bg-ink-950/80 text-ember-bright' : p.visited ? 'bg-ink-950/65 text-parchment' : 'bg-ink-950/45 italic text-parchment-dim']"
-          >
-            {{ p.name }}<span v-if="!p.visited" class="sr-only"> (jeszcze nieodwiedzone)</span><span v-if="p.current" class="sr-only"> (tu jesteście)</span>
+        <component
+          :is="selectable ? 'button' : 'span'"
+          :type="selectable ? 'button' : undefined"
+          class="relative block"
+          :class="selectable ? 'grid size-11 place-items-center rounded-full' : ''"
+          :aria-pressed="selectable ? selected === p.id : undefined"
+          @click="selectable && emit('select', p.id)"
+        >
+          <span class="relative block">
+            <span v-if="p.current" class="absolute inset-0 rounded-full bg-ember/50 motion-safe:animate-ping" />
+            <span
+              class="relative block rounded-full border-2"
+              :class="[
+                large ? 'size-[1.4vw]' : 'size-4',
+                p.current ? 'border-ember-bright bg-ember shadow-[0_0_18px_4px] shadow-ember/70' : p.visited ? 'border-ink-900 bg-parchment' : 'border-ink-900/70 border-dashed bg-parchment/30',
+              ]"
+            />
+            <span
+              v-if="(p.remembered && !p.visited) || p.story"
+              class="absolute grid place-items-center rounded-full border border-ink-900 shadow"
+              :class="[large ? '-right-[0.9vw] -top-[0.9vw] size-[1.2vw]' : '-right-2.5 -top-2.5 size-4', p.remembered && !p.visited ? 'bg-echo text-ink-950' : 'bg-ember-bright text-ink-950']"
+              aria-hidden="true"
+            >
+              <component :is="p.remembered && !p.visited ? History : BookOpen" :class="large ? 'size-[0.8vw]' : 'size-2.5'" :stroke-width="2.5" />
+            </span>
+            <span
+              class="absolute whitespace-nowrap rounded-md px-1.5 py-0.5 font-serif leading-tight"
+              :class="[LABEL[side(p)], large ? 'text-[1.35vw]' : 'text-xs', p.current ? 'bg-ink-950/80 text-ember-bright' : p.visited ? 'bg-ink-950/65 text-parchment' : 'bg-ink-950/45 italic text-parchment-dim']"
+            >
+              {{ p.name }}<span v-if="!p.visited" class="sr-only"> (jeszcze nieodwiedzone)</span><span v-if="p.current" class="sr-only"> (tu jesteście)</span><span v-if="p.remembered && !p.visited" class="sr-only"> (z poprzedniej przygody)</span><span v-else-if="p.story" class="sr-only"> (ma swoją historię w wiki)</span>
+            </span>
+            <span v-if="selectable && selected === p.id" class="pointer-events-none absolute -inset-1.5 rounded-full border-2 border-echo" aria-hidden="true" />
           </span>
-        </span>
+        </component>
       </li>
     </ul>
     <span

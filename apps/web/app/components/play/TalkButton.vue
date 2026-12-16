@@ -11,6 +11,10 @@ const props = defineProps<{
   openMic?: boolean;
   /** Why an open microphone holds its ear right now: the table is speaking or the GM is thinking. Sending one's own sentence does not hold it. */
   quiet?: 'speaking' | 'thinking' | null;
+  /** What the text field asks for when empty. */
+  placeholder?: string;
+  /** One low row for the play screen: the side slot on the left, a smaller button in the middle, the mode switches as icons on the right. */
+  inline?: boolean;
 }>();
 const emit = defineEmits<{ audio: [blob: Blob]; text: [text: string]; speech: [blob: Blob, level: number] }>();
 const rec = useRecorder();
@@ -116,12 +120,14 @@ function submit() {
 </script>
 
 <template>
-  <div class="flex flex-col items-center gap-3">
+  <div :class="inline ? 'flex w-full items-center gap-3' : 'flex flex-col items-center gap-3'">
+    <div v-if="inline" class="flex w-16 shrink-0 justify-start"><slot name="side" /></div>
+    <div :class="inline ? 'flex min-w-0 flex-1 flex-col items-center gap-1' : 'contents'">
     <template v-if="handsFree">
       <button
         class="relative grid place-items-center rounded-full border transition duration-300"
         :class="[
-          compact ? 'size-20' : 'size-28',
+          inline ? 'size-16' : compact ? 'size-20' : 'size-28',
           mic.phase.value === 'hearing' ? 'border-ember bg-ember/25 text-ember-bright' : mic.phase.value === 'listening' ? 'border-ember/50 bg-ember/10 text-ember' : 'border-parchment/15 bg-ink-900/60 text-parchment-mute',
         ]"
         :aria-pressed="mic.phase.value !== 'paused'"
@@ -133,16 +139,16 @@ function submit() {
           class="pointer-events-none absolute inset-0 rounded-full border-2 border-ember/50 transition-transform duration-100"
           :style="{ transform: `scale(${1.04 + mic.level.value * 0.4})`, opacity: 0.25 + mic.level.value * 0.75 }"
         />
-        <LoaderCircle v-if="mic.phase.value === 'starting' || (mic.phase.value === 'held' && quiet === 'thinking')" class="size-10 animate-spin" />
-        <EarOff v-else-if="mic.phase.value === 'paused'" class="size-10" />
-        <Ear v-else class="size-10" />
+        <LoaderCircle v-if="mic.phase.value === 'starting' || (mic.phase.value === 'held' && quiet === 'thinking')" :class="inline ? 'size-8' : 'size-10'" class="animate-spin" />
+        <EarOff v-else-if="mic.phase.value === 'paused'" :class="inline ? 'size-8' : 'size-10'" />
+        <Ear v-else :class="inline ? 'size-8' : 'size-10'" />
       </button>
-      <p class="h-5 text-sm text-parchment-mute" aria-live="polite">{{ earLabel }}</p>
+      <p class="text-center text-parchment-mute" :class="inline ? 'min-h-4 text-xs' : 'h-5 text-sm'" aria-live="polite">{{ earLabel }}</p>
     </template>
     <template v-else-if="!typing">
       <button
         class="relative grid touch-none place-items-center rounded-full transition duration-200 disabled:opacity-40"
-        :class="[compact ? 'size-20' : 'size-28', rec.recording.value ? 'scale-110 bg-blood text-white' : 'bg-gradient-to-b from-ember-bright to-ember text-ink-950 shadow-[0_10px_40px_-8px] shadow-ember/60']"
+        :class="[inline ? 'size-16' : compact ? 'size-20' : 'size-28', rec.recording.value ? 'scale-110 bg-blood text-white' : 'bg-gradient-to-b from-ember-bright to-ember text-ink-950 shadow-[0_10px_40px_-8px] shadow-ember/60']"
         :disabled="disabled || busy"
         :aria-pressed="rec.recording.value"
         aria-label="Przytrzymaj i mów"
@@ -152,10 +158,10 @@ function submit() {
         @contextmenu.prevent
       >
         <span v-if="rec.recording.value" class="absolute inset-0 rounded-full border-4 border-blood/60" :style="{ transform: `scale(${1.08 + rec.level.value * 0.45})`, opacity: 0.4 + rec.level.value }" />
-        <LoaderCircle v-if="busy" class="size-11 animate-spin" />
-        <Mic v-else class="size-11" />
+        <LoaderCircle v-if="busy" :class="inline ? 'size-8' : 'size-11'" class="animate-spin" />
+        <Mic v-else :class="inline ? 'size-8' : 'size-11'" />
       </button>
-      <p class="h-5 text-sm text-parchment-mute" aria-live="polite">
+      <p class="text-center text-parchment-mute" :class="inline ? 'min-h-4 text-xs' : 'h-5 text-sm'" aria-live="polite">
         <template v-if="rec.recording.value">{{ toggled ? 'Nagrywam, dotknij, by wysłać' : 'Mów, puść, by wysłać' }} · {{ rec.seconds.value.toFixed(0) }} s</template>
         <template v-else-if="busy">Mistrz Gry słucha…</template>
         <template v-else>{{ hint ?? 'Przytrzymaj i mów' }}</template>
@@ -163,24 +169,35 @@ function submit() {
     </template>
     <form v-else class="flex w-full gap-2" @submit.prevent="submit">
       <label class="sr-only" for="say-text">Co robisz?</label>
-      <input id="say-text" v-model="text" class="field flex-1" placeholder="Co robisz?" maxlength="600" enterkeyhint="send" autocomplete="off" />
+      <input id="say-text" v-model="text" class="field flex-1" :placeholder="placeholder ?? 'Co robisz?'" maxlength="600" enterkeyhint="send" autocomplete="off" />
       <button class="btn btn-primary w-12 px-0!" :disabled="busy || disabled || !text.trim()" aria-label="Wyślij"><Send class="size-5" /></button>
     </form>
-    <div class="flex flex-wrap items-center justify-center">
-      <button v-if="openMic && mic.supported" class="flex min-h-11 items-center gap-1.5 px-3 text-sm text-parchment-mute hover:text-parchment" @click="setHandsFree(!handsFree)">
-        <template v-if="handsFree"><Hand class="size-4" /> Z przyciskiem</template>
-        <template v-else><Ear class="size-4" /> Bez przycisku</template>
+    </div>
+    <div :class="inline ? 'flex w-16 shrink-0 flex-col items-end' : 'flex flex-wrap items-center justify-center'">
+      <button
+        v-if="openMic && mic.supported"
+        class="flex min-h-11 items-center gap-1.5 text-sm text-parchment-mute hover:text-parchment"
+        :class="inline ? 'min-w-11 justify-center' : 'px-3'"
+        :aria-label="inline ? (handsFree ? 'Z przyciskiem' : 'Bez przycisku') : undefined"
+        :title="inline ? (handsFree ? 'Z przyciskiem' : 'Bez przycisku') : undefined"
+        @click="setHandsFree(!handsFree)"
+      >
+        <template v-if="handsFree"><Hand :class="inline ? 'size-5' : 'size-4'" /><template v-if="!inline"> Z przyciskiem</template></template>
+        <template v-else><Ear :class="inline ? 'size-5' : 'size-4'" /><template v-if="!inline"> Bez przycisku</template></template>
       </button>
       <button
         v-if="rec.supported"
-        class="flex min-h-11 items-center gap-1.5 px-3 text-sm text-parchment-mute hover:text-parchment"
+        class="flex min-h-11 items-center gap-1.5 text-sm text-parchment-mute hover:text-parchment"
+        :class="inline ? 'min-w-11 justify-center' : 'px-3'"
+        :aria-label="inline ? (typing ? 'Wolę mówić' : 'Wolę pisać') : undefined"
+        :title="inline ? (typing ? 'Wolę mówić' : 'Wolę pisać') : undefined"
         @click="
           handsFree && setHandsFree(false);
           typing = !typing;
         "
       >
-        <template v-if="typing"><Mic class="size-4" /> Wolę mówić</template>
-        <template v-else><Keyboard class="size-4" /> Wolę pisać</template>
+        <template v-if="typing"><Mic :class="inline ? 'size-5' : 'size-4'" /><template v-if="!inline"> Wolę mówić</template></template>
+        <template v-else><Keyboard :class="inline ? 'size-5' : 'size-4'" /><template v-if="!inline"> Wolę pisać</template></template>
       </button>
     </div>
   </div>

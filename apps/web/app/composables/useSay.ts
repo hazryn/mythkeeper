@@ -3,9 +3,16 @@ export function useSay(campaignId: string, seatNo: number) {
   const api = useApi();
   const toast = useToast();
   const sending = ref(false);
+  /** The next thing the player says is a question to the GM out of the story (no action, no time passing); it switches off once sent. */
+  const asking = ref(false);
 
-  async function send(body: FormData | { text?: string; option?: string }, quietly = false): Promise<boolean> {
+  async function send(body: FormData | { text?: string; option?: string; ask?: boolean }, quietly = false): Promise<boolean> {
     sending.value = true;
+    if (asking.value) {
+      if (body instanceof FormData) body.append('ask', '1');
+      else if (!body.option) body.ask = true;
+      asking.value = false;
+    }
     try {
       const r = await api.post<{ text: string; ignored?: 'noise' | 'echo' | 'crosstalk' | 'ended' | 'away' }>(`/campaigns/${campaignId}/seats/${seatNo}/say`, body);
       if (body instanceof FormData) {
@@ -27,6 +34,7 @@ export function useSay(campaignId: string, seatNo: number) {
 
   return {
     sending,
+    asking,
     sendText: (text: string) => send({ text }),
     sendOption: (option: string) => send({ option }),
     sendAudio: (blob: Blob) => {
