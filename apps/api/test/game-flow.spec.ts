@@ -1087,7 +1087,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
     });
 
     it('lets a person the GM invents join the cast: own voice and line, a portrait, a caption, a name once said', async () => {
-      const starzec = { label: 'Starzec', name: null, role: 'Stary bywalec gospody', look: 'Siwy starzec z kubkiem przy ogniu.', portrait: 'an old grey man with a mug by the fire', gender: 'male' };
+      const starzec = { label: 'Starzec', name: null, role: 'Stary przewoźnik z przeprawy', look: 'Siwy starzec z kubkiem przy ogniu.', portrait: 'an old grey man with a mug by the fire', gender: 'male' };
       llm.narration.push('NARRATOR: Przy ogniu siedzi starzec.\nStarzec: Siadaj, synu, i nie pytaj o Mirę.');
       llm.aftermathPatch = { extras: [starzec] };
       const rendered = images.rendered.length;
@@ -1097,7 +1097,7 @@ describe('game flow (API + Postgres, fake AI)', () => {
       const line = voice.spoken.find((v) => v.text.includes('Siadaj, synu'))!;
       expect(line.text).toBe('Siadaj, synu, i nie pytaj o Mirę.');
       let s = await state();
-      expect(s.npcs.find((n) => n.id === 'x-starzec')).toMatchObject({ name: 'Starzec', caption: 'Bywalec', met: true });
+      expect(s.npcs.find((n) => n.id === 'x-starzec')).toMatchObject({ name: 'Starzec', caption: 'Przewoźnik', met: true });
       expect(s.npcsPresent).toContain('x-starzec');
       expect(s.voices['x-starzec']).toMatchObject({ voice: expect.stringMatching(/^piper:/) });
       // The portrait is painted beside the story, then the screens get it.

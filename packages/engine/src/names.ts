@@ -189,3 +189,22 @@ export function roleCaption(role: string): string {
   const kept = MEMBER.test(clause[start] ?? '') && clause[start + 1] ? `${clause[start]} ${clause[start + 1]}` : (clause[start] ?? '');
   return kept ? kept[0]!.toUpperCase() + kept.slice(1) : '';
 }
+
+/** Captions that say nothing of what someone does: a kinship ("Siostra"), a word that only counts ("Jedna" of "Jedna z kobiet przy stoliku"), anyone at all ("Przechodzień", "Użytkownik", "Gość"), or a preposition left of a place ("Za" of "Za ladą"). */
+const NOT_A_ROLE = new Set([
+  ...['jedna', 'jeden', 'jedno', 'drugi', 'druga', 'inny', 'inna', 'ktoś', 'za', 'przy', 'obok', 'pod', 'nad'],
+  ...['siostra', 'brat', 'matka', 'ojciec', 'córka', 'syn', 'żona', 'mąż', 'babcia', 'dziadek', 'wnuczka', 'wnuk', 'ciotka', 'wujek', 'kuzyn', 'kuzynka', 'narzeczona', 'narzeczony', 'kochanka', 'kochanek'],
+  ...['przyjaciel', 'przyjaciółka', 'towarzysz', 'towarzyszka', 'znajomy', 'znajoma', 'sąsiad', 'sąsiadka', 'rozmówca', 'rozmówczyni'],
+  ...['przechodzień', 'przechodnia', 'użytkownik', 'użytkowniczka', 'klient', 'klientka', 'gość', 'bywalec', 'bywalczyni', 'mieszkaniec', 'mieszkanka', 'pasażer', 'pasażerka', 'obserwator', 'obserwatorka', 'świadek', 'widz', 'uczestnik', 'uczestniczka'],
+  ...['nieznajomy', 'nieznajoma', 'obcy', 'obca', 'mężczyzna', 'kobieta', 'osoba', 'człowiek', 'postać', 'chłopak', 'dziewczyna', 'facet'],
+]);
+
+/** The caption under a portrait: the role cut short, or nothing when that says nothing of what the person does ("Siostra", "Przechodzień", "Jedna"); an empty line reads better than one like that (16.12.2026). */
+export function portraitCaption(role: string): string {
+  const caption = roleCaption(role);
+  const head = caption.split(' ')[0]!.toLowerCase();
+  // Every word up to the caption's own counts: "Nieznajomy obserwujący otoczenie" is a stranger, whatever the cut leaves.
+  const words = role.split(/[,;:.(]/)[0]!.toLowerCase().split(/\s+/).filter(Boolean);
+  const upTo = words.indexOf(head);
+  return words.slice(0, upTo < 0 ? 1 : upTo + 1).some((w) => NOT_A_ROLE.has(w)) || NOT_A_ROLE.has(head) ? '' : caption;
+}

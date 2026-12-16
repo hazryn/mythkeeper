@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { heardNames, maskUnheard, nameLabel, nameLines, roleCaption, saysName, unheardNames } from '../src/names';
+import { heardNames, maskUnheard, nameLabel, nameLines, portraitCaption, roleCaption, saysName, unheardNames } from '../src/names';
 
 const osmy = { id: 'osmy', name: 'Kostek Wierzba', stranger: 'Chłopak w kożuchu', given: 'Kostek', family: 'Wierzba' };
 const jagna = { id: 'jagna', name: 'Jagna Mrozowa', stranger: 'Karczmarka', given: 'Jagna', family: 'Mrozowa' };
@@ -50,6 +50,18 @@ describe('names the table learns by hearing them', () => {
   it('lists what is still unheard', () => {
     expect(unheardNames(osmy, { given: true, family: false })).toEqual(['Wierzba']);
     expect(unheardNames(jarosz, undefined)).toEqual([]);
+  });
+});
+
+describe('portraitCaption', () => {
+  it('leaves no caption that says nothing of what someone does (16.12.2026)', () => {
+    for (const r of ['Zmęczony przechodzień', 'Użytkownik tabletu z wszczepem oka', 'Jedna z kobiet siedzących przy stoliku', 'Siostra Ines', 'Potężny mężczyzna za ladą', 'Ósmy gość, którego nikt nie pamięta', 'Nieznajomy obserwujący otoczenie', '']) expect([r, portraitCaption(r)]).toEqual([r, '']);
+  });
+  it('keeps a caption that tells a trade, an office or a band', () => {
+    expect(portraitCaption('Barman')).toBe('Barman');
+    expect(portraitCaption('Karczmarka w Dun Morvah, z ludu Fenrów')).toBe('Karczmarka');
+    expect(portraitCaption('Członek gangu Palce')).toBe('Członek gangu');
+    expect(portraitCaption('Dyrektorka Vellum Somatics')).toBe('Dyrektorka');
   });
 });
 

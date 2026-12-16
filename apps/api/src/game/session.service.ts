@@ -2,7 +2,7 @@ import { BeforeApplicationShutdown, Injectable, Logger, NotFoundException, OnApp
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Like, MoreThan, Not, Repository } from 'typeorm';
 import { shutdown } from '../lifecycle';
-import { sequelBondQuestion, joinVoiced, clockLabel, HOUR_OF, parseClock, periodOf, SOUND_CUES, audioCueRules, loadAudioPack, type SoundCue, fold, itemStack, overusedTics, ATTRIBUTE_KEYS, HEALER_ABILITY, isOffensiveSchool, purchaseBlocked, purchaseCost, heardNames, nameLabel, nameLines, roleCaption, healerUsesLeft, heroCondition, knownPlaces, placePins, fitSchematic, placeHistory, standingLabel, EXTRA_SPEAKER, gameDate, type VoiceColor, storyDay, journey, type GameDate, type LoreEntry, type Location, heroTitle, type StandingView, potionCount, woundLabel, xpToNext, levelProgress, type CampaignState, type CampaignSummary, type CampaignPack, type GoalView, type CharacterSheet, type LoadedWorld, type EncounterView, type Enemy, type HeroItem, type HeroUpgrade, type HeroSpell, type HeroView, type Spell, learnableSpells, knownSpells, carriedElixirs, type MapView, type WorldMapView, type Npc, type Purchase, type Ruleset, type SeatNo, type SeatView, type TableTerms, type TranscriptLine, type VoiceSetting } from '@mythkeeper/engine';
+import { sequelBondQuestion, joinVoiced, clockLabel, HOUR_OF, parseClock, periodOf, SOUND_CUES, audioCueRules, loadAudioPack, type SoundCue, fold, itemStack, overusedTics, ATTRIBUTE_KEYS, HEALER_ABILITY, isOffensiveSchool, purchaseBlocked, purchaseCost, heardNames, nameLabel, nameLines, portraitCaption, healerUsesLeft, heroCondition, knownPlaces, placePins, fitSchematic, placeHistory, standingLabel, EXTRA_SPEAKER, gameDate, type VoiceColor, storyDay, journey, type GameDate, type LoreEntry, type Location, heroTitle, type StandingView, potionCount, woundLabel, xpToNext, levelProgress, type CampaignState, type CampaignSummary, type GoalView, type CharacterSheet, type LoadedWorld, type EncounterView, type Enemy, type HeroItem, type HeroUpgrade, type HeroSpell, type HeroView, type Spell, learnableSpells, knownSpells, carriedElixirs, type MapView, type WorldMapView, type Npc, type Purchase, type Ruleset, type SeatNo, type SeatView, type TableTerms, type TranscriptLine, type VoiceSetting } from '@mythkeeper/engine';
 import { castFor, crowdLabel } from './cast';
 import { areaOf, placeKey } from './world-places';
 import { PortraitJobs, SceneJobs } from './painting-jobs';
@@ -780,7 +780,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
         name: this.npcLabel(l, n),
         nameLines: nameLines(n, campaign.knownNames?.[n.id]),
         role: n.role,
-        caption: roleCaption(n.role),
+        caption: portraitCaption(n.role),
         portrait: this.content.assetUrl(bundle.campaign.dir, n.portrait),
         portraitPending: painting.has(n.id),
         attitude: stateOf.get(n.id)?.attitude ?? n.attitude,
