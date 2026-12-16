@@ -42,6 +42,8 @@ const FIRST_PERSON_RE = /(?<![\p{L}])(ja|mnie|mi|mną|mój|moja|moje|moją|mojeg
 
 /** Words by which a speaker talks to the listener, which a stage direction about the speaker does not use. */
 const SECOND_PERSON_RE = /(?<![\p{L}])(ty|ci|cię|ciebie|tobie|tobą|twój|twoja|twoje|twoją|twojego|twojej|wy|was|wam|wami|wasz|wasza|wasze|waszą|waszego|waszej|pan|pani|pana|panu|panie|państwo)(?![\p{L}])/iu;
+/** The GM's own question to the players at the end of an answer ("Co robisz?", "Śruba, co robicie teraz?", "Co dalej?"): the narrator asks it, even when the model wrote it at the end of a character's line. */
+const TURN_QUESTION_RE = /^\s*(?:\p{Lu}[\p{L}-]*(?:\s+\p{Lu}[\p{L}-]*)?,\s*)?(?:[Aa]\s+)?[Cc]o\s+(?:(?:teraz|dalej)\s+)?(?:robisz|robicie|zrobisz|zrobicie|teraz|dalej)(?:\s+(?:teraz|dalej))?(?:\s*,\s*\p{Lu}[\p{L}-]*(?:\s+\p{Lu}[\p{L}-]*)?)?\s*\?["”»]*\s*$/u;
 /** A gesture told in the third person present ("poprawia kurtkę", "gładzi brodę", "przebija się świst"): with "jego", "jej" or "się" it describes the speaker instead of being said by them. */
 const GESTURE_RE = /(?<![\p{L}])(poprawia|gładzi|drapie|kiwa|przebija|zerka|spogląda|patrzy|marszczy|wzdycha|pochyla|nachyla|unosi|podnosi|opuszcza|odchrząkuje|wzrusza|krzywi|uśmiecha|rozgląda|ścisza|zaciska|stuka|przestępuje|ociera|przeciera|odkłada|wskazuje|mruży|przełyka|chrząka|kaszle|drży|trzęsą|trzęsie)(?![\p{L}])/iu;
 const ABOUT_SPEAKER_RE = /(?<![\p{L}])(jego|jej|się)(?![\p{L}])/iu;
@@ -293,9 +295,13 @@ export class NarrationStreamParser {
     this.pending = null;
   }
 
-  /** Emits one sentence of the line, giving a stage direction that opens a character's line to the narrator. */
+  /** Emits one sentence of the line, giving a stage direction that opens a character's line, and the GM's closing question to the players, to the narrator. */
   private emitSentence(out: NarrationSegment[], sentence: string): void {
-    if (this.lineSentences++ > 0 || !this.describesSpeaker(sentence)) {
+    // A character who first said something and then "Co robisz?" hands the turn on in the GM's words, not their own.
+    const asksTable = this.lineSentences > 0 && this.isCharacter() && TURN_QUESTION_RE.test(sentence);
+    const aside = asksTable || (this.lineSentences === 0 && this.describesSpeaker(sentence));
+    this.lineSentences++;
+    if (!aside) {
       this.emit(out, sentence);
       return;
     }
@@ -303,6 +309,11 @@ export class NarrationStreamParser {
     this.lineSpeaker = NARRATOR;
     this.emit(out, sentence);
     this.lineSpeaker = who;
+  }
+
+  private isCharacter(): boolean {
+    const who = this.lineSpeaker;
+    return !!who && who !== NARRATOR && !who.startsWith('seat:');
   }
 
   /**

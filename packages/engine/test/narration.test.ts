@@ -175,6 +175,19 @@ describe('misspelled speaker labels', () => {
       expect(parseNarration(said, { aliases }).map((x) => x.speaker)).toEqual(['kasimir']);
     }
   });
+  it('gives the GM\'s closing question to the players to the narrator, even at the end of a character\'s line', () => {
+    const aliases = { ines: 'ines' };
+    const parts = (text: string) => parseNarration(text, { aliases }).map((x) => [x.speaker, x.text]);
+    // Kobieta w jedwabiach asked "Co robisz?" in her own voice (16.12.2026).
+    expect(parts('INES: Jeśli znajdziesz numer kontenera, dostaniesz premię. Co robisz?')).toEqual([['ines', 'Jeśli znajdziesz numer kontenera, dostaniesz premię.'], ['narrator', 'Co robisz?']]);
+    expect(parts('INES: Premia czeka. Śruba, co robisz?')).toEqual([['ines', 'Premia czeka.'], ['narrator', 'Śruba, co robisz?']]);
+    expect(parts('INES: Czas ucieka. Co dalej?')).toEqual([['ines', 'Czas ucieka.'], ['narrator', 'Co dalej?']]);
+    // Her own longer question, or a line that is nothing but the question, stays hers.
+    expect(parts('INES: Stój. Co robisz z moim czytnikiem?').map((x) => x[0])).toEqual(['ines']);
+    expect(parts('INES: Co robisz?').map((x) => x[0])).toEqual(['ines']);
+    // After something else she said, the bare question is taken for the GM's, a shout of surprise too: the narrator reading it costs less than a character asking the table.
+    expect(parts('INES: Hej! Co robisz?').map((x) => x[0])).toEqual(['ines', 'narrator']);
+  });
   it('reads a label with a bracketed stage direction or one in the middle of a line as a new speaker', () => {
     const aliases = { kasimir: 'kasimir', varga: 'kasimir', dess: 'dozorczyni' };
     const parts = (text: string) => parseNarration(text, { aliases }).map((x) => [x.speaker, x.text]);
