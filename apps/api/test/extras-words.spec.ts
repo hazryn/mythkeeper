@@ -1,7 +1,7 @@
 import { NarratorService, roleAlias } from '../src/game/narrator.service';
 import { breakInCheck } from '../src/llm/prompts';
 import { labelOf, sameStranger, saysOwnName } from '../src/game/extras.service';
-import { isWeaponEntry, labelGender, questItem } from '../src/game/session.service';
+import { deliveredThings, isWeaponEntry, labelGender, questItem } from '../src/game/session.service';
 import { onlyStandsBy } from '../src/game/narrator.service';
 import { crowdLabel } from '../src/game/cast';
 import { leadsTo } from '../src/game/turn.service';
@@ -437,5 +437,19 @@ describe('labelGender', () => {
     for (const l of ['Mężczyzna w kurtce', 'Chłopak z piórem', 'Wysoki strażnik', 'Stary rybak', 'Zabójca', 'Barman', 'Potężny mężczyzna za ladą', 'Kierowca']) expect([l, labelGender(l)]).toEqual([l, 'male']);
     for (const l of ['Kobieta w fartuchu', 'Wysoka kobieta', 'Barmanka', 'Dziewczyna z kapsuły', 'Stara zielarka', 'Kupcowa', 'Pani w futrze']) expect([l, labelGender(l)]).toEqual([l, 'female']);
     for (const l of ['Dziecko', 'Ktoś', 'Głos zza drzwi', '']) expect([l, labelGender(l)]).toEqual([l, null]);
+  });
+});
+
+describe('deliveredThings', () => {
+  const carried = { '1': ['Lekki pistolet', 'Kartka z adresem', 'Jednostka priorytetowa', 'Pierożki'], '2': ['Bukłak z wodą ×2'] };
+
+  it('takes the delivered thing from whoever carried it once a delivery goal is reached (the unit stayed in the pack, 16.12.2026)', () => {
+    expect(deliveredThings('Dostarczyć jednostkę priorytetową do doków przy nabrzeżu 4 w sektorze Mułu', carried)).toEqual([{ seat: '1', name: 'Jednostka priorytetowa', count: 1 }]);
+    expect(deliveredThings('Oddaj bukłaki z wodą strażnikowi', carried)).toEqual([{ seat: '2', name: 'Bukłak z wodą', count: 2 }]);
+  });
+
+  it('takes nothing for a goal that hands nothing over, or a thing the goal does not name', () => {
+    expect(deliveredThings('Zabezpieczyć jednostkę priorytetową przed Gardane', carried)).toEqual([]);
+    expect(deliveredThings('Dostarcz list do kapitana', carried)).toEqual([]);
   });
 });

@@ -19,7 +19,7 @@ import { CHAPTER_MIN_TURNS, ProgressService } from './progress.service';
 import { ChronicleService } from './chronicle.service';
 import { Broadcaster } from './broadcaster.service';
 import { NarratorService, SpokenLine, type TurnTiming } from './narrator.service';
-import { Loaded, SessionService, inStory } from './session.service';
+import { Loaded, SessionService, deliveredThings, inStory } from './session.service';
 import { withPlaces } from './cast';
 import { PlaceLoreService } from './place-lore.service';
 import { keptLocation, placeKey } from './world-places';
@@ -540,7 +540,15 @@ export class TurnService {
     const reachedAt = new Date().toISOString();
     for (const done of accepted.goalsDone) {
       const g = goals.find((x) => x.id === done.id)!;
-      if (await this.confirmed(ctx, exchange, g.text)) Object.assign(g, { done: true, doneAt: reachedAt }), (patch.goals = goals);
+      if (!(await this.confirmed(ctx, exchange, g.text))) continue;
+      Object.assign(g, { done: true, doneAt: reachedAt });
+      patch.goals = goals;
+      // A delivery done leaves the thing delivered behind, though the books wrote only the goal.
+      const given = deliveredThings(g.text, Object.fromEntries(ctx.heroes.map((h) => [String(h.seatNo), h.sheet.equipment])));
+      if (given.length) {
+        this.log.log(`goal ${g.id} reached, handed over: ${given.map((x) => x.name).join(', ')}`);
+        await this.mechanics.settleTrades(l, turnId, [], [], given.map((x) => ({ ...x, gone: true, evidence: g.text })));
+      }
     }
     // A goal the story made impossible ("Straciliście kod dostępu") is struck out, not left hanging: the same second look, asked whether it is lost for good.
     for (const lost of accepted.goalsLost) {

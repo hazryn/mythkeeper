@@ -154,6 +154,15 @@ export function questItem(name: string, goals: readonly string[]): boolean {
   return words > 0 && goals.some((g) => mentionsThing(g, name) >= Math.min(2, words));
 }
 
+/** A goal that hands a thing over: deliver, give, bring, return, sell ("Dostarczyć jednostkę…", "Oddaj list…"). */
+const HAND_OVER = /^(?:dostarcz|przekaz|odda|zanies|donies|odnies|przynies|zwroc|wrecz|podrzuc|sprzeda)/;
+
+/** What a reached goal took from the heroes: the thing it hands over ("Jednostka priorytetowa" for "Dostarczyć jednostkę priorytetową do doków"), whole, from whoever carried it. The books missed it when the unit was left in the warehouse (16.12.2026), and it stayed in the pack. */
+export function deliveredThings(goal: string, carried: Partial<Record<'1' | '2', readonly string[]>>): { seat: '1' | '2'; name: string; count: number }[] {
+  if (!HAND_OVER.test(fold(goal).trim())) return [];
+  return (['1', '2'] as const).flatMap((seat) => (carried[seat] ?? []).filter((e) => questItem(e, [goal])).map((e) => ({ seat, name: itemStack(e).name, count: itemStack(e).count })));
+}
+
 @Injectable()
 export class SessionService implements BeforeApplicationShutdown, OnApplicationBootstrap {
   private readonly log = new Logger(SessionService.name);
