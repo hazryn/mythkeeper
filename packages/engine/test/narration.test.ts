@@ -97,6 +97,12 @@ describe('dropTallies: the GM never says health or strain points', () => {
     expect(dropTallies('Twoje zdrowie pozostaje na poziomie sześciu punktów, a ból w ciele wciąż jest wyraźny.')).toBe('Ból w ciele wciąż jest wyraźny.');
   });
 
+  it('keeps the count in an answer about the game, where it is what was asked (17.12.2026)', () => {
+    const said = (keepTallies: boolean) => { const p = new NarrationStreamParser({ aliases: {}, keepTallies }); return [...p.push('NARRATOR: Masz 12 z 12 punktów zdrowia. Jesteś na poziomie 2.'), ...p.end()].map((x) => x.text).join(' '); };
+    expect(said(true)).toContain('Masz 12 z 12 punktów zdrowia.');
+    expect(said(false)).not.toContain('12 punktów');
+  });
+
   it('drops a sentence that is nothing but the count', () => {
     expect(dropTallies('Wśród zapasów coś błyszczy. Twoje Napięcie Echa spada do trzech punktów. Co robisz?')).toBe('Wśród zapasów coś błyszczy. Co robisz?');
     expect(dropTallies('Zostaje ci 7 punktów życia!')).toBe('');

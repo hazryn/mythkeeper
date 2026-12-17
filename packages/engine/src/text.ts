@@ -112,6 +112,37 @@ export function restatesOpen(text: string, open: readonly string[]): boolean {
   return rest.every((w) => known.has(w));
 }
 
+/** The player turns a matter down ("nie będę z wami szedł", "odmawiam", "beze mnie"). */
+const TURNS_DOWN = /(?<![a-z])(?:odmawiam|odmawiamy|nie ma mowy|beze mnie|nie interesuje mnie|spadaj|spierdalaj|odpuszczam|nie (?:ide|pojde|pomoge|zrobie|wchodze|biore)|nie bede(?: [a-z]+){0,3} (?:szedl|szla|isc|pomagal|pomagala|pomagac|robil|robila|robic|wchodzil|wchodzic))(?![a-z])/;
+/** The player takes a matter on: says yes to it ("dobra, pomogę wam", "biorę to", "umowa"). */
+const TAKES_ON = /(?<![a-z])(?:zgoda|zgadzam sie|umowa|wchodze w to|biore to|biore zlecenie|przyjmuje|pomoge|pomozemy|zrobie to|zrobimy to|zajme sie|mozesz na mnie liczyc|mozecie na mnie liczyc|dobra,? (?:zrobie|pomoge|biore|wchodze|idziemy|ide))(?![a-z])/;
+/** The player's own aim in their words: "muszę zdobyć kasę", "idę do doków", "chcę znaleźć Kwita". Asking about it ("pytam, ile im potrzeba") is not taking it on. */
+const MEANS_TO = /(?<![a-z])(?:chce|chcemy|musze|musimy|zamierzam|zamierzamy|sprobuje|sprobujemy|planuje|zdobede|znajde|dostarcze|ide|pojde|idziemy|ruszam|ruszamy|szukam|szukamy)(?![a-z])/;
+
+/** The player turns something down in these words ("nie będę z wami szedł", "odmawiam"). */
+export function turnsDown(said: string): boolean {
+  return TURNS_DOWN.test(fold(said));
+}
+
+/** A goal that is a favour to someone else ("Pomóc mężczyznom w przejęciu kontenera", "Pomóc Ines i Mayi zdobyć środki"): an offer, the heroes' only once the player says yes. */
+export function favourGoal(goal: string): boolean {
+  return /^(?:pomoc|pomoz|wesprz|wspom|wspier|ochroni|chronic|eskort|przysluz)/.test(fold(goal).trim()) || /(?<![a-z])dla (?!siebie|nas|mnie)[a-z]+/.test(fold(goal));
+}
+
+/** The narrator gives the heroes their next task in its own words ("Głównym zadaniem jest teraz zanieść kamień…", "musisz dotrzeć…"), unlike a person's need ("Potrzebujemy dwudziestu tysięcy"). */
+export function heroTask(evidence: string): boolean {
+  return /(?<![a-z])(?:twoim|twoje|twoja|waszym|wasze|wasza|musisz|musicie|glownym zadaniem|zadaniem jest|masz teraz|macie teraz)(?![a-z])/.test(fold(evidence));
+}
+
+/**
+ * Whether the player took up a goal the story offered in this exchange: said yes to it, or said they mean to do it in words of the goal. The women's "potrzebujemy dwudziestu tysięcy" after the player only asked how much they need became the hero's main goal, and the men's job the player turned down stayed open (16.12.2026): a goal is the heroes' only when the player makes it theirs.
+ */
+export function takesUp(goal: string, said: string): boolean {
+  const s = fold(said);
+  if (TURNS_DOWN.test(s)) return false;
+  return TAKES_ON.test(s) || (MEANS_TO.test(s) && sameAim(goal, said));
+}
+
 /** Verbs of a quick errand, done in the scene ("kupić", "zapytać", "zamówić"): a goal they open is the next step, not a matter to carry. */
 const ERRAND = /^(?:kupi|zamow|zapyt|spyta|popros|zjes|wypi|napi|zaplac|otrzym|podac|poda)/;
 
@@ -195,6 +226,14 @@ export function overusedTics(lines: readonly string[], min = 3): { label: string
   return TICS.map((t) => ({ label: t.label, lines: lines.filter((l) => t.re.test(l)).length }))
     .filter((t) => t.lines >= min)
     .sort((a, b) => b.lines - a.lines);
+}
+
+/** A threat the narration words as a pose or a countdown: a weapon raised, "ostatnia szansa", "masz trzy sekundy", "albo wyjdziesz". */
+const THREAT = /(?:unosi|podnosi|uniesion|wznosi|wymachuje|ściska|zaciska)\p{L}*[^.]{0,40}(?:młot|broń|pałk|nóż|noż|pistolet|kij|łom|pięś)|(?:młot|broń|pistolet)\p{L}*[^.]{0,30}(?:w gotowości|nad głow|uniesion)|ostatni\p{L}*\s+(?:szans|ostrzeż)|masz\s+(?:\p{L}+|\d+)\s+sekund|albo\s+(?:wyjdziesz|wynoś|spierdalaj|zniknij)|zanim\s+cię\s+(?:rozbij|zabij|złoż|wyrzuc)/iu;
+
+/** Someone in the scene has threatened again and again and nothing came of it: the barman raised his hammer turn after turn for two hours of game time (16.12.2026). `lines` are the narration's latest lines, any order; true when at least `min` of them threaten. */
+export function stalledThreat(lines: readonly string[], min = 3): boolean {
+  return lines.filter((l) => THREAT.test(l)).length >= min;
 }
 
 /** Verbs a player uses to tell what their hero says ("mówię mu, że…", "pytam ich o imiona", "czytam ostatnią stronę na głos"), folded; the hero's own words spoken straight ("Ile za wodę?") or thoughts and looks ("zastanawiam się", "patrzę") have none. */

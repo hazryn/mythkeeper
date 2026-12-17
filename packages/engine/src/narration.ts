@@ -22,6 +22,8 @@ export interface NarrationParserOptions {
   minSegmentLength?: number;
   /** Proper names of the world, lower-cased ("vellum", "kasimir"): a label in capitals ("REPREZENTANT VELLUM:") keeps their capital ("Reprezentant Vellum"). */
   properNouns?: readonly string[];
+  /** Keeps health counts: the answer to "Ile mam punktów życia?" is the count itself (17.12.2026: dropTallies took it out of every answer). */
+  keepTallies?: boolean;
 }
 
 const NARRATOR = 'narrator';
@@ -124,6 +126,7 @@ export class NarrationStreamParser {
   private readonly aliases = new Map<string, string>();
   private readonly minLength: number;
   private readonly proper: Set<string>;
+  private readonly keepTallies: boolean;
   private line = '';
   private lineSpeaker: string | null = null;
   private currentSpeaker = NARRATOR;
@@ -139,6 +142,7 @@ export class NarrationStreamParser {
     for (const a of NARRATOR_ALIASES) this.aliases.set(a, NARRATOR);
     for (const [label, id] of Object.entries(options.aliases)) this.aliases.set(normalizeLabel(label), id);
     this.minLength = options.minSegmentLength ?? 24;
+    this.keepTallies = !!options.keepTallies;
     this.proper = new Set((options.properNouns ?? []).map((w) => w.toLowerCase()));
   }
 
@@ -368,7 +372,7 @@ export class NarrationStreamParser {
   }
 
   private emit(out: NarrationSegment[], raw: string): void {
-    const text = unletter(unshout(dropTallies(cleanSpeech(raw)), this.proper));
+    const text = unletter(unshout(this.keepTallies ? cleanSpeech(raw) : dropTallies(cleanSpeech(raw)), this.proper));
     if (!text || !/[\p{L}\p{N}]/u.test(text)) return;
     this.lastText = text;
     const speaker = this.lineSpeaker ?? this.currentSpeaker;

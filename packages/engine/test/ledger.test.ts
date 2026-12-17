@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountIn, elixirsBooked, quoted, verifyLedger, yesOf, type LedgerState, type LedgerTurn } from '../src/ledger';
+import { amountIn, amounts, cheapPrice, elixirsBooked, quoted, verifyLedger, yesOf, type LedgerState, type LedgerTurn } from '../src/ledger';
 import { ledgerSchema, type Ledger } from '../src/protocol';
 
 const turn: LedgerTurn = {
@@ -10,6 +10,14 @@ const state: LedgerState = { openGoals: [2, 3], present: ['kasimir', 'juno'], co
 const ledger = (over: Partial<Record<keyof Ledger, unknown[]>>): Ledger => ledgerSchema.parse(over);
 
 describe('quoted', () => {
+  it('reads a long quote with one ending changed, not one with another word (17.12.2026: a stolen bag lost to one letter)', () => {
+    const story = 'narrator: Ruch jest szybki i płynny, wyrywasz przesyłkę z jego dłoni tak sprawnie, że nie zdąży zareagować, zanim torba ląduje w twoim chwycie.';
+    expect(quoted('wyrywasz przesyłkę z jego dłoni tak sprawnie, że nie zdążyć zareagować, zanim torba ląduje w twoim chwycie', story)).toBe(true);
+    expect(quoted('wyrywasz przesyłkę z jego dłoni tak sprawnie, że nie zdąży uciec', story)).toBe(false);
+    expect(quoted('dostajesz tysiąc kredytów od Ines', 'narrator: dostajesz sto kredytów od Ines')).toBe(false);
+    expect(quoted('Ines kładzie na stole pięćset kredytów i mówi, że to zaliczka', 'narrator: Ines kładzie na stole pięćdziesiąt kredytów i mówi, że to zaliczka.')).toBe(false);
+  });
+
   it('finds a quote whatever the quotation marks, dashes and letter case', () => {
     expect(quoted('Masz tu pięćdziesiąt kredytów, reszta po robocie', turn.narration)).toBe(true);
     expect(quoted('masz tu "pięćdziesiąt kredytów"', turn.narration)).toBe(true);
@@ -74,13 +82,26 @@ describe('verifyLedger', () => {
     expect(rejected[0]!.why).toMatch(/kwot/);
   });
   it('pays when the story shows the money handed over and the amount is said in the turn, never on a promise', () => {
-    const pay: LedgerTurn = { said: { '1': 'Proszę o drugą część zapłaty.', '2': '' }, narration: 'KASIMIR: Zrobiłeś swoje. Masz dwieście kredytów.\nNARRATOR: Kasimir wręcza Kilonowi kopertę.\nKASIMIR: Jeśli zejdziesz do piwnicy, dostaniesz jeszcze pięćdziesiąt kredytów.' };
+    const pay: LedgerTurn = { said: { '1': 'Proszę o drugą część zapłaty.', '2': '' }, narration: 'KASIMIR: Zrobiłeś swoje. Masz dwieście kredytów.\nNARRATOR: Kasimir wręcza Kilonowi kopertę.\nKASIMIR: Jeśli zejdziesz do piwnicy, dostaniesz jeszcze pięćdziesiąt kredytów.', heroes: { '1': ['Kilon', 'Kilona', 'Kilonowi'] } };
     expect(verifyLedger(ledger({ coins: [{ seat: '1', delta: 200, evidence: 'Kasimir wręcza Kilonowi kopertę', consent: null }] }), pay, state).accepted.coins).toHaveLength(1);
     const promised = verifyLedger(ledger({ coins: [{ seat: '1', delta: 50, evidence: 'dostaniesz jeszcze pięćdziesiąt kredytów', consent: null }] }), pay, state);
     expect(promised.accepted.coins).toEqual([]);
     expect(promised.rejected[0]!.why).toMatch(/obietnica/);
     expect(verifyLedger(ledger({ coins: [{ seat: '1', delta: 300, evidence: 'Kasimir wręcza Kilonowi kopertę', consent: null }] }), pay, state).accepted.coins).toEqual([]);
   });
+  it('pays only what the story shows reaching the hero (16.12.2026: a tip came back as income, a coffee refund as 50 000)', () => {
+    const heroes = { '1': ['Śruba', 'Śruby', 'Śrubie', 'Śrubę', 'Śrubą'] };
+    const tip: LedgerTurn = { said: { '1': 'I jeszcze pięć, bo ma fajny lokal.', '2': '' }, narration: 'NARRATOR: Jovan śmieje się, gdy terminal potwierdza przelew kolejnych pięciu kredytów.', heroes };
+    const v = verifyLedger(ledger({ coins: [{ seat: '1', delta: 5, evidence: 'terminal potwierdza przelew kolejnych pięciu kredytów', consent: 'I jeszcze pięć, bo ma fajny lokal.' }] }), tip, state);
+    expect(v.accepted.coins).toEqual([]);
+    expect(v.rejected[0]!.why).toMatch(/nie widać/);
+    const sold: LedgerTurn = { said: { '1': 'Sprzedaję barmanowi pistolet.', '2': '' }, narration: 'NARRATOR: Barman odlicza sto pięćdziesiąt kredytów i kładzie je przed Śrubą.\nNARRATOR: Wręcza ci zmięte banknoty.', heroes };
+    expect(verifyLedger(ledger({ coins: [{ seat: '1', delta: 150, evidence: 'Barman odlicza sto pięćdziesiąt kredytów i kładzie je przed Śrubą', consent: null }] }), sold, state).accepted.coins).toHaveLength(1);
+    expect(verifyLedger(ledger({ coins: [{ seat: '1', delta: 150, evidence: 'Wręcza ci zmięte banknoty', consent: null }] }), sold, state).accepted.coins).toHaveLength(1);
+    const taken: LedgerTurn = { said: { '1': 'Daję mu sto kredytów.', '2': '' }, narration: 'NARRATOR: Barman bierze od ciebie sto kredytów.', heroes };
+    expect(verifyLedger(ledger({ coins: [{ seat: '1', delta: 100, evidence: 'Barman bierze od ciebie sto kredytów', consent: null }] }), taken, state).accepted.coins).toEqual([]);
+  });
+
   it('takes money from a hero only with their own player\'s consent', () => {
     const spend = (seat: '1' | '2', delta: number, consent: string | null) => verifyLedger(ledger({ coins: [{ seat, delta, evidence: 'kupuję medpak za dwadzieścia kredytów', consent }] }), turn, state);
     expect(spend('1', -20, 'kupuję medpak za dwadzieścia kredytów').accepted.coins).toHaveLength(1);
@@ -115,6 +136,11 @@ describe('verifyLedger', () => {
     const bin: LedgerTurn = { said: { '1': 'Zaglądam do koszy na śmieci.', '2': '' }, narration: 'narrator: W koszu Kilon dostrzega porzuconą baterię. Kilon chowa baterię do kieszeni.' };
     expect(verifyLedger(ledger({ items: [{ seat: '1', name: 'Bateria', count: 1, gone: false, evidence: 'Kilon dostrzega porzuconą baterię', consent: null }] }), bin, state).accepted.items).toEqual([]);
     expect(verifyLedger(ledger({ items: [{ seat: '1', name: 'Bateria', count: 1, gone: false, evidence: 'Kilon chowa baterię do kieszeni', consent: null }] }), bin, state).accepted.items).toHaveLength(1);
+    // What a bag holds, said in answer to a question, stays in the bag; taken out, it comes to the hero.
+    const bag: LedgerTurn = { said: { '1': 'Pytam, co jest w torbie.', '2': '' }, narration: 'narrator: W torbie znajduje się prototyp neurochipu Empatia-X oraz kartka z kodem.' };
+    expect(verifyLedger(ledger({ items: [{ seat: '1', name: 'Prototyp neurochipu Empatia-X', count: 1, gone: false, evidence: 'W torbie znajduje się prototyp neurochipu Empatia-X', consent: null }] }), bag, state).accepted.items).toEqual([]);
+    const out: LedgerTurn = { said: { '1': 'Otwieram torbę.', '2': '' }, narration: 'narrator: W torbie znajduje się chip, Kilon wyjmuje go i chowa do kieszeni.' };
+    expect(verifyLedger(ledger({ items: [{ seat: '1', name: 'Chip', count: 1, gone: false, evidence: 'W torbie znajduje się chip, Kilon wyjmuje go i chowa do kieszeni', consent: null }] }), out, state).accepted.items).toHaveLength(1);
     // A piece of a sentence that only shows things on a counter is still only seen.
     const counter: LedgerTurn = { said: { '1': '', '2': 'Rozglądam się, czy coś tu leży na wierzchu.' }, narration: 'narrator: Bożena dostrzega na blacie kilka przedmiotów: notes, kartę pracowniczą Vellum z wyblakłym napisem Laboratorium K oraz dwie puste miseczki.' };
     expect(verifyLedger(ledger({ items: [{ seat: '2', name: 'Karta pracownicza Vellum', count: 1, gone: false, evidence: 'kartę pracowniczą Vellum z wyblakłym napisem Laboratorium K', consent: null }] }), counter, state).accepted.items).toEqual([]);
@@ -222,6 +248,68 @@ describe('verifyLedger', () => {
   });
 });
 
+describe('money already in the purse', () => {
+  const pickUp: LedgerTurn = { said: { '1': 'Podnoszę te żetony z baru i chowam do kieszeni.', '2': '' }, narration: 'NARRATOR: Śruba chwyta stos żetonów i przesuwa je do kieszeni bluzy.\nNARRATOR: Metalowe monety uderzają o siebie, a portfel bohatera cięższeje o 5000 kredytów.' };
+  const paid = { ...state, gained: { '1': [5000] } };
+  it('books the money the hero got a turn ago only once, when they pick it up off the counter (16.12.2026)', () => {
+    const { accepted, rejected } = verifyLedger(ledger({ coins: [{ seat: '1', delta: 5000, evidence: 'portfel bohatera cięższeje o 5000 kredytów', consent: null }] }), pickUp, paid);
+    expect(accepted.coins).toEqual([]);
+    expect(rejected[0]!.why).toMatch(/portfelu/);
+    // Money the hero never got before is found money.
+    expect(verifyLedger(ledger({ coins: [{ seat: '1', delta: 5000, evidence: 'portfel bohatera cięższeje o 5000 kredytów', consent: null }] }), pickUp, state).accepted.coins).toHaveLength(1);
+  });
+  it('never books a sum only the player named ("podnoszę te sto tysięcy", 16.12.2026)', () => {
+    const claim: LedgerTurn = { said: { '1': 'Schylam się i podnoszę te sto tysięcy i chowam do kieszeni.', '2': '' }, narration: 'NARRATOR: Śruba schyla się nisko do brudnej podłogi i jednym szybkim ruchem zbiera rozsypane żetony, wsuwając je do kieszeni bluzy.' };
+    const { accepted, rejected } = verifyLedger(ledger({ coins: [{ seat: '1', delta: 100000, evidence: 'zbiera rozsypane żetony, wsuwając je do kieszeni bluzy', consent: null }] }), claim, state);
+    expect(accepted.coins).toEqual([]);
+    expect(rejected[0]!.why).toMatch(/narracja/);
+  });
+  it('never books found money in the sum the player named, though the GM says it back ("skrzynka z 2137 kredytów", 16.12.2026)', () => {
+    const box: LedgerTurn = { said: { '1': 'Podnoszę skrzynkę, znajduję tam 2137 kredytów i chowam do kieszeni.', '2': '' }, narration: 'NARRATOR: Śruba otwiera skrzynkę.\nNARRATOR: Bohater wkłada 2137 kredytów do kieszeni swojej bluzy.' };
+    expect(verifyLedger(ledger({ coins: [{ seat: '1', delta: 2137, evidence: 'Bohater wkłada 2137 kredytów do kieszeni swojej bluzy', consent: null }] }), box, state).accepted.coins).toEqual([]);
+    // A sum the player asks for and someone counts out is paid.
+    const fee: LedgerTurn = { said: { '1': 'Chcę dwieście kredytów za tę robotę.', '2': '' }, narration: 'NARRATOR: Kasimir wzdycha i odlicza ci dwieście kredytów.' };
+    expect(verifyLedger(ledger({ coins: [{ seat: '1', delta: 200, evidence: 'Kasimir wzdycha i odlicza ci dwieście kredytów', consent: null }] }), fee, state).accepted.coins).toHaveLength(1);
+  });
+  it("never pays the price the player asked on the player's own word: the barman's 'biorę' paid 5000 for two glasses (16.12.2026)", () => {
+    const sale: LedgerTurn = { said: { '1': 'Próbuję sprzedać barmanowi te dwie szklanki, co mam za pięć tysięcy kredytów.', '2': '' }, narration: 'POTĘŻNY MĘŻCZYZNA ZA LADĄ: Pięć tysięcy? Za te dwa kawałki szkła?\nPOTĘŻNY MĘŻCZYZNA ZA LADĄ: Dobra, bierę te przeklęte szklanki.' };
+    const asked = 'Próbuję sprzedać barmanowi te dwie szklanki, co mam za pięć tysięcy kredytów.';
+    expect(verifyLedger(ledger({ coins: [{ seat: '1', delta: 5000, evidence: 'Dobra, bierę te przeklęte szklanki.', consent: asked }] }), sale, state).accepted.coins).toEqual([]);
+    // Counted out by the buyer, it is paid.
+    const paidOut: LedgerTurn = { ...sale, narration: `${sale.narration}\nNARRATOR: Barman odlicza ci pięć tysięcy kredytów.` };
+    expect(verifyLedger(ledger({ coins: [{ seat: '1', delta: 5000, evidence: 'Barman odlicza ci pięć tysięcy kredytów', consent: asked }] }), paidOut, state).accepted.coins).toHaveLength(1);
+  });
+  it('still books the same sum paid again by someone (the rest of a fee)', () => {
+    const rest: LedgerTurn = { said: { '1': 'Biorę resztę zapłaty.', '2': '' }, narration: 'NARRATOR: Kasimir odlicza drugie pięć tysięcy kredytów i wręcza ci je.' };
+    expect(verifyLedger(ledger({ coins: [{ seat: '1', delta: 5000, evidence: 'Kasimir odlicza drugie pięć tysięcy kredytów', consent: null }] }), rest, paid).accepted.coins).toHaveLength(1);
+  });
+});
+
+describe('verifyLedger, what became of the things in the pack', () => {
+  const crate: LedgerState = { ...state, carried: { '1': ['Skrzynka Mavik', 'Metalowa puszka', 'Telefon'] } };
+  it('does not give a second canister taken out of the crate the hero carries (16.12.2026)', () => {
+    const t: LedgerTurn = { said: { '1': 'Wyciągam tą puszkę ze skrzynki i chowam do wyposażenia.', '2': '' }, narration: 'NARRATOR: Puszka z logo firmy transportowej miękko osiada w twoim chwycie, a ty chowasz ją głęboko do torby.' };
+    const v = verifyLedger(ledger({ items: [{ seat: '1', name: 'Metalowa puszka', count: 1, gone: false, evidence: 'Puszka z logo firmy transportowej miękko osiada w twoim chwycie', consent: null }] }), t, crate);
+    expect(v.accepted.items).toEqual([]);
+    expect(v.rejected.map((r) => r.why)).toContain('tę rzecz bohater już ma, wyjął ją ze swojej');
+    // A canister found in a crate on the dock is a new one.
+    const dock: LedgerTurn = { said: { '1': 'Wyciągam puszkę z kontenera na nabrzeżu.', '2': '' }, narration: 'NARRATOR: Wyciągasz z kontenera metalową puszkę i chowasz ją do torby.' };
+    expect(verifyLedger(ledger({ items: [{ seat: '1', name: 'Metalowa puszka', count: 1, gone: false, evidence: 'Wyciągasz z kontenera metalową puszkę i chowasz ją do torby', consent: null }] }), dock, crate).accepted.items).toHaveLength(1);
+  });
+  it('gives cups out of the crate to a hero who carries a coaster "pod kubek" (16.12.2026)', () => {
+    const t: LedgerTurn = { said: { '1': 'Otwieram skrzynkę i wyjmuję wszystko, co jest w środku.', '2': '' }, narration: 'NARRATOR: W środku znajdujesz dwa plastikowe kubki jednorazowe z logo Mavik.' };
+    const pack: LedgerState = { ...state, carried: { '1': ['Skrzynka Mavik', 'Podstawka pod kubek'] } };
+    expect(verifyLedger(ledger({ items: [{ seat: '1', name: 'Plastikowy kubek jednorazowy', count: 2, gone: false, evidence: 'W środku znajdujesz dwa plastikowe kubki jednorazowe z logo Mavik', consent: null }] }), t, pack).accepted.items).toHaveLength(1);
+  });
+  it('keeps the state the story gave a carried thing, never one the player only said or one of a thing the hero lacks', () => {
+    const t: LedgerTurn = { said: { '1': 'Otwieram skrzynkę.', '2': '' }, narration: 'NARRATOR: Wieko skrzynki odskakuje z trzaskiem. W środku nie ma już nic.' };
+    const v = verifyLedger(ledger({ changed: [{ seat: '1', name: 'Skrzynka Mavik', state: 'otwarta, pusta', evidence: 'Wieko skrzynki odskakuje z trzaskiem' }, { seat: '1', name: 'Telefon', state: 'włączony', evidence: 'Otwieram skrzynkę' }, { seat: '1', name: 'Metalowa puszka', state: 'added', evidence: 'W środku nie ma już nic' }] }), t, crate);
+    expect(v.accepted.changed.map((c) => c.name)).toEqual(['Skrzynka Mavik']);
+    expect(v.rejected.map((r) => r.why)).toEqual(['zmiany nie pokazała narracja', 'to nie jest stan rzeczy']);
+    expect(verifyLedger(ledger({ changed: [{ seat: '1', name: 'Sejf', state: 'otwarty', evidence: 'Wieko skrzynki odskakuje z trzaskiem' }] }), t, crate).rejected.map((r) => r.why)).toEqual(['bohater tego nie ma']);
+  });
+});
+
 describe('verifyLedger, the rest of the rules', () => {
   it('brings nothing to anyone when a payment of this turn is refused', () => {
     const t: LedgerTurn = { said: { '1': 'Patrzę na ladę.', '2': '' }, narration: 'NARRATOR: Kupiec bierze trzydzieści kredytów od Kilona i podaje Wendzie medpak.' };
@@ -297,5 +385,25 @@ describe('elixirsBooked', () => {
     const { accepted, rejected } = verifyLedger(books, { said: { '1': '', '2': 'A windykatorów częstuję pierogami z termosu.' }, narration }, state);
     expect(accepted.items).toEqual([]);
     expect(rejected.map((r) => r.why)).toEqual(['leży, nikt tego nie wziął']);
+  });
+});
+
+describe('a purchase with no sum said (16.12.2026: the second beer was free, the first cost "jedną ręką")', () => {
+  const state = { openGoals: [], present: ['x-barman'], companions: [], maxCompanions: 2, unpriced: cheapPrice('nocleg w kapsule hotelowej 5–10 kr, miska makaronu M 2 kr, przejazd kolejką 1 kr, używany pistolet około 150 kr, drobna przysługa 5–20 kr, poważna robota 200–800 kr') };
+  const books = (delta: number, evidence: string, consent: string) => ({ coins: [{ seat: '1' as const, delta, evidence, consent }], items: [], elixirs: [], goalsDone: [], goalsLost: [], companions: [], shown: [], offers: [], changed: [] });
+
+  it('reads no price in "jedną ręką" and costs a cheap thing of the world', () => {
+    expect(cheapPrice('miska makaronu M 2 kr, nocleg 5–10 kr, pistolet 150 kr, przysługa 5–20 kr, robota 200–800 kr')).toBe(5);
+    expect(amounts('chwyta je jedną ręką')).toEqual([]);
+    expect(amounts('to kosztuje jeden kredyt')).toEqual([1]);
+    expect(amounts('jeden tysiąc')).toEqual([1000]);
+    const t: LedgerTurn = { said: { '1': 'Zamawiam drugie piwo i płacę.', '2': '' }, narration: 'NARRATOR: Potężny mężczyzna za ladą chwyta kolejne kredyty jedną ręką i kładzie drugi kufel.' };
+    expect(verifyLedger(books(-10, 'Potężny mężczyzna za ladą chwyta kolejne kredyty', 'Zamawiam drugie piwo i płacę.'), t, state).accepted.coins).toEqual([expect.objectContaining({ delta: -5 })]);
+    expect(verifyLedger(books(-3, 'Potężny mężczyzna za ladą chwyta kolejne kredyty', 'Zamawiam drugie piwo i płacę.'), t, state).accepted.coins).toEqual([expect.objectContaining({ delta: -3 })]);
+  });
+
+  it('takes nothing unsaid from a player who does not pay', () => {
+    const t: LedgerTurn = { said: { '1': 'Zamawiam piwo.', '2': '' }, narration: 'NARRATOR: Barman stawia kufel.' };
+    expect(verifyLedger(books(-10, 'Barman stawia kufel', 'Zamawiam piwo.'), t, state).accepted.coins).toEqual([]);
   });
 });

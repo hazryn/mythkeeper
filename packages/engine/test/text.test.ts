@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sameAim, asksName, mendWords, echoOf, echoes, reportsSpeech, selfName, fold, nearDuplicate, overusedTics, phantomSpeech, unrevealedNames, sameGoal, sequelBondQuestion, stepToward, voicedParts, joinVoiced, restatesOpen, errandOfNow } from '../src/text';
+import { sameAim, asksName, mendWords, echoOf, echoes, reportsSpeech, selfName, fold, nearDuplicate, overusedTics, phantomSpeech, unrevealedNames, sameGoal, sequelBondQuestion, stepToward, voicedParts, joinVoiced, restatesOpen, errandOfNow, takesUp, turnsDown, favourGoal, heroTask } from '../src/text';
 
 describe('text', () => {
   it('folds Polish letters', () => {
@@ -225,5 +225,35 @@ describe('sameAim', () => {
   it('takes a goal made more exact for the same goal, and one about something else for another', () => {
     expect(sameAim('Dostarcz jednostkę priorytetową do magazynu Vellum przy nabrzeżu 4 przed 20:30', 'Dostarczyć jednostkę priorytetową do doków przy nabrzeżu 4')).toBe(true);
     expect(sameAim('Odnajdź Kwita w Mule', 'Dostarczyć jednostkę priorytetową do doków przy nabrzeżu 4')).toBe(false);
+  });
+});
+
+describe('takesUp (16.12.2026: the women\'s twenty thousand and the men\'s job became the hero\'s goals)', () => {
+  it('does not make a goal of what the player only asked about or turned down', () => {
+    expect(takesUp('Zdobądź 20 000 kredytów na ochronę w Mule i bilet transportowy', 'Pytam się, czy mają jakiś plan, jak chcąc zdobyć pieniądze i ile im jest potrzeba, żeby uciec z tego miasta')).toBe(false);
+    expect(takesUp('Pomóc mężczyznom w przejęciu kontenera K-9924', 'W sumie mam pomysł, podchodzę do tych kłócących się mężczyzn i pytam, o co chodzi, jaki mają problem.')).toBe(false);
+    expect(takesUp('Pomóc mężczyznom w przejęciu kontenera K-9924', 'Mogę wam je oczywiście sprzedać, ale nie będę z wami szedł na ten kontener.')).toBe(false);
+    expect(takesUp('Pomóc mężczyznom w przejęciu kontenera K-9924', 'Dobra, pomogę wam, ale nie biorę udziału w strzelaninie.')).toBe(false);
+  });
+  it('takes a goal the player says yes to or means to do', () => {
+    expect(takesUp('Pomóc mężczyznom w przejęciu kontenera K-9924', 'Dobra, pomogę wam z tym kontenerem.')).toBe(true);
+    expect(takesUp('Zdobądź 20 000 kredytów na ochronę w Mule', 'Umowa, załatwię wam tę kasę.')).toBe(true);
+    expect(takesUp('Dostarczyć jednostkę priorytetową do doków przy nabrzeżu 4', 'Muszę dostarczyć tę jednostkę do doków.')).toBe(true);
+  });
+});
+
+describe('favours, refusals and the narrator\'s task (16.12.2026)', () => {
+  it('tells a favour from the heroes\' own aim', () => {
+    expect(favourGoal('Pomóc mężczyznom w przejęciu kontenera K-9924')).toBe(true);
+    expect(favourGoal('Pomóc Ines i Mayie zdobyć środki na ochronę w Mule')).toBe(true);
+    expect(favourGoal('Zdobyć lek dla Mirki')).toBe(true);
+    expect(favourGoal('Dowiedzieć się, kto gasi okna we wsi')).toBe(false);
+    expect(favourGoal('Odnieść Mirze zgubiony kubek')).toBe(false);
+  });
+  it('hears a refusal and the narrator handing over the next task', () => {
+    expect(turnsDown('Mogę wam je sprzedać, ale nie będę z wami szedł.')).toBe(true);
+    expect(turnsDown('Pytam, o co chodzi.')).toBe(false);
+    expect(heroTask('Głównym zadaniem jest teraz zanieść kamień do kapliczki')).toBe(true);
+    expect(heroTask('Potrzebujemy przynajmniej dwudziestu tysięcy kredytów dla bezpieczeństwa.')).toBe(false);
   });
 });
