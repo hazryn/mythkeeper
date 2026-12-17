@@ -3,6 +3,36 @@ import type { CampaignPhase, Encounter, FinaleView, KnownName, LegacyEntry, Loca
 import { Seat } from './seat.entity';
 
 /** One playthrough of a campaign pack by one group of players. */
+/** A thing the story showed in a place (chips on the counter, a pistol in the barman's belt): the only things a hero may pick up there, each once (16.12.2026). */
+export interface SceneThing {
+  id: string;
+  name: string;
+  placeId: string | null;
+  /** Who has it in hand now, or null when it lies about. */
+  holder: string | null;
+  /** Whose it is (the barman's glass), or null when nobody's. */
+  owner: string | null;
+  /** The money in it, when the story said the sum. */
+  amount: number | null;
+  /** A hero took it: it is in their pack or purse now, not in the place. */
+  taken: boolean;
+  /** The seat of the hero who put it down here out of their pack: theirs to take back. */
+  left?: string;
+  /** Taken, though the story never showed it lying here: it counts as gone only for "the same one" taken again. */
+  unshown?: boolean;
+  at: string;
+}
+
+/** A price a seller named for what a hero asked for, open until the hero pays or leaves. */
+export interface SceneOffer {
+  id: string;
+  npc: string;
+  item: string;
+  price: number;
+  placeId: string | null;
+  at: string;
+}
+
 /** A goal of the heroes as the campaign keeps it. */
 export interface StoredGoal {
   id: number;
@@ -139,6 +169,14 @@ export class Campaign {
   /** Earlier campaigns of these heroes in this world, oldest first: the GM keeps them in mind. */
   @Column({ type: 'jsonb', default: [] })
   legacy: LegacyEntry[];
+
+  /** The things the story showed in the places, see SceneThing. */
+  @Column({ type: 'jsonb', default: [] })
+  things: SceneThing[];
+
+  /** The sellers' open prices, see SceneOffer. */
+  @Column({ type: 'jsonb', default: [] })
+  offers: SceneOffer[];
 
   @OneToMany(() => Seat, (s) => s.campaign)
   seats: Seat[];
