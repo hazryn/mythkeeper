@@ -24,3 +24,4 @@ export * from './clock';
 export * from './journey';
 export * from './cues';
 export * from './bonds';
+export * from './person';
