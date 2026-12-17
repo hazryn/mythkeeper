@@ -43,6 +43,8 @@ export interface CharacterSheet {
   armor: 'none' | 'light' | 'medium' | 'heavy';
   shield: boolean;
   equipment: string[];
+  /** What became of a thing in the pack, by its name in equipment: "otwarta, pusta", "w środku: jednostka priorytetowa" (16.12.2026: the crate opened again and again, and a chip hidden in a bottle was forgotten). */
+  states?: Record<string, string>;
   abilities: { id: string; name: string; text: string }[];
   schools: string[];
   /** Side schools: tricks and spells up to level 10 only. Missing on older heroes: read from the archetype. */

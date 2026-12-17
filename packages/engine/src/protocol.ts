@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ATTRIBUTE_KEYS } from './ruleset';
+import { npcBioSchema } from './content';
 
 /**
  * Structured outputs of the Game Master model (see "Mistrz Gry AI: prompty i protokół"). JSON schemas for Ollama's `format` are generated from these zod schemas, so the prompt contract and the validator never drift.
@@ -23,6 +24,15 @@ export const interpretSchema = z.object({
   item: z.string().nullable().default(null),
   /** The things the hero must have on them for this ("pigułki" to sell, "lina" to climb down): checked against the hero's pack before the story lets it happen. */
   uses: z.array(z.string().max(60)).max(3).default([]),
+  /** What the hero picks up, takes or finds in the scene this turn, as the player named it ("dziesięć tysięcy kredytów", "pistolet o długiej lufie"): checked against what the story showed, so a player cannot conjure it by saying it lies there (16.12.2026). */
+  takes: z.array(z.string().max(60)).max(3).default([]),
+  /** What the hero orders or buys from someone this turn ("piwo", "telefon"): it changes hands only for money, through an offer the seller named (16.12.2026). */
+  buys: z.array(z.string().max(60)).max(3).default([]),
+  /** The hero pays now ("płacę", "rzucam mu piątkę"): an open offer settles in code, the money and the goods at once or neither. */
+  pays: z.boolean().default(false),
+  sells: z.array(z.string().max(60)).max(3).default([]),
+  /** The attempt cannot happen in this world at all, however lucky the hero (a swap of places by will, a flight to the moon, time turned back): no roll, the story shows the plain outcome (17.12.2026: a teleport got a roll and a leap onto the gallery). */
+  impossible: z.boolean().default(false),
 });
 export type Interpretation = z.infer<typeof interpretSchema>;
 
@@ -45,6 +55,12 @@ export const extraSchema = z.object({
   people: z.string().max(20).nullable().default(null),
   /** The id of someone already in the cast when this is that same person seen again (the man by the fire now says he is Olav): they get the name, no one new joins. */
   same: z.string().max(60).nullable().default(null),
+});
+
+/** A person's life written by the GM model (a newcomer the story brought in, or a cast member without one), with the character and humour an extra lacks. */
+export const npcBioAnswerSchema = npcBioSchema.extend({
+  personality: z.string().max(300),
+  humor: z.string().max(200),
 });
 
 /** The people the heroes found where they arrived, asked on its own when the scribe's long answer left them out. */
@@ -151,6 +167,12 @@ export const ledgerSchema = z.object({
   goalsDone: z.array(z.object({ id: z.number().int(), evidence: quote })).max(3).default([]),
   goalsLost: z.array(z.object({ id: z.number().int(), evidence: quote })).max(3).default([]),
   companions: z.array(z.object({ npc: z.string().max(60), join: z.boolean(), evidence: quote })).max(2).default([]),
+  /** Things the narration showed in the place and nobody gave the heroes (chips on the counter, a pistol in someone's belt, a crate by the door): the scene's things, the only ones a hero may pick up later (16.12.2026). holder: who has it in hand, owner: whose it is; amount: the money in it when the story said the sum. */
+  shown: z.array(z.object({ name: z.string().min(2).max(80), holder: z.string().max(60).nullable().default(null), owner: z.string().max(60).nullable().default(null), amount: z.number().int().min(1).max(1000000).nullable().default(null), evidence: quote })).max(3).default([]),
+  /** A price a seller named in this exchange for something the hero asked for: an open offer, settled in code when the hero pays. */
+  offers: z.array(z.object({ npc: z.string().max(60), item: z.string().min(2).max(80), price: z.number().int().min(1).max(1000000), evidence: quote })).max(2).default([]),
+  /** A thing in a hero's pack whose state the story changed this turn (opened, emptied, broken, something put inside): its whole state now, in a few words. */
+  changed: z.array(z.object({ seat, name: z.string().min(2).max(80), state: z.string().min(2).max(80), evidence: quote })).max(3).default([]),
 });
 export type Ledger = z.infer<typeof ledgerSchema>;
 

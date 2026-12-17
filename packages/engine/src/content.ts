@@ -119,6 +119,30 @@ export const loreEntrySchema = z.object({
 });
 export type LoreEntry = z.infer<typeof loreEntrySchema>;
 
+/**
+ * Who a person is beyond their role in the story: their work, their life so far, what they like, hate and fear, what money they have, and what they did yesterday and do today (16.12.2026: every person read flat, the barman was only a barman). The GM hears it for the people in the scene; the table learns it only through play.
+ */
+export const npcBioSchema = z.object({
+  /** Their trade ("barman i właściciel baru Rdza"). */
+  job: z.string().max(100),
+  /** What a day of theirs is made of. */
+  daily: z.string().max(240),
+  /** Their life so far, a few sentences: where from, what shaped them, what they carry. */
+  life: z.string().max(600),
+  /** How they look up close: body, face, clothes, marks, how they move and smell. */
+  looks: z.string().max(400),
+  likes: z.array(z.string().max(80)).max(4).default([]),
+  dislikes: z.array(z.string().max(80)).max(4).default([]),
+  fears: z.array(z.string().max(80)).max(3).default([]),
+  /** The money they have on them, in the world's currency: what they can pay at most. */
+  cash: z.number().int().min(0).max(10_000_000),
+  /** Their means in words: savings, debts, who pays them. */
+  wealth: z.string().max(160),
+  yesterday: z.string().max(240),
+  today: z.string().max(240),
+});
+export type NpcBio = z.infer<typeof npcBioSchema>;
+
 export const npcSchema = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/),
   /** The true name, for the GM. The table sees it only part by part, as it is said at the table (see stranger). */
@@ -150,6 +174,8 @@ export const npcSchema = z.object({
   people: z.string().optional(),
   portrait: z.string().optional(),
   portraitPrompt: z.string().optional(),
+  /** Written for the cast of a pack by hand; the people the story brings in get one written by the GM model (npc_states.bio). */
+  bio: npcBioSchema.optional(),
 });
 export type Npc = z.infer<typeof npcSchema>;
 export type VoiceCast = NonNullable<Npc['cast']>;
