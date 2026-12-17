@@ -125,28 +125,44 @@ on('hero.levelup', (e) => {
 on('day.changed', (e) => toast.info(e.feast ? `Dziś ${e.feast}.` : 'Mija czas.', e.label));
 on('error', (e) => toast.error(e.message));
 
-// Lines of the narration as the TV reads them: the state brings the transcript only once the turn is over, and a roll holds it back until the table has heard it.
+// Lines of the narration as the TV reads them. The state carries a line as soon as it is written, before the TV has read it (a state sent mid-turn, after the books settled): such a line stays hidden until the TV reads it, so the phone neither runs ahead nor jumps (16.12.2026).
 const waiting = new Map<string, NarrationSegmentEvent>();
+const unread = ref(new Set<string>());
 const live = ref<TranscriptLine[]>([]);
-on('narration.segment', (seg) => waiting.set(`${seg.turnId}:${seg.seq}`, seg));
+on('narration.segment', (seg) => {
+  // A replay on the table repeats lines the phone already shows: as new lines they would hang at the end for good, old words under the newest turn.
+  if (seg.turnId.includes('-replay-')) return;
+  const key = `${seg.turnId}:${seg.seq}`;
+  waiting.set(key, seg);
+  unread.value = new Set(unread.value).add(key);
+});
 on('narration.shown', (e) => {
   const shown = [...waiting.values()].filter((seg) => seg.turnId === e.turnId && seg.seq <= e.seq).sort((a, b) => a.seq - b.seq);
+  if (!shown.length) return;
+  const left = new Set(unread.value);
   for (const seg of shown) {
-    waiting.delete(`${seg.turnId}:${seg.seq}`);
+    const key = `${seg.turnId}:${seg.seq}`;
+    waiting.delete(key);
+    left.delete(key);
     live.value = [...live.value, { id: -Date.now() - seg.seq, turnId: seg.turnId, seq: seg.seq, speaker: seg.speaker, speakerName: seg.speakerName, portrait: seg.portrait, text: seg.text, audioUrl: seg.audioUrl, createdAt: new Date().toISOString() }];
   }
+  unread.value = left;
 });
-// Once the state carries a line, its live copy goes.
+// Once the state carries a line, its live copy goes. A turn that is over leaves nothing unread: the TV may have skipped its last lines.
 watch(
-  () => state.value?.transcript,
-  (t) => {
+  () => [state.value?.transcript, state.value?.busy] as const,
+  ([t, busy]) => {
+    if (!busy && unread.value.size) {
+      waiting.clear();
+      unread.value = new Set();
+    }
     if (!t || !live.value.length) return;
     const stored = new Set(t.map((x) => `${x.turnId}:${x.seq}`));
     live.value = live.value.filter((x) => !stored.has(`${x.turnId}:${x.seq}`));
   },
 );
 const recent = computed(() => {
-  const stored = (state.value?.transcript ?? []).filter((t) => t.speaker !== 'system');
+  const stored = (state.value?.transcript ?? []).filter((t) => t.speaker !== 'system' && !unread.value.has(`${t.turnId}:${t.seq}`));
   const have = new Set(stored.map((x) => `${x.turnId}:${x.seq}`));
   return [...stored, ...live.value.filter((x) => !have.has(`${x.turnId}:${x.seq}`))].slice(-8);
 });
