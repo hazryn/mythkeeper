@@ -1,4 +1,4 @@
-import type { NpcBonds } from '@mythkeeper/engine';
+import type { NpcBio, NpcBonds } from '@mythkeeper/engine';
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 @Entity('npc_states')
@@ -19,4 +19,8 @@ export class NpcState {
 
   @Column({ default: false })
   met: boolean;
+
+  /** Who this person is in this story (work, life, likes, fears, money, yesterday and today), written by the GM model when the pack has none for them. */
+  @Column({ type: 'jsonb', nullable: true })
+  bio: NpcBio | null;
 }

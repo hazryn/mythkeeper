@@ -22,6 +22,7 @@ import { VoicesController } from './game/voices.controller';
 import { HealthController } from './health.controller';
 import { ImagesService } from './images/images.service';
 import { ExtrasService } from './game/extras.service';
+import { BioService } from './game/bio.service';
 import { LooksService } from './game/looks.service';
 import { PortraitJobs, SceneJobs } from './game/painting-jobs';
 import { HeroVoiceService } from './game/hero-voice.service';
@@ -40,6 +41,7 @@ import { VoiceClient } from './voice/voice.client';
   controllers: [ContentController, CampaignsController, VoicesController, WikiController, HealthController, AdventuresController],
   providers: [ContentService, GpuGate, OllamaService, VoiceClient, MediaService, ImagesService, Broadcaster, SessionService, NarratorService, CreatorService, MechanicsService, ProgressService, SceneArtService,
     ExtrasService,
+    BioService,
     PortraitJobs,
     SceneJobs,
     LooksService,

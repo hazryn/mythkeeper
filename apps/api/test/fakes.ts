@@ -5,6 +5,7 @@ import {
   chronicleSchema,
   finaleSchema,
   bondSchema,
+  npcBioAnswerSchema,
   creatorDraftSchema,
   creatorFinalSchema,
   creatorRefineSchema,
@@ -115,6 +116,11 @@ export class FakeLlm {
         legacy: ['Mira z Brzezin pamięta, kto jej nie zapłacił.', ' ', 'Stary most na Czarnej runął.'],
       } as T;
     }
+    if (s === npcBioAnswerSchema) {
+      this.bios.push(messages[1].content);
+      const who = messages[1].content.match(/^Postać: (.+?)[.(]/m)?.[1]?.trim() ?? 'ktoś';
+      return npcBioAnswerSchema.parse({ job: `zawód: ${who}`, daily: 'Wstaje przed świtem i pracuje do nocy.', life: 'Urodził się w Brzezinach i nigdy stąd nie wyjechał.', looks: 'Krępy, z odciskami na dłoniach. Pachnie dymem.', likes: ['kwaśne piwo'], dislikes: ['obcych, którzy nie płacą'], fears: ['wilków'], cash: 40, wealth: 'Ledwo wiąże koniec z końcem.', yesterday: 'Naprawiał płot.', today: 'Czekał na dostawę mąki.', personality: 'Ostrożny i nieufny.', humor: 'Ponury. „Wilk też płaci, tylko inaczej.”' }) as T;
+    }
     if (s === bondSchema) return { bond: 'Oboje są winni Mirze pieniądze.', say: 'Długi łączą mocniej niż krew.' } as T;
     if (s === chapterCheckSchema && messages[0].content.startsWith(NEW_GOAL_MARKER)) return chapterCheckSchema.parse(this.goalMet(messages[1].content.split('\n')[0]!.replace('Cel do sprawdzenia: ', ''))) as T;
     if (s === chapterCheckSchema) return chapterCheckSchema.parse(this.chapterCheck) as T;
@@ -152,6 +158,8 @@ export class FakeLlm {
   unloads = 0;
   warmups = 0;
   abouts = 0;
+  /** What the bio writer was asked, one entry a person. */
+  bios: string[] = [];
   async unload(): Promise<void> {
     this.unloads++;
   }
