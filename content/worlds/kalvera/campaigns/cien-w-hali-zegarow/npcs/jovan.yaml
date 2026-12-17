@@ -30,3 +30,15 @@ cast:
   register: low
 portrait: assets/npc-jovan.png
 portraitPrompt: Middle-aged man, Kalveranie, rugged face with a bruise under left eye, short buzz cut hair, wearing a worn security uniform with a faded logo, holding a heavy metal key, cynical expression, indoor cafe background with neon lights.
+bio:
+  job: ochroniarz w kawiarni przy Stacji Centralnej, na umowie dziennej
+  daily: Dwanaście godzin stoi przy drzwiach kawiarni, wyprasza pijanych, pilnuje stolików stałych klientów i dorabia, przepuszczając ludzi „prywatnym” wejściem od zaplecza.
+  life: Urodził się w Mule, w rodzinie łatających łodzie. Jako nastolatek odsłużył trzy lata w pomocniczej straży Gardane, skąd wyrzucono go za sprzedawanie przepustek. Od pięciu lat pracuje w kawiarni, bo to jedyna robota, w której nikt nie pyta o przeszłość. Siniak pod okiem to pamiątka po wczorajszym kliencie, który nie chciał płacić.
+  looks: Niski i szeroki jak szafa, z krótkimi, grubymi palcami i krzywym nosem, złamanym co najmniej dwa razy. Mundur ma za ciasny w barkach, pachnie tanią kawą i potem, a przy każdym ruchu dzwoni mu pęk kluczy u pasa.
+  likes: [słodką kawę z syropem z alg, mecze kul magnetycznych w radiu, klientów, którzy zostawiają napiwek w gotówce]
+  dislikes: [kierowników zmiany z Vellum, ludzi, którzy zadają za dużo pytań, kolejki do automatu z jedzeniem]
+  fears: [że straci tę robotę i wróci do Mułu, kolegi z ochrony, który ma długi u gangów]
+  cash: 85
+  wealth: Żyje od wypłaty do wypłaty, odkłada po trochu na nowe buty i spłaca matce czynsz za kapsułę.
+  yesterday: Wyrzucał z kawiarni awanturującego się dostawcę i zarobił od niego pięścią pod oko.
+  today: Od rana pilnuje stolika Ines Okafor i liczy, ile dostanie za to, że nikt jej nie przeszkadza; po zmianie musi zapłacić matce czynsz.

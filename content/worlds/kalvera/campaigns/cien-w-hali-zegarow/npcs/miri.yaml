@@ -27,3 +27,15 @@ cast:
   register: low
 portrait: assets/npc-miri.png
 portraitPrompt: A middle-aged woman from the Mułowcy people, pale skin with a greenish tint, salt-crusted hair. Numerous dark tattoos on her arms and neck. Wearing a heavy, water-stained fur coat. Holding a rusted iron key. Serious expression, background of flooded ruins and neon lights.
+bio:
+  job: przewoźniczka łodzią po kanałach Mułu
+  daily: Wozi towar i ludzi zalanymi kanałami między Mułem a nabrzeżami, bierze zaliczkę z góry i nie pyta, co jest w skrzyniach.
+  life: Urodziła się na łodzi i pływa po kanałach od dziecka; jej ojciec utonął, wioząc kontrabandę dla korporacji. Tatuaże na przedramionach to mapa kanałów, które zna na pamięć. Łódź zastawiła u handlarza wszczepami i spłaca ją z każdego kursu.
+  looks: Blada, z zielonkawym odcieniem skóry od lat spędzonych w wilgoci, z siecią ciemnych tatuaży na przedramionach. Nosi ciężki, przemoczony płaszcz z sierści i zardzewiały klucz do śluzy na rzemieniu, pachnie mułem i benzyną.
+  likes: [ciszę na wodzie przed świtem, mocny alkohol z alg, pasażerów, którzy płacą z góry]
+  dislikes: [patrole Gardane, korporacyjne holowniki, ludzi, którzy kołyszą łodzią]
+  fears: [że straci łódź, głębokich śluz pod Koroną]
+  cash: 160
+  wealth: Zadłużona u handlarza wszczepami, który grozi zabraniem łodzi; zarabia nieregularnie, raz dobrze, raz wcale.
+  yesterday: Widziała ludzi z Palców na swoim zwykłym szlaku i zawróciła, żeby nie wejść im w drogę.
+  today: Czeka na nabrzeżu na zlecenie, które pozwoli jej spłacić ratę za łódź przed końcem tygodnia.

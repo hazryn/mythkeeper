@@ -27,3 +27,15 @@ cast:
   register: low
 portrait: assets/npc-dace.png
 portraitPrompt: "A tall, imposing man in his 40s, heavy build. Half of his face is covered by a matte grey composite mask. He wears a worn, heavy tactical coat with a metal chest plate. He holds a thick steel transport key. Stern, emotionless expression. Background: blurred neon lights and industrial pipes of a transit hub."
+bio:
+  job: przywódca gangu Palce, przemytnik i logistyk
+  daily: Planuje przerzuty towaru przez Stację Centralną, przekupuje pracowników przeładunku i rozlicza swoich ludzi z każdej minuty spóźnienia.
+  life: Kiedyś był kierownikiem zmiany w logistyce Vellum, dopóki wypadek przy dźwigu nie zabrał mu połowy twarzy, a firma nie odmówiła odszkodowania. Wtedy zebrał zwolnionych dokerów i założył Palce. Gang tonie w długach u tej samej korporacji, która go wyrzuciła, i ten transport to ostatnia szansa, żeby nie stracić sprzętu.
+  looks: Wysoki i barczysty, z matową maską z kompozytu na prawej połowie twarzy i zimnym, nieruchomym okiem po lewej. Chodzi w ciężkim, połatanym płaszczu z napierśnikiem, nosi zawsze stalowy klucz transportowy i pachnie olejem hydraulicznym.
+  likes: [rozkłady jazdy co do minuty, ciszę w trakcie roboty, ludzi, którzy wykonują rozkazy bez pytań]
+  dislikes: [Vellum i jego prawników, spóźnienia, tchórzy takich jak Kwit]
+  fears: [że ludzie odkryją, jak bardzo gang jest zadłużony, że Matka Ondine uzna go za zbędnego]
+  cash: 1400
+  wealth: Gang jest zadłużony u Vellum na dziesiątki tysięcy; ma w kryjówce sprzęt, który komornik zabierze, jeśli przerzut się nie uda.
+  yesterday: Przekupił pracownika logistyki, żeby dostać godziny przeładunków na Linii Wschodniej.
+  today: Pilnuje, żeby kontener z chipem wyjechał na czas, i jeszcze dziś ma się rozliczyć z kurierem Kościoła Cichej Fali.

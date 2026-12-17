@@ -31,3 +31,15 @@ cast:
   register: mid
 portrait: assets/npc-ines.png
 portraitPrompt: A sophisticated woman in her late 30s, Koronni ethnicity, flawless symmetrical face, glowing pale skin, sleek dark hair tied in a professional bun. Wearing an expensive silk suit and a gold microchip necklace. Elegant but cold expression, sitting in a neon-lit cafe. High-end corporate aesthetic.
+bio:
+  job: dyrektorka działu badań emocjonalnych Vellum Somatics
+  daily: Rano odprawy w szklanych salach Korony, po południu spotkania z inwestorami, wieczorami prywatne rozmowy w miejscach, gdzie nikt z zarządu jej nie zobaczy.
+  life: Wychowała się w Koronie jako córka inżynierki implantów, w trzydziestym roku życia kierowała już własnym działem. Empatia-X to jej projekt od pierwszego szkicu i jedyna rzecz, która dzieli ją od fotela w zarządzie. Od kradzieży chipu nie śpi więcej niż cztery godziny i po raz pierwszy w życiu sama chodzi do dzielnic przy Stacji.
+  looks: Wysoka, szczupła, z twarzą tak symetryczną, że wygląda na poprawianą, i skórą bladą jak papier. Nosi szyty na miarę jedwabny garnitur i złoty naszyjnik z mikroprocesorem, pachnie drogimi, chłodnymi perfumami i ozonem z klimatyzacji.
+  likes: [herbatę z prawdziwych liści, raporty bez literówek, ludzi, którzy mówią krótko i do rzeczy]
+  dislikes: [zapach smaru i alg z dolnych dzielnic, członków zarządu Vellum, spóźnienia]
+  fears: [że zarząd odsunie ją od stanowiska, że chip trafi do konkurencji albo do sekty]
+  cash: 3200
+  wealth: Bogata, z udziałami w Vellum wartymi miliony, ale na koncie firmowym każda wypłata zostawia ślad, więc na tę sprawę nosi gotówkę.
+  yesterday: Wysłuchała od zarządu ostrzeżenia, że ma tydzień na odzyskanie chipu.
+  today: Przyjechała do kawiarni przy Stacji szukać ludzi, którzy załatwią sprawę po cichu, i jeszcze dziś musi zameldować zarządowi postępy.

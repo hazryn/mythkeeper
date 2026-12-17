@@ -27,3 +27,15 @@ cast:
   register: low
 portrait: assets/npc-kwit.png
 portraitPrompt: A young Kalveranian man in his early 20s, wearing a worn-out grey hooded jacket. Tired eyes, messy dark hair peeking out from under the hood. A barcode tattoo on his forearm. Nervous expression, standing in a dimly lit, crowded subway station background with neon lights.
+bio:
+  job: uliczny handlarz i kurier na zlecenie
+  daily: Biega po korytarzach Stacji z paczkami, których zawartości woli nie znać, i drobnymi wszczepami z drugiej ręki.
+  life: Wychował się w przytułku przy Hali Zegarów, gdzie każde dziecko dostawało kod kreskowy na przedramię. Od piętnastego roku życia nosi cudze paczki. Palce zmusili go do pomocy przy kradzieży chipu, a teraz boi się zarówno ich, jak i Vellum, i myśli tylko o tym, jak wyjechać z miasta.
+  looks: Niski i chudy, z podkrążonymi, wiecznie zmęczonymi oczami i obgryzionymi paznokciami. Nosi znoszony szary kaptur, rękawy zawsze naciąga na tatuaż z kodem, a od jego ubrania czuć wilgoć kapsuły i tani tytoń.
+  likes: [smażone algi z budki na peronie, stare gry na przenośnej konsoli, noce, kiedy nikt go nie szuka]
+  dislikes: [ludzi z Palców, strażników Gardane, pytania o przeszłość]
+  fears: [że Dace go znajdzie, że wyląduje w więzieniu Vellum]
+  cash: 23
+  wealth: Ma dług u miejscowego lichwiarza, a kilka kredytów, które ukradł handlarzowi, już wydał na jego spłatę.
+  yesterday: Ukrywał się w kapsule kolegi i próbował sprzedać informację o chipie komuś spoza Palców.
+  today: Szuka kogoś, kto wywiezie go z miasta, zanim Palce zorientują się, że gadał.

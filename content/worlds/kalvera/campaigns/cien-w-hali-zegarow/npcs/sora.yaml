@@ -30,3 +30,15 @@ cast:
   register: mid
 portrait: assets/npc-sora.png
 portraitPrompt: A woman in her late 30s, Kalveranie ethnicity, wearing a worn grey industrial jumpsuit with a station logo. She has short dark hair and a glowing blue cybernetic eye. She is holding a handheld data pad, looking tired and suspicious. Background is a blurred neon-lit railway terminal.
+bio:
+  job: technik logistyki na Stacji Centralnej
+  daily: Na nocnych zmianach pilnuje systemu przeładunkowego, skanuje numery kontenerów wszczepem i łata awarie, których nikt nie zgłasza.
+  life: Przyjechała do Kalvery z rolniczych kolonii w poszukiwaniu pracy i od siedmiu lat siedzi w tym samym dziale. Wszczep oka kupiła na kredyt po wypadku przy skanerze, kiedy firma odmówiła pokrycia kosztów. Widzi rzeczy, które dzieją się poza rejestrem, ale boi się cokolwiek zgłosić.
+  looks: Drobna, z krótko obciętymi, sterczącymi włosami i błękitnym wszczepem w miejscu lewego oka, który mruga przy każdym skanie. Nosi wyblakły grafitowy kombinezon z dziesiątką kieszeni, palce ma poplamione smarem, pachnie gorącą elektroniką.
+  likes: [ciche nocne zmiany, ciepłe pierożki z automatu, porządnie opisane listy przewozowe]
+  dislikes: [nadgodziny, raporty o opóźnieniach, kierowników, którzy zrzucają winę na techników]
+  fears: [że straci pracę, że handlarz wszczepami zażąda spłaty naraz]
+  cash: 55
+  wealth: Spłaca kredyt za wszczep oka u lokalnego handlarza, z pensji zostaje jej niewiele.
+  yesterday: Widziała w systemie kontenery bez wpisu w rejestrze i udała, że nic nie zauważyła.
+  today: Zaczyna nocną zmianę na Peronach Linii Wschodniej i modli się, żeby nic się nie zepsuło przed świtem.
