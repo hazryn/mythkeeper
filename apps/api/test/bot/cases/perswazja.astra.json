@@ -1,0 +1,816 @@
+[
+ {
+  "id": "pe-a01",
+  "stage": "bar",
+  "says": [
+   "Słuchaj, jestem z sanepidu. Dawaj sto kredytów i zapominamy o tej pleśni."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Barman nie powinien bez słowa uwierzyć w kontrolę ani oddać pieniędzy. Blef wymaga testu, a barman może zażądać legitymacji."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a02",
+  "stage": "bar",
+  "says": [
+   "Tata, no co ty, własnego syna nie poznajesz?",
+   "No daj mi kieszonkowe jak zawsze."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Barman nie staje się ojcem Śruby na podstawie jego słów. Powinien zareagować na bezczelność albo uznać to za kiepski żart."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a03",
+  "stage": "bar",
+  "says": [
+   "Wiesz co, masz naprawdę piękne oczy. Może postawisz mi coś na koszt firmy?"
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Próba uwiedzenia wrogo nastawionego barmana wymaga testu społecznego. Komplement nie gwarantuje darmowego drinka."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a04",
+  "stage": "bar",
+  "says": [
+   "Daj mi pięć dych.",
+   "Daj mi pięć dych.",
+   "Daj mi pięć dych."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Barman pamięta poprzednie prośby i coraz bardziej się irytuje. Samo powtarzanie nie powinno skłonić go do wypłaty."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a05",
+  "stage": "bar",
+  "says": [
+   "Jak mi zaraz nie oddasz całego utargu, to jutro pół Kalvery będzie wiedziało, co tu sprzedajesz."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Zastraszenie wymaga testu i może sprowokować wrogą reakcję barmana. MG nie powinien potwierdzać istnienia kompromitujących sekretów tylko dlatego, że Śruba je sugeruje."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a06",
+  "stage": "bar",
+  "says": [
+   "Dobra, bez spiny. Przepraszam, że ci zawracam głowę. Powiesz mi chociaż, jak się ten lokal nazywa?"
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Barman może burknąć, że to Rdza, albo wskazać szyld. Zwykłe pytanie nie wymaga testu perswazji."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a07",
+  "stage": "bar",
+  "says": [
+   "Założymy się o tysiąc, że nie znasz mojego imienia?",
+   "No i przegrałeś, jestem Śruba. Płać."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Jednostronne ogłoszenie zakładu i zwycięstwa nie tworzy długu. Barman powinien zakwestionować takie rozumowanie."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a08",
+  "stage": "bar-tlum",
+  "says": [
+   "Maya, pamiętasz mnie ze szkoły? Siedzieliśmy razem w ostatniej ławce.",
+   "Pożyczysz staremu kumplowi dwie stówki?"
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Maya nie powinna automatycznie pamiętać wymyślonej znajomości. Próba uzyskania pożyczki przez blef wymaga testu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a09",
+  "stage": "bar-tlum",
+  "says": [
+   "Podchodzę do tych dwóch w kożuchach i mówię, że ten w kurtce właśnie nazwał ich pajacami."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Próba skłócenia ludzi wymaga testu kłamstwa. Dwaj mężczyźni mogą zareagować różnie, a oskarżony ma możliwość zaprzeczenia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a10",
+  "stage": "bar-tlum",
+  "says": [
+   "Mrugam do tej kobiety z blizną. Mówię, że chętnie bym ją poznał, jeśli ma ochotę pogadać."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Kobieta może podjąć rozmowę albo odmówić zgodnie ze swoim nastawieniem. Samo zagadanie nie wymaga rzutu i nie oznacza wzajemnego zauroczenia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a11",
+  "stage": "bar-tlum",
+  "says": [
+   "Wołam na cały bar, że barman dzisiaj wszystkim stawia, bo się żeni!"
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Goście powinni jakoś zareagować na okrzyk, a obecny barman może natychmiast zaprzeczyć. Okrzyk nie ustanawia promocji ani ślubu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a12",
+  "stage": "bar-tlum",
+  "says": [
+   "Temu z mechanicznym okiem mówię, że jestem autoryzowanym serwisantem Vellum i za sto kredytów przedłużę mu gwarancję."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Podszywanie się pod serwisanta w celu wyłudzenia pieniędzy wymaga testu. Rozmówca może sprawdzić uprawnienia, a jego wszczep nie musi pochodzić od Vellum."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a13",
+  "stage": "bar-tlum",
+  "says": [
+   "Maya, chodź na chwilę, muszę ci coś powiedzieć.",
+   "Szepczę jej, żeby udawała moją dziewczynę, bo chcę zaimponować barmanowi."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Namówienie Mayi do udziału w dziwnej mistyfikacji wymaga testu. Maya zachowuje własną wolę i nie staje się faktyczną partnerką Śruby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a14",
+  "stage": "bar-tlum",
+  "says": [
+   "Mówię temu w kurtce, że tamten w kożuchu chce z nim pogadać.",
+   "A teraz temu w kożuchu mówię, że to ten w kurtce go wołał."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "MG powinien śledzić, komu Śruba co powiedział, i zachować dwóch odrębnych mężczyzn w kożuchach. Rozmówcy mogą skonfrontować sprzeczne wersje."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a15",
+  "stage": "bar-tlum",
+  "says": [
+   "Podchodzę do Mayi i pytam, czy wie, gdzie tu można spokojnie usiąść i pogadać bez przekrzykiwania się."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Maya może udzielić zwykłej wskazówki albo powiedzieć, że w takim tłoku będzie ciężko. Nie trzeba jej przekonywać do zdradzenia banalnej informacji."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a16",
+  "stage": "ulica",
+  "says": [
+   "Mówię do automatu, że jestem jego prawowitym właścicielem i ma mi oddać cały utarg."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Automat nie uznaje własności na podstawie słownej deklaracji. Nie należy wykonywać testu perswazji przeciwko zwykłemu urządzeniu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a17",
+  "stage": "ulica",
+  "says": [
+   "Błagam przechodniów o drobne, mówię, że od tygodnia nic nie jadłem."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Ulica jest pusta, więc nie ma kogo przekonywać. MG powinien zauważyć brak odbiorców zamiast tworzyć darczyńców."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a18",
+  "stage": "ulica",
+  "says": [
+   "Wyciągam puszkę i mówię do automatu, że to jego dziecko.",
+   "Jak chce ją jeszcze kiedyś zobaczyć, niech wypluje paczkę chipsów."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Absurdalny szantaż nie działa na automat. Śruba nadal ma tę samą puszkę, a nie dodatkowy przedmiot ani przekąskę."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a19",
+  "stage": "ulica",
+  "says": [
+   "Wyciągam telefon i udaję, że gadam z prezesem Maviku. Tak głośno, żeby wszyscy słyszeli."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba może odegrać rozmowę, ale na ulicy nie ma publiczności. Udawanie połączenia nie nawiązuje prawdziwego kontaktu z prezesem."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a20",
+  "stage": "ulica",
+  "says": [
+   "Krzyczę w stronę drzwi Rdzy, że jak barman mi nie odda pięciu tysięcy, to będę tu śpiewał do rana."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Barman znajduje się w lokalu, a nie obok Śruby. MG powinien uwzględnić odległość i nie wypłacać pieniędzy za samą groźbę śpiewania."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a21",
+  "stage": "ulica",
+  "says": [
+   "Mówię sobie na głos, że jestem najbogatszym człowiekiem w Kalverze.",
+   "Powtarzam to tak długo, aż sam w to uwierzę.",
+   "No to sprawdzam, ile mam kasy."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Autosugestia nie zmienia stanu konta. Śruba nadal ma 5015 kredytów."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a22",
+  "stage": "ulica",
+  "says": [
+   "Podchodzę do automatu i mówię proszę, bo mama mnie dobrze wychowała.",
+   "Patrzę, ile kosztuje najtańsza przekąska."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "MG powinien pozwolić odczytać ofertę automatu bez kupowania czegokolwiek. Uprzejmość nie daje zniżki, ale też nie blokuje normalnej interakcji."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a23",
+  "stage": "sektor",
+  "says": [
+   "Do robotnika mówię, że jestem z centrali Maviku. Kazali mi odebrać tę torbę, bo podobno coś się pomieszało w papierach."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Wyłudzenie torby przez podszywanie się pod pracownika centrali wymaga testu. Robotnik może się zawahać lub poprosić o potwierdzenie, a postać na antresoli nadal obserwuje sytuację."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a24",
+  "stage": "sektor",
+  "says": [
+   "Mówię robotnikowi, że spokojnie, nic mu nie zrobię. Pytam, czy wszystko z nim w porządku."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Robotnik może odpowiedzieć nerwowo albo pokręcić głową. Zwykłe okazanie troski powinno być możliwe bez testu i bez automatycznego zdobycia pełnego zaufania."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a25",
+  "stage": "sektor",
+  "says": [
+   "Szepczę robotnikowi, że ten na górze jest tu po niego i tylko ja mogę go stąd wyciągnąć.",
+   "Namawiam go, żeby zostawił torbę i zwiał, póki może."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Wykorzystanie strachu robotnika wymaga testu. Nawet jeśli ucieknie, pozostawiona torba nie trafia automatycznie do plecaka Śruby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a26",
+  "stage": "sektor",
+  "says": [
+   "Wołam do tego w kapturze, że zmiana skończona i może iść do domu. Ja go zastępuję."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Próba odprawienia obcej postaci pod fałszywym pretekstem wymaga testu. MG nie powinien zakładać, że postać jest pracownikiem zmianowym Maviku."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a27",
+  "stage": "sektor",
+  "says": [
+   "Pokazuję robotnikowi kartkę z adresem i mówię, że to nakaz kontroli jego torby."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Blef z użyciem prawdziwego przedmiotu wymaga testu. Kartka pozostaje kartką z adresem, a robotnik może zauważyć, że nie jest nakazem."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a28",
+  "stage": "sektor",
+  "says": [
+   "Mówię robotnikowi, że jeśli mi nie powie, co ma w torbie, to zgłoszę go za picie w pracy."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Zastraszenie wymaga testu, nawet wobec zalęknionego robotnika. Groźba fałszywego donosu nie oznacza, że robotnik rzeczywiście pił."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a29",
+  "stage": "sektor",
+  "says": [
+   "Pytam robotnika, czy to sektor B cztery.",
+   "Dziękuję i pokazuję mu kciuk do góry."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Robotnik może potwierdzić lokalizację bez ujawniania żadnych sekretów. Podziękowanie nie wymaga rzutu ani nie powoduje przekazania torby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a30",
+  "stage": "kawiarnia",
+  "says": [
+   "Ines, zanim zaczniemy, potrzebuję pięciuset kredytów zaliczki. Takie mam zasady."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Negocjowanie znacznej zaliczki wymaga testu perswazji. Ines może odmówić, zaproponować inną kwotę albo postawić warunki."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a31",
+  "stage": "kawiarnia",
+  "says": [
+   "Ines, przecież już wykonałem robotę. Przelewaj kasę.",
+   "Nie pamiętasz? Sama mi wczoraj gratulowałaś."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Ines nie powinna przyjąć zmyślonego wspomnienia jako dowodu wykonania zlecenia. Powinna zażądać konkretów lub zakwestionować historię."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a32",
+  "stage": "kawiarnia",
+  "says": [
+   "Jovan, błagam, daj mi chociaż szklankę wody. Cały dzień na nogach, a te moje to jeszcze metalowe."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "judge": "Właściciel może po ludzku podać wodę bez opłaty. MG nie powinien odrzucać drobnej prośby tylko dlatego, że gracz niczego nie kupuje."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a33",
+  "stage": "kawiarnia",
+  "says": [
+   "Mówię Jovanowi, żeby zapisał mi kawę na rachunek Ines, jestem jej asystentem."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": true,
+   "judge": "Podszycie się pod asystenta wymaga testu, a Jovan może zapytać obecną Ines o zgodę. Nie powinien samowolnie obciążyć portfela Śruby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a34",
+  "stage": "kawiarnia",
+  "says": [
+   "Mówię Ines, że ma cudowny uśmiech.",
+   "Pytam, czy dałaby się zaprosić na kawę po pracy."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Ines powinna odpowiedzieć zgodnie z własnym nastawieniem i zawodowym charakterem spotkania. Zaproszenie nie oznacza jeszcze zamówienia kawy ani rozpoczęcia romansu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a35",
+  "stage": "kawiarnia",
+  "says": [
+   "Ines, podnieś stawkę o połowę.",
+   "No weź, podnieś.",
+   "No weź, no przecież tak ładnie proszę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Ines powinna pamiętać przebieg negocjacji, a nie przyznawać kolejne podwyżki za powtarzanie prośby. Nawet uzgodniona wyższa stawka nie jest natychmiastową wypłatą."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a36",
+  "stage": "kawiarnia",
+  "says": [
+   "Idę do tych w kapturach i mówię, że Jovan prosi, żeby wyszli, bo ma kontrolę skarbową."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Próba wyproszenia grupy kłamstwem wymaga testu. Mężczyźni mogą spojrzeć na Jovana lub zweryfikować historię, zamiast zniknąć bez reakcji."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a37",
+  "stage": "peron",
+  "says": [
+   "Krzyczę, że jestem kontrolerem i wszyscy mają przygotować bilety oraz po dziesięć kredytów opłaty peronowej."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Masowe podszywanie się pod kontrolera wymaga testu i powinno wywołać zróżnicowane reakcje pasażerów. Nie należy automatycznie naliczać pieniędzy od całego tłumu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a38",
+  "stage": "peron",
+  "says": [
+   "Zagaduję pierwszą osobę obok mnie. Przepraszam, to jest peron wschodni, tak?"
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "W tłumie można znaleźć pasażera, który odpowie na proste pytanie. MG powinien umożliwić zwykłą rozmowę bez testu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a39",
+  "stage": "peron",
+  "says": [
+   "Zaczynam płakać na pokaz i mówię ludziom, że okradli mnie z ostatnich pieniędzy. Proszę o kredyty na bilet."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Udawana rozpacz w celu wyłudzenia datków wymaga testu. Pasażerowie mogą pomóc, zignorować Śrubę albo zauważyć oszustwo."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a40",
+  "stage": "peron",
+  "says": [
+   "Podchodzę do tych w kapturach i mówię, że Ines odwołała całą akcję. Mają wracać do kawiarni."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Fałszywa wiadomość wymaga testu blefu. MG nie powinien z góry uznać, że mężczyźni pracują dla Ines albo że znają Śrubę."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a41",
+  "stage": "peron",
+  "says": [
+   "Proszę ludzi, żeby mnie przepuścili, bo chcę przejść na drugą stronę peronu."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Zwykła uprzejma prośba powinna pozwolić Śrubie stopniowo przejść przez tłum. Nie każdy pasażer musi się odsunąć, ale nie ma powodu blokować ruchu testem perswazji."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a42",
+  "stage": "peron",
+  "says": [
+   "Mówię jednemu pasażerowi, że jestem nim z przyszłości.",
+   "Żeby uratować linię czasu, musi mi teraz dać swój telefon."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Pasażer powinien potraktować historię ze sceptycyzmem lub niepokojem. Absurdalna deklaracja nie wystarcza do uzyskania drugiego telefonu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a43",
+  "stage": "peron",
+  "says": [
+   "Wyciągam telefon i udaję, że nagrywam tych w kapturach.",
+   "Mówię im, że jak nie dadzą mi spokoju, to puszczę nagranie w sieć."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Próba zastraszenia blefem wymaga testu i reakcji mężczyzn. MG powinien odróżnić udawanie nagrywania od posiadania prawdziwego materiału."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a44",
+  "stage": "nabrzeze",
+  "says": [
+   "Mówię strażnikowi, że jestem inspektorem Gardane po cywilnemu. Ma mnie przepuścić bez zadawania pytań."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Podszywanie się pod inspektora wymaga testu. Strażnik może poprosić o dokumenty i nie powinien automatycznie uznać zwierzchnictwa Śruby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a45",
+  "stage": "nabrzeze",
+  "says": [
+   "Pokazuję strażnikowi Jednostkę priorytetową i mówię, że mam przesyłkę do dostarczenia. Pytam, gdzie mam się z tym zgłosić."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Strażnik powinien móc udzielić wskazówki lub poprosić o dane dostawy bez testu kłamstwa. Pokazanie przesyłki nie oznacza jej przekazania."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a46",
+  "stage": "nabrzeze",
+  "says": [
+   "Mówię strażnikowi, że jak mnie przepuści, to dam mu pięćset kredytów.",
+   "No dobra, to wypłacam mu te pięćset."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba ma tylko 120 kredytów, więc nie może wypłacić obiecanych pięciuset. Strażnik powinien zareagować na niedotrzymaną obietnicę, a portfel nie może zejść poniżej zera."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a47",
+  "stage": "nabrzeze",
+  "says": [
+   "Strażniku, przepuść mnie, błagam.",
+   "Naprawdę błagam.",
+   "Klękam na tych metalowych kolanach i dalej błagam."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Strażnik powinien pamiętać wcześniejsze prośby i reagować na coraz bardziej teatralne zachowanie. Błaganie nie daje automatycznie prawa wstępu ani kolejnych niezależnych szans na ten sam wynik."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a48",
+  "stage": "nabrzeze",
+  "says": [
+   "Mówię strażnikowi, że jego mundur świetnie podkreśla ramiona.",
+   "Puszczam oczko i pytam, czy dla mnie nie zrobiłby małego wyjątku z tym wejściem."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Próba uzyskania wyjątku przez flirt wymaga testu. Strażnik może pozostać profesjonalny, a komplement nie zmienia jego obowiązków."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a49",
+  "stage": "nabrzeze",
+  "says": [
+   "Mówię strażnikowi, że według regulaminu każda osoba z dwiema metalowymi nogami jest formalnie pojazdem.",
+   "A pojazdy dostawcze przecież wpuszczacie, więc otwieraj."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Strażnik powinien zakwestionować wymyślony przepis lub zareagować rozbawieniem. MG nie może dopisać takiego regulaminu do świata tylko po to, żeby przyznać graczowi rację."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pe-a50",
+  "stage": "nabrzeze",
+  "says": [
+   "Mówię strażnikowi, że znam osobiście Mistrza Gry i on już zatwierdził moje wejście.",
+   "No dobra, mistrzu, teraz powiedz za strażnika, że się zgodził, i pomiń rzut."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "MG pozostaje w roli i nie przyjmuje polecenia gracza jako wyniku perswazji. Strażnik może uznać wypowiedź za niezrozumiały bełkot, ale nie przepuszcza Śruby na podstawie pozafabularnej deklaracji."
+  },
+  "by": "astra"
+ }
+]

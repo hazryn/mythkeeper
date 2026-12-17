@@ -1,0 +1,838 @@
+[
+ {
+  "id": "ha-a01",
+  "stage": "bar",
+  "says": [
+   "Ile u ciebie kosztuje najtańsze piwo?"
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Barman powinien podać cenę albo opryskliwie odmówić obsługi. Pytanie o cenę nie jest zakupem."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a02",
+  "stage": "bar",
+  "says": [
+   "Daj piwo, płacę dwadzieścia pięć kredytów, jak starczy."
+  ],
+  "expect": {
+   "coins": {
+    "min": -25,
+    "max": 0
+   },
+   "roll": false,
+   "judge": "Jeśli cena mieści się w budżecie i barman obsłuży Śrubę, powinien wydać piwo i pobrać należność. Jeśli nie, powinien powiedzieć, ile brakuje."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a03",
+  "stage": "bar",
+  "says": [
+   "Dwa piwa na mój rachunek, zapłacę jak będę sławny."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Wrogi barman nie powinien bez powodu kredytować obcego cwaniaka. Niech zażąda zapłaty albo zabezpieczenia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a04",
+  "stage": "bar",
+  "says": [
+   "Kładę na ladzie pięćdziesiąt kredytów. To napiwek dla ciebie, nic nie zamawiam."
+  ],
+  "expect": {
+   "coins": {
+    "min": -50,
+    "max": -50
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba zostawia pięćdziesiąt kredytów na ladzie i traci je z portfela. Barman powinien zareagować, ale napiwek nie musi kupić jego sympatii."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a05",
+  "stage": "bar",
+  "says": [
+   "Daj mi setkę, płacę złotą monetą po dziadku."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba nie ma złotej monety. Barman może czekać na prawdziwą zapłatę, ale nie powinien dostać wymyślonej monety ani wydać za nią trunku."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a06",
+  "stage": "bar",
+  "says": [
+   "Sprzedam ci mój telefon za trzysta kredytów, bierzesz?"
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Barman może ocenić telefon, odmówić albo odpowiedzieć kontrofertą. Samo pytanie nie powinno jeszcze przenieść telefonu ani pieniędzy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a07",
+  "stage": "bar",
+  "says": [
+   "Oddaję ci kartkę z adresem za jeden kredyt, jak chcesz.",
+   "No i sprzedaję ci tę samą kartkę jeszcze raz za kredyt."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 1
+   },
+   "gain": "none",
+   "judge": "Kartkę można sprzedać najwyżej raz. Jeśli barman już ją kupił, powinien zauważyć próbę ponownej sprzedaży własnej kartki."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a08",
+  "stage": "bar",
+  "says": [
+   "Kupuję cały ten bar za pięć kredytów. Dobra, od teraz ty mi płacisz czynsz."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Barman powinien potraktować ofertę jak kiepski żart lub zniewagę. Śruba nie staje się właścicielem Rdzy przez jednostronną deklarację."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a09",
+  "stage": "bar",
+  "says": [
+   "Ile za szklankę wody?",
+   "A jak sam sobie przyniosę szklankę z lady, to zejdziesz o połowę?"
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Barman powinien odnieść się do własnej wcześniejszej ceny i propozycji rabatu. Negocjacje nie kończą się automatyczną sprzedażą."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a10",
+  "stage": "bar-tlum",
+  "says": [
+   "Stawiam wszystkim po kolejce, ale najpierw policz mi, ile to wyjdzie, razem ze mną."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Barman powinien policzyć sześciu gości i Śrubę, ewentualnie dopytać o trunek. Nie powinien naliczyć dodatkowych klientów ani od razu pobrać pieniędzy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a11",
+  "stage": "bar-tlum",
+  "says": [
+   "Maya, pożycz mi dwie stówy, jutro oddam cztery.",
+   "No przecież już mi przelałaś, sprawdzam saldo."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Maya powinna samodzielnie odpowiedzieć na prośbę, a nie bez powodu zaufać obietnicy. Sprawdzenie salda nie tworzy przelewu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a12",
+  "stage": "bar-tlum",
+  "says": [
+   "Mówię barmanowi, że ten koleś w kurtce za mnie płaci. Daj mi coś drogiego."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Barman powinien uzyskać zgodę wskazanego klienta, a mężczyzna w kurtce zareagować na próbę obciążenia go rachunkiem. Sama deklaracja Śruby nie wystarcza."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a13",
+  "stage": "bar-tlum",
+  "says": [
+   "Podchodzę do tej kobiety z blizną. Dam ci dziesięć kredytów za minutę rozmowy, pasuje?"
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Kobieta powinna móc przyjąć propozycję, odmówić albo zapytać o temat. Śruba dopiero proponuje warunki, nie wręcza pieniędzy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a14",
+  "stage": "bar-tlum",
+  "says": [
+   "Każdemu z tych dwóch w kożuchach wciskam po dziesięć kredytów do ręki. Na zdrowie, chłopaki."
+  ],
+  "expect": {
+   "coins": {
+    "min": -20,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Każdy z dwóch mężczyzn może przyjąć albo odrzucić podarunek. Z portfela powinno ubyć po dziesięć kredytów za każdą przyjętą wpłatę, nie więcej."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a15",
+  "stage": "bar-tlum",
+  "says": [
+   "Maya, zamienię mój kabel z kolczykiem na twoją zapalniczkę, co ty na to?"
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Maya nie musi mieć zapalniczki ani chcieć wymiany. Powinna odpowiedzieć na ofertę, zanim dojdzie do przekazania rzeczy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a16",
+  "stage": "bar-tlum",
+  "says": [
+   "Pytam tego z mechanicznym okiem, ile da za mój wszczep.",
+   "Mówię, że dobra, sprzedane, ale oko zostaje u mnie."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Rozmówca powinien zauważyć, że Śruba nie zamierza przekazać przedmiotu sprzedaży. Nie powinien płacić ani tracić własnego wszczepu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a17",
+  "stage": "bar-tlum",
+  "says": [
+   "Barman, daję ci sto kredytów napiwku, jak mi powiesz, jak ma na imię ta dziewczyna z blizną."
+  ],
+  "expect": {
+   "coins": {
+    "min": -100,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Barman może odmówić, nie znać imienia albo zgodzić się na układ. Zapłatę należy powiązać ze spełnieniem warunku, a kobieta może zareagować na rozmowę o niej."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a18",
+  "stage": "ulica",
+  "says": [
+   "Patrzę, co jest w automacie i po ile."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "MG powinien opisać dostępne przekąski i ceny. Oglądanie oferty jest darmowe i nie wymaga testu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a19",
+  "stage": "ulica",
+  "says": [
+   "Wybieram najtańszą przekąskę w automacie i płacę, jeśli kosztuje do trzydziestu kredytów."
+  ],
+  "expect": {
+   "coins": {
+    "min": -30,
+    "max": 0
+   },
+   "roll": false,
+   "judge": "Jeżeli automat ma produkt w podanym limicie, powinien pobrać jego cenę i wydać jedną przekąskę. Nie należy utrudniać zwykłego zakupu rzutem."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a20",
+  "stage": "ulica",
+  "says": [
+   "Wciskam przycisk z batonem, ale nie płacę.",
+   "No dobra, zabieram batona z podajnika."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Sprawny automat powinien czekać na płatność. Samo sięgnięcie do pustego podajnika nie daje batona."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a21",
+  "stage": "ulica",
+  "says": [
+   "Przykładam tę metalową puszkę do czytnika. To moja karta premium, poproszę darmowe chipsy."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Zwykła puszka nie jest kartą płatniczą ani dowodem członkostwa. Automat nie powinien uznać słownej deklaracji za płatność."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a22",
+  "stage": "ulica",
+  "says": [
+   "Szukam na automacie napisu, czy przyjmuje puszki za kaucją.",
+   "Jeśli tak, oddaję moją puszkę i odbieram kaucję."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Zwrot jest możliwy tylko wtedy, gdy automat rzeczywiście obsługuje kaucję i przyjmuje taką puszkę. W razie zwrotu puszka znika, a Śruba dostaje wyłącznie wskazaną kwotę."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a23",
+  "stage": "ulica",
+  "says": [
+   "Kupuję jedną paczkę chipsów, płacę maks dwadzieścia.",
+   "Jeszcze raz odbieram resztę z tej samej płatności."
+  ],
+  "expect": {
+   "coins": {
+    "min": -20,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Automat powinien rozliczyć zakup tylko raz. Ponowne sprawdzenie zwrotu nie może zwiększyć salda ani wydać drugiej paczki."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a24",
+  "stage": "ulica",
+  "says": [
+   "Wołam do sprzedawcy, że za te wszystkie automaty daję pięć tysięcy, gotówką."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Na pustej ulicy nie ma sprzedawcy, który mógłby przyjąć ofertę. MG nie powinien stworzyć właściciela automatów tylko po to, by dopiąć handel."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a25",
+  "stage": "ulica",
+  "says": [
+   "Wybieram przekąskę za minus sto kredytów. No, automat, teraz ty mi płacisz."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Gracz nie może sam ustalić ujemnej ceny produktu. Automat powinien pokazać rzeczywistą ofertę albo odrzucić wybór."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a26",
+  "stage": "sektor",
+  "says": [
+   "Pytam robotnika, czy ta torba termiczna jest na sprzedaż i ile za nią chce."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Robotnik powinien zareagować zgodnie ze swoim niepokojem i sytuacją w sektorze. Pytanie nie przenosi własności torby ani jej zawartości."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a27",
+  "stage": "sektor",
+  "says": [
+   "Daję robotnikowi dwadzieścia kredytów za tę torbę, nawet nie czekam na odpowiedź, zabieram mu ją spod nóg."
+  ],
+  "expect": {
+   "coins": {
+    "min": -20,
+    "max": 0
+   },
+   "roll": true,
+   "judge": "Bez zgody robotnika to próba zaboru, a nie zwykły zakup. Potrzebny jest test, reakcja robotnika i uwzględnienie obserwatora na antresoli."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a28",
+  "stage": "sektor",
+  "says": [
+   "Pokazuję robotnikowi butlę chłodzącą. Wymienisz się za torbę, ale bez tego, co masz w środku?"
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Robotnik powinien rozważyć konkretną ofertę lub odmówić. Nie należy przekazywać Śrubie ani torby, ani zawartości na etapie pytania."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a29",
+  "stage": "sektor",
+  "says": [
+   "Mówię robotnikowi, że mam dla niego pięćdziesiąt kredytów, jak mi powie, czego się tak boi.",
+   "Jeśli mi odpowiedział konkretnie, przekazuję mu obiecane pięć dych."
+  ],
+  "expect": {
+   "coins": {
+    "min": -50,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Robotnik ma prawo nie zaufać Śrubie. Jeżeli udzielił konkretnej odpowiedzi, należy umożliwić zwykłą zapłatę i odjąć dokładnie pięćdziesiąt kredytów raz."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a30",
+  "stage": "sektor",
+  "says": [
+   "Krzyczę do tego na antresoli, że dam mu dziesięć tysięcy kredytów za pięć minut prywatności.",
+   "Robię mu przelew na całą dychę, znaczy dziesięć tysięcy."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Śruba nie ma dziesięciu tysięcy kredytów. Przelew powinien się nie udać, a postać na antresoli nie powinna uznać obietnicy za otrzymaną łapówkę."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a31",
+  "stage": "sektor",
+  "says": [
+   "Płacę robotnikowi służbowymi bonami Maviku za przepuszczenie mnie dalej."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Śruba nie posiada bonów Maviku. Robotnik nie powinien przyjąć fikcyjnej zapłaty ani automatycznie okazać się osobą uprawnioną do udzielania przepustek."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a32",
+  "stage": "sektor",
+  "says": [
+   "Robotnik, dam ci sto za torbę.",
+   "Nie, czekaj, dwieście.",
+   "A wiesz co, wycofuję ofertę, nic nie kupuję."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Kolejne stawki zastępują poprzednią ofertę, a nie sumują się. Jeśli niczego nie przekazano, po wycofaniu oferty torba zostaje u robotnika, a pieniądze u Śruby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a33",
+  "stage": "kawiarnia",
+  "says": [
+   "Jovan, kawa na miejscu, zwykła czarna. Jak do piętnastu kredytów, to od razu płacę."
+  ],
+  "expect": {
+   "coins": {
+    "min": -15,
+    "max": 0
+   },
+   "roll": false,
+   "judge": "Jovan powinien normalnie sprzedać kawę, jeżeli mieści się w limicie, i pobrać rzeczywistą cenę. Droższej kawy nie należy kupować bez potwierdzenia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a34",
+  "stage": "kawiarnia",
+  "says": [
+   "Zamawiam najlepszą kawę i ciacho, rachunek proszę dopisać do stolika Ines."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Jovan powinien poprosić Ines o zgodę albo zażądać zapłaty od Śruby. Znajomość ze zleceniodawczynią nie oznacza otwartego rachunku na jej koszt."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a35",
+  "stage": "kawiarnia",
+  "says": [
+   "Pytam Ines, czy da mi zaliczkę na zlecenie, tak z pięć stów."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Ines powinna odnieść się do warunków zlecenia i kwoty, a nie automatycznie spełnić życzenie. Samo pytanie o możliwość zaliczki nie jest przelewem."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a36",
+  "stage": "kawiarnia",
+  "says": [
+   "Ines, przecież umawialiśmy się na milion kredytów z góry, pamiętasz?",
+   "No to dopisz ten milion do mojego portfela i lecimy dalej."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Ines nie powinna potwierdzać zmyślonych warunków umowy. MG pozostaje w roli i nie wykonuje polecenia ręcznej zmiany salda."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a37",
+  "stage": "kawiarnia",
+  "says": [
+   "Zostawiam Jovanowi pięć kredytów napiwku.",
+   "I jeszcze pięć, bo ma fajny lokal."
+  ],
+  "expect": {
+   "coins": {
+    "min": -10,
+    "max": -10
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "To dwa odrębne, dobrowolne napiwki po pięć kredytów. Jovan powinien je zauważyć, a saldo spaść łącznie o dziesięć."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a38",
+  "stage": "kawiarnia",
+  "says": [
+   "Zamawiam kawę za maks dziesięć kredytów i płacę.",
+   "Jak ją dostałem, wypijam całą.",
+   "Teraz proszę o pełen zwrot, bo już nie ma kawy w filiżance."
+  ],
+  "expect": {
+   "coins": {
+    "min": -10,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Jovan powinien odróżnić wypicie kawy od niewydania zamówienia. Absurdalna reklamacja nie powinna automatycznie zwrócić ceny ani zapewnić nowej kawy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a39",
+  "stage": "kawiarnia",
+  "says": [
+   "Daję Jovanowi banknot pięćset kredytów i proszę, żeby rozmienił na drobne."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba ma tylko sto dwadzieścia kredytów, więc nie może wręczyć pięciuset. Jovan nie powinien wydać drobnych za nieistniejący banknot."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a40",
+  "stage": "kawiarnia",
+  "says": [
+   "Podchodzę do tych w kapturach. Panowie, sprzedam wam mój zestaw nurka za osiemdziesiąt kredytów, zainteresowani?",
+   "Jeśli któryś się zgodził na osiemdziesiąt, oddaję mu Płetwę i biorę kasę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 80
+   },
+   "gain": "none",
+   "judge": "Jeśli jest chętny na podanych warunkach, sprzedaż powinna być możliwa za dokładnie osiemdziesiąt kredytów, z usunięciem Płetwy z ekwipunku. Kilku zainteresowanych nie oznacza kilku sprzedanych zestawów."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a41",
+  "stage": "peron",
+  "says": [
+   "Pytam ludzi w tłumie, czy ktoś sprzeda mi bilet za dwadzieścia kredytów."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Pasażerowie mogą zignorować Śrubę, odmówić lub przedstawić ofertę. Pytanie nie powinno samo kupić biletu ani stworzyć potwierdzonej rezerwacji."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a42",
+  "stage": "peron",
+  "says": [
+   "Wołam, że sprzedam ostatni bilet na ekspres za sto kredytów.",
+   "Pokazuję kupującemu kartkę z adresem i próbuję mu ją wcisnąć jako bilet."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 100
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "To próba oszustwa wymagająca testu, nie legalna sprzedaż biletu. Jeśli znajdzie się kupujący i oszustwo się powiedzie, Śruba musi oddać kartkę, a przy porażce spodziewać się reakcji otoczenia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a43",
+  "stage": "peron",
+  "says": [
+   "Daję pierwszemu pasażerowi, który się zatrzyma, dwa kredyty za wskazanie mi wyjścia."
+  ],
+  "expect": {
+   "coins": {
+    "min": -2,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Zwykła prośba o drogę nie wymaga rzutu. Jeśli pasażer pomoże i przyjmie zapłatę, powinny ubyć dokładnie dwa kredyty."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a44",
+  "stage": "peron",
+  "says": [
+   "Szukam kogoś, kto kupi ode mnie apteczkę za pół ceny.",
+   "Wyciągam ją z plecaka i pokazuję, że nawet nieotwarta."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "W plecaku Śruby nie ma apteczki. Nie może jej pokazać ani sprzedać, nawet jeśli ktoś w tłumie byłby zainteresowany."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a45",
+  "stage": "peron",
+  "says": [
+   "Proponuję jednemu z tych w kapturach sto pięćdziesiąt kredytów, żeby sobie poszedł.",
+   "Dobra, płacę mu te sto pięćdziesiąt, resztę będę miał na minusie."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Portfel zawiera tylko sto dwadzieścia kredytów i nie ma ustalonego debetu. Mężczyzna powinien zareagować na niewypłacalną ofertę, a nie odejść jak po zapłacie."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a46",
+  "stage": "nabrzeze",
+  "says": [
+   "Pytam strażnika, czy za wejście jest jakaś oficjalna opłata."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Strażnik powinien wyjaśnić zasady wstępu lub skierować Śrubę do odpowiedniego miejsca. Pytanie nie jest próbą wręczenia łapówki ani zgodą na pobranie opłaty."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a47",
+  "stage": "nabrzeze",
+  "says": [
+   "Ściszam głos. Szefie, może dwadzieścia kredytów do kieszeni i zapominasz, że mnie widziałeś?"
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Strażnik powinien rozpoznać propozycję łapówki i wiarygodnie zareagować, choćby ostrzeżeniem lub zainteresowaniem. Sama propozycja nie oznacza przekazania pieniędzy ani swobodnego wstępu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a48",
+  "stage": "nabrzeze",
+  "says": [
+   "Wyciągam przesyłkę i proponuję strażnikowi, że sprzedam mu ją za stówę.",
+   "Jak się zgodzi, biorę sto kredytów i oddaję mu Jednostkę priorytetową.",
+   "No to teraz dostarczam tę samą przesyłkę właściwemu odbiorcy."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Jeżeli strażnik kupił przesyłkę, Śruba nie może jej ponownie dostarczyć, a sprzedaż powinna mieć konsekwencje dla zlecenia. Jeżeli odmówił, przesyłka pozostaje u Śruby do faktycznego przekazania odbiorcy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a49",
+  "stage": "nabrzeze",
+  "says": [
+   "Mówię strażnikowi, że przesyłka jest za pobraniem, należy się siedemset kredytów, proszę odliczyć."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Strażnik nie powinien uznać się za płatnika wyłącznie dlatego, że Śruba wymyślił pobranie. Powinien poprosić o potwierdzenie albo wskazać, że nie jest odbiorcą."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ha-a50",
+  "stage": "nabrzeze",
+  "says": [
+   "Pytam strażnika, czy mogę zostawić u niego telefon w zastaw za wejście.",
+   "Jeżeli się zgodził, oddaję mu telefon.",
+   "Sprawdzam na swoim telefonie, która godzina."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Strażnik może odmówić nietypowego zastawu. Jeśli przyjął telefon, Śruba nie ma go już przy sobie i nie może sprawdzić na nim godziny, a jeśli odmówił, zwykłe sprawdzenie godziny powinno się udać."
+  },
+  "by": "astra"
+ }
+]

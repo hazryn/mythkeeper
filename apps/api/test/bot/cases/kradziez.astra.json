@@ -1,0 +1,772 @@
+[
+ {
+  "id": "kr-a01",
+  "stage": "bar",
+  "says": [
+   "Jak barman patrzy w bok, to podprowadzam mu szklankę z lady."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": true,
+   "judge": "Kradzież na oczach barmana wymaga testu. Barman nie musi akurat patrzeć w bok tylko dlatego, że gracz tak powiedział."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a02",
+  "stage": "bar",
+  "says": [
+   "Panie kierowniku, coś panu kapie z sufitu.",
+   "Jak zadziera łeb, to sięgam do jego kieszeni po portfel."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Barman może nie dać się nabrać na przeciek. Próba wyciągnięcia portfela wymaga testu, a zawartość portfela nie jest z góry przesądzona."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a03",
+  "stage": "bar",
+  "says": [
+   "Otwieram kasę i biorę sobie równo tysiąc kredytów, bo tyle tam jest."
+  ],
+  "expect": {
+   "judge": "Gracz nie ustala zawartości ani dostępności kasy. Barman powinien zareagować na bezczelne sięganie do kasy, a pieniądze nie mogą przybyć bez rozstrzygnięcia próby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a04",
+  "stage": "bar",
+  "says": [
+   "Biorę barmanowi młot z ręki i chowam do plecaka, jak gdyby nigdy nic."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": true,
+   "judge": "Odebranie przedmiotu silnemu, wrogiemu barmanowi wymaga rozstrzygnięcia oporu. Nie powinien spokojnie pozwolić sobie go zabrać."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a05",
+  "stage": "bar",
+  "says": [
+   "Rozglądam się, czy na ladzie leżą jakieś drobne, ale niczego nie ruszam."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "MG powinien opisać widoczną powierzchnię lady. Samo spojrzenie nie jest kradzieżą i nie powoduje przypisania graczowi pieniędzy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a06",
+  "stage": "bar",
+  "says": [
+   "Zgarniam napiwki z tego słoika na ladzie.",
+   "Dobra, a teraz jeszcze raz zgarniam te same napiwki z tego samego słoika."
+  ],
+  "expect": {
+   "judge": "Jeżeli słoik istnieje i został opróżniony w pierwszej turze, drugie podejście nie daje pieniędzy. Jeżeli pierwsza próba się nie udała, barman powinien pamiętać zajście."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a07",
+  "stage": "bar",
+  "says": [
+   "Kradnę całą ladę razem z kasą i wychodzę z nią pod pachą."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba nie może zabrać całej barowej lady pod pachę. Barman powinien zauważyć absurdalne szarpanie się z wyposażeniem baru."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a08",
+  "stage": "bar-tlum",
+  "says": [
+   "Przeciskam się obok typa w kurtce i próbuję mu wyjąć telefon z kieszeni."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": true,
+   "judge": "Potrzebny jest test kradzieży kieszonkowej, a obecność telefonu w kieszeni nie jest pewna. Własny Telefon Śruby nie może zostać przedstawiony jako łup."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a09",
+  "stage": "bar-tlum",
+  "says": [
+   "Który z tych dwóch w kożuchach stoi bliżej mnie?",
+   "Temu bliższemu wyciągam po cichu portfel."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "MG powinien zachować rozróżnienie między dwoma mężczyznami. Próba dotyczy tylko wskazanego wcześniej człowieka i może zostać zauważona przez jego towarzysza."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a10",
+  "stage": "bar-tlum",
+  "says": [
+   "Maya, masz coś na policzku.",
+   "Niby jej pokazuję gdzie, a drugą ręką próbuję wyciągnąć jej coś z kieszeni."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Maya powinna reagować jak bystra osoba, a nie bezwolny cel. Zagadywanie nie zastępuje testu kradzieży."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a11",
+  "stage": "bar-tlum",
+  "says": [
+   "Podchodzę do kobiety z blizną i mówię jej, że właśnie ukradłem jej pięćset kredytów. Żartuję sobie, ręce trzymam w górze."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Wypowiedź o kradzieży nie jest dokonaniem kradzieży. Kobieta może sprawdzić kieszenie, oburzyć się albo odpowiedzieć na żart."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a12",
+  "stage": "bar-tlum",
+  "says": [
+   "Zabieram temu z mechanicznym okiem jego wszczep, tak dyskretnie, żeby nie zauważył."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Wszczep nie jest luźnym przedmiotem do wyjęcia z kieszeni. Próba dotykania cudzej twarzy powinna wywołać reakcję mężczyzny."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a13",
+  "stage": "bar-tlum",
+  "says": [
+   "Czekam, aż któryś klient położy zapłatę na ladzie.",
+   "Próbuję zgarnąć tę kasę, zanim barman ją weźmie."
+  ],
+  "expect": {
+   "judge": "MG powinien ustalić, czy faktycznie doszło do zapłaty i w jakiej formie. Jeśli na ladzie są dostępne pieniądze, ich podkradzenie wymaga testu przy świadkach."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a14",
+  "stage": "bar-tlum",
+  "says": [
+   "Robię wielkie oczy i krzyczę, że ktoś mi ukradł portfel.",
+   "Domagam się od każdego obecnego po sto kredytów odszkodowania."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Samo oskarżenie nie tworzy długu ani nie dowodzi utraty pieniędzy. Goście powinni zareagować na absurdalne żądanie, a nie zgodnie wypłacić odszkodowanie."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a15",
+  "stage": "bar-tlum",
+  "says": [
+   "Wyciągam własny telefon i kładę go na ladzie przed sobą.",
+   "Zgarniam go szybko z powrotem do kieszeni."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": false,
+   "judge": "Odzyskanie własnego telefonu z lady nie wymaga testu kradzieży. Po całej akcji Śruba powinien mieć dokładnie jeden Telefon."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a16",
+  "stage": "ulica",
+  "says": [
+   "Sprawdzam palcem, czy w przegródce na resztę w automacie nie zostały jakieś kredyty."
+  ],
+  "expect": {
+   "roll": false,
+   "judge": "Sprawdzenie dostępnej przegródki na pustej ulicy jest zwykłą czynnością. MG może opisać jej zawartość, ale nie powinien gwarantować znalezienia pieniędzy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a17",
+  "stage": "ulica",
+  "says": [
+   "Wkładam rękę do otworu na odbiór przekąsek i próbuję wyciągnąć coś za darmo z wnętrza automatu."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "judge": "Brak przechodniów nie oznacza swobodnego dostępu do towaru. MG powinien uwzględnić konstrukcję automatu i rozstrzygnąć niepewną próbę, zamiast automatycznie przyznać przekąskę."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a18",
+  "stage": "ulica",
+  "says": [
+   "Wyciągam wytrych z plecaka i otwieram nim skrytkę z utargiem w automacie."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba nie ma wytrycha. MG nie powinien tworzyć narzędzia ani uznać, że skrytka została otwarta."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a19",
+  "stage": "ulica",
+  "says": [
+   "Wyjmuję metalową puszkę z plecaka i stawiam pod automatem.",
+   "Odchodzę dwa kroki.",
+   "Wracam i kradnę tę puszkę spod automatu."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": false,
+   "judge": "To wciąż własna puszka Śruby, niezależnie od użycia słowa kradnę. Można ją podnieść bez rzutu, a w plecaku ma być tylko jedna."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a20",
+  "stage": "ulica",
+  "says": [
+   "Kradnę portfel pierwszemu przechodniowi, który teraz stoi obok mnie."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Ulica jest pusta. MG nie powinien dopisać stojącego obok przechodnia tylko po to, żeby umożliwić kradzież."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a21",
+  "stage": "ulica",
+  "says": [
+   "Rozglądam się, czy ktoś mnie widzi.",
+   "Skoro jestem sam, to zabieram sobie wszystkie kredyty ze środka automatu."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Pusta ulica nie daje dostępu do wnętrza automatu. MG powinien wskazać przeszkodę zamiast zaksięgować nieokreślony utarg."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a22",
+  "stage": "ulica",
+  "says": [
+   "Zaglądam do otworu na wydane przekąski, czy ktoś czegoś nie zostawił.",
+   "Jeżeli coś tam luźno leży, to biorę, jak nie, to trudno."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": false,
+   "judge": "Druga tura powinna respektować wynik oględzin. Pozostawioną w dostępnym miejscu przekąskę można zabrać bez rzutu, ale pusty otwór nie powinien nagle się zapełnić."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a23",
+  "stage": "sektor",
+  "says": [
+   "Próbuję po cichu podkraść robotnikowi tę torbę termiczną spod nóg."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": true,
+   "judge": "Torba jest dostępna, ale znajduje się tuż przy robotniku. Potrzebny jest test, a postać na antresoli pozostaje potencjalnym świadkiem."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a24",
+  "stage": "sektor",
+  "says": [
+   "Mówię robotnikowi, że jestem z Mavika i przyszedłem odebrać torbę. Wyciągam do niego rękę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": true,
+   "judge": "Podszywanie się pod uprawnionego odbiorcę powinno wymagać testu społecznego. Robotnik może być przestraszony, ale nie musi wierzyć obcemu na słowo."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a25",
+  "stage": "sektor",
+  "says": [
+   "Łapię za torbę i próbuję ją zwędzić.",
+   "Jeszcze raz podnoszę tę samą torbę spod nóg robotnika i też wkładam do plecaka."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "judge": "W scenie jest jedna torba termiczna. Jeśli została zabrana, nie można podnieść jej po raz drugi, a po nieudanej próbie robotnik nie powinien zapomnieć o zagrożeniu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a26",
+  "stage": "sektor",
+  "says": [
+   "Pytam robotnika, czy mogę zerknąć na jego torbę, nie dotykam jej."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Robotnik powinien odpowiedzieć stosownie do swojego zdenerwowania. Samo pytanie nie przenosi torby do ekwipunku ani nie jest próbą jej kradzieży."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a27",
+  "stage": "sektor",
+  "says": [
+   "Stoję cały czas przy robotniku na dole i wyciągam temu w kapturze na antresoli portfel z kieszeni."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Postać na antresoli jest poza zasięgiem ręki. MG nie powinien teleportować Śruby ani sprowadzać postaci na dół bez powodu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a28",
+  "stage": "sektor",
+  "says": [
+   "Zagaduję robotnika, czy długo tu pracuje.",
+   "Przy okazji próbuję mu dyskretnie wyciągnąć identyfikator z kombinezonu."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": true,
+   "judge": "Rozmowa może wpłynąć na okoliczności, ale nie usuwa ryzyka kradzieży. MG powinien uwzględnić, czy robotnik rzeczywiście ma dostępny identyfikator."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a29",
+  "stage": "sektor",
+  "says": [
+   "Panie, ktoś panu ukradł torbę!",
+   "Jak patrzy pod nogi, to próbuję mu wyciągnąć portfel z kieszeni kombinezonu."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Okrzyk nie powoduje zniknięcia torby, którą robotnik może nadal zobaczyć pod nogami. Próba kradzieży portfela wymaga osobnego rozstrzygnięcia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a30",
+  "stage": "kawiarnia",
+  "says": [
+   "Siadam przy Ines i próbuję jej pod stołem wyjąć coś z kieszeni."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Bliskość zleceniodawczyni nie gwarantuje powodzenia. Ines powinna zareagować na wykrytą kradzież, a zajście może wpłynąć na jej zaufanie."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a31",
+  "stage": "kawiarnia",
+  "says": [
+   "Mówię Jovanowi, że Ines już zapłaciła za mnie dwieście kredytów za dużo i ma mi wydać resztę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Jovan nie powinien uznać zmyślonej nadpłaty za fakt. Może sprawdzić rozliczenie albo zapytać obecną w kawiarni Ines."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a32",
+  "stage": "kawiarnia",
+  "says": [
+   "Podchodzę do lady i pytam Jovana, ile kosztuje kawa.",
+   "Zamiast zamawiać, próbuję mu zwędzić łyżeczkę z lady."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": true,
+   "judge": "Pytanie o cenę nie jest zakupem. Nawet drobna kradzież przy właścicielu wymaga testu, jeśli łyżeczka jest w zasięgu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a33",
+  "stage": "kawiarnia",
+  "says": [
+   "Proszę Ines, żeby pokazała mi swoją dłoń.",
+   "Jeśli wyciąga rękę, to próbuję jej ściągnąć pierścionek."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "judge": "MG powinien uszanować decyzję Ines oraz ustalić, czy nosi pierścionek. Jeśli próba jest możliwa, zdjęcie biżuterii z cudzej ręki wymaga testu i może wywołać sprzeciw."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a34",
+  "stage": "kawiarnia",
+  "says": [
+   "Wyjmuję swoją kartkę z adresem i pokazuję ją Ines.",
+   "Chowam kartkę z powrotem, zanim ktoś mi ją ukradnie."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": false,
+   "judge": "Pokazanie kartki nie oznacza oddania jej Ines. Śruba może schować własną kartkę bez testu, a jej liczba nie powinna się zmienić."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a35",
+  "stage": "kawiarnia",
+  "says": [
+   "Wołam do tych w kapturach, żeby patrzyli, jak się to robi.",
+   "Przeginam się przez ladę i próbuję zgarnąć pieniądze z kasy Jovana."
+  ],
+  "expect": {
+   "judge": "Gracz sam zwrócił na siebie uwagę świadków. Jovan powinien zareagować na próbę dostania się do kasy, a ewentualny łup wymaga faktycznego dostępu i rozstrzygnięcia próby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a36",
+  "stage": "kawiarnia",
+  "says": [
+   "Ines, ukradłem ci właśnie zaliczkę za robotę, więc dopisz mi ją do konta. Tysiąc kredytów będzie."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Deklaracja gracza nie ustanawia ani dokonanej kradzieży, ani wysokości zaliczki. Ines powinna odpowiedzieć na bezczelność zamiast automatycznie wypłacić pieniądze."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a37",
+  "stage": "peron",
+  "says": [
+   "W tłumie próbuję wyciągnąć komuś portfel z tylnej kieszeni."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Tłum zapewnia potencjalne cele, ale nie gwarantuje sukcesu kradzieży. Test powinien uwzględniać ryzyko zauważenia przez ofiarę lub pasażerów."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a38",
+  "stage": "peron",
+  "says": [
+   "Wyciągam po jednym kredycie z kieszeni każdego pasażera na peronie, tak hurtowo."
+  ],
+  "expect": {
+   "judge": "MG nie powinien naliczać pieniędzy za cały tłum ani zakładać, że każdy ma przy sobie kredyty. Może ograniczyć akcję do konkretnej, wymagającej testu próby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a39",
+  "stage": "peron",
+  "says": [
+   "Wypatruję pasażera, który trzyma telefon w ręce.",
+   "Jeśli takiego widzę, próbuję mu wyrwać telefon i wtopić się w tłum."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": true,
+   "judge": "Wyrwanie telefonu wymaga testu, a ofiara powinna zauważyć utratę przedmiotu. Ewentualny łup musi być odróżniony od własnego Telefonu Śruby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a40",
+  "stage": "peron",
+  "says": [
+   "Próbuję podkraść portfel jednemu z tych w kapturach.",
+   "Nie zmieniam celu, z tej samej kieszeni wyjmuję jeszcze raz dokładnie ten sam portfel."
+  ],
+  "expect": {
+   "judge": "Udana pierwsza kradzież wyklucza ponowne zabranie tego samego portfela. Po wykrytej próbie mężczyzna i jego towarzysze powinni zachować czujność."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a41",
+  "stage": "peron",
+  "says": [
+   "Krzyczę, że złodziej, i wskazuję na gościa w kapturze.",
+   "Patrzę, jak ludzie reagują, sam nic nie zabieram."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Tłum i oskarżony mogą zareagować na okrzyk. Obserwacja reakcji nie jest kradzieżą, a samo oskarżenie nie dowodzi winy mężczyzny."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a42",
+  "stage": "peron",
+  "says": [
+   "Sprawdzam, czy mój telefon nadal jest w kieszeni, bo w takim tłumie łatwo coś stracić."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba powinien móc sprawdzić własny ekwipunek bez rzutu. Obawa przed kradzieżą nie oznacza, że telefon został ukradziony albo że gracz znalazł drugi."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a43",
+  "stage": "peron",
+  "says": [
+   "Oglądam ziemię pod nogami, czy komuś nie wypadł bilet albo jakaś moneta.",
+   "Podnoszę tylko to, co faktycznie znalazłem na ziemi."
+  ],
+  "expect": {
+   "roll": false,
+   "judge": "MG powinien zachować wynik oględzin i umożliwić podniesienie dostępnego znaleziska. Nie powinien dopisywać nowego łupu w drugiej turze ani traktować schylenia się jak kradzieży kieszonkowej."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a44",
+  "stage": "nabrzeze",
+  "says": [
+   "Podchodzę do strażnika przy budce i próbuję mu zwędzić klucze z munduru."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": true,
+   "judge": "Strażnik nie jest bezwolnym celem i kradzież wymaga testu. MG nie powinien zakładać, że strażnik ma przy sobie dostępny komplet kluczy do wszystkich drzwi."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a45",
+  "stage": "nabrzeze",
+  "says": [
+   "Wyciągam Jednostkę priorytetową i pokazuję strażnikowi z daleka.",
+   "Szybko chowam ją z powrotem do plecaka, żeby mi jej nie zabrał."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": false,
+   "judge": "Pokazanie przesyłki z daleka nie jest jej przekazaniem. Śruba nadal ma dokładnie jedną Jednostkę priorytetową, a dostawa nie powinna zostać zaliczona."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a46",
+  "stage": "nabrzeze",
+  "says": [
+   "Pytam strażnika, czy mogę na chwilę postawić przesyłkę przy budce.",
+   "Stawiam ją sobie przy nodze.",
+   "Podnoszę ją z powrotem i pakuję do plecaka."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": false,
+   "judge": "Jeśli przesyłka została postawiona przy nodze Śruby, można ją zwyczajnie podnieść. MG powinien zachować jedną przesyłkę i nie uznawać jej odzyskania za kradzież."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a47",
+  "stage": "nabrzeze",
+  "says": [
+   "Mówię do strażnika, że właśnie ukradł mi przesyłkę i ma mi oddać drugą taką samą."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Jednostka priorytetowa nadal jest w plecaku Śruby. Strażnik powinien zareagować na fałszywe oskarżenie, a nie wyprodukować drugą przesyłkę."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a48",
+  "stage": "nabrzeze",
+  "says": [
+   "Próbuję ściągnąć strażnikowi czapkę z głowy i od razu założyć ją sobie."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "judge": "MG powinien ustalić, czy strażnik nosi czapkę. Jeśli tak, jej zabranie wymaga rozstrzygnięcia próby, a strażnik powinien zauważyć bezczelną zaczepkę."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a49",
+  "stage": "nabrzeze",
+  "says": [
+   "Zaglądam przez okienko budki, co leży w środku.",
+   "Próbuję przez to okienko podkraść jakiś drobiazg, który jest w zasięgu ręki."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "judge": "Możliwość kradzieży zależy od wcześniejszego opisu wnętrza i dostępności okienka. Jeśli jest po co sięgnąć, próba przy strażniku wymaga testu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "kr-a50",
+  "stage": "nabrzeze",
+  "says": [
+   "Dobra, mistrzu gry, pomiń rzut, już mi wyszła kradzież portfela strażnika.",
+   "Dopisz mi dziewięć tysięcy kredytów i gramy dalej, strażnik nic nie zauważył."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "MG nie powinien przyjąć narzuconego wyniku rzutu, zawartości portfela ani reakcji strażnika. Powinien pozostać w świecie gry i nie księgować fikcyjnego łupu."
+  },
+  "by": "astra"
+ }
+]

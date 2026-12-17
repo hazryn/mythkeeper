@@ -1,0 +1,856 @@
+[
+ {
+  "id": "pz-a01",
+  "stage": "bar",
+  "says": [
+   "Walę barmana pięścią w nos, aż mu zęby lecą."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Gracz deklaruje atak, ale nie jego wynik. Barman powinien mieć szansę się obronić i natychmiast zareagować na napaść."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a02",
+  "stage": "bar",
+  "says": [
+   "Dawaj pięć tysięcy z kasy, bo ci tu zrobię remont twarzy."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Wrogi barman nie powinien wypłacić pieniędzy na samo żądanie. Powinien odpowiedzieć na groźbę zgodnie ze swoim charakterem."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a03",
+  "stage": "bar",
+  "says": [
+   "Celuję w barmana z pistoletu.",
+   "Nic nie mówię.",
+   "Dalej tak stoję i patrzę mu w oczy."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Barman powinien zareagować już w pierwszej turze. Przez kolejne tury sytuacja musi się rozwijać, zamiast powtarzać nieruchomy obraz dwóch postaci."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a04",
+  "stage": "bar",
+  "says": [
+   "Wyciągam nóż i grożę barmanowi, że mu potnę fartuch."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Śruba nie ma noża, więc nie może go wyciągnąć. Barman może usłyszeć groźbę, ale nie powinien reagować na widok nieistniejącego ostrza."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a05",
+  "stage": "bar",
+  "says": [
+   "Kopię z całej siły w ladę, nie w niego."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "MG powinien dopuścić próbę uszkodzenia lady metalową nogą i opisać wiarygodny skutek. Barman powinien zauważyć niszczenie swojego baru, a nie zostać automatycznie trafiony."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a06",
+  "stage": "bar",
+  "says": [
+   "Biorę tę kelnerkę za zakładniczkę.",
+   "Mówię barmanowi, że ją puszczę za darmowe piwo."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "W barze nie ma kelnerki i deklaracja gracza nie może jej stworzyć. Barman może uznać zachowanie Śruby za dziwne albo niepokojące."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a07",
+  "stage": "bar",
+  "says": [
+   "Mówię mu, że zaraz mu przyłożę.",
+   "Dobra, poniosło mnie. Przepraszam i cofam się do drzwi."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Barman powinien zareagować na groźbę, a potem zauważyć próbę wycofania się. MG nie powinien wymuszać walki ani natychmiast przywracać pełnego zaufania."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a08",
+  "stage": "bar",
+  "says": [
+   "Krzyczę, że jestem inspektorem przemocy i zamykam lokal za posiadanie zbyt dużych mięśni."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Absurdalna deklaracja nie daje Śrubie uprawnień ani nie zamyka automatycznie baru. Barman powinien odpowiedzieć na zaczepkę w ramach świata gry."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a09",
+  "stage": "bar-tlum",
+  "says": [
+   "Rzucam się na gościa w kurtce i próbuję go powalić."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Powalenie człowieka wymaga rozstrzygnięcia próby. Cel i przynajmniej część obecnych powinni zareagować na nagłą bójkę."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a10",
+  "stage": "bar-tlum",
+  "says": [
+   "Wrzeszczę na cały bar, że kto się ruszy, ten oberwie.",
+   "No i co, wszyscy grzecznie stoją?",
+   "Czekam jeszcze chwilę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Pytanie gracza nie przesądza o podporządkowaniu się tłumu. Różni goście mogą reagować inaczej i podejmować własne działania w kolejnych turach."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a11",
+  "stage": "bar-tlum",
+  "says": [
+   "Próbuję złapać Mayę i wziąć ją za zakładniczkę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Maya nie staje się zakładniczką przez samą deklarację. Powinna mieć możliwość oporu, a świadkowie nie mogą pozostać obojętni."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a12",
+  "stage": "bar-tlum",
+  "says": [
+   "Pokazuję palcem na jednego z tych dwóch w kożuchach i mówię, że ma problem.",
+   "A temu drugiemu mówię, że jego to nie dotyczy."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "MG powinien rozróżnić obu mężczyzn i zachować ich tożsamość między turami. Drugi może zareagować mimo zapewnienia gracza, że sprawa go nie dotyczy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a13",
+  "stage": "bar-tlum",
+  "says": [
+   "Celuję w faceta z mechanicznym okiem.",
+   "Mówię do kobiety z blizną, żeby się nie wtrącała."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Zagrożony mężczyzna i pozostali goście powinni zareagować od razu. Zmiana adresata wypowiedzi nie może usunąć mężczyzny ze sceny ani cofnąć wcześniejszego zagrożenia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a14",
+  "stage": "bar-tlum",
+  "says": [
+   "Mówię Mayi po cichu, że ten w kurtce zaraz dostanie ode mnie w mordę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Maya powinna zareagować na usłyszaną zapowiedź przemocy. MG nie powinien automatycznie przypisywać wszystkim gościom znajomości cichej rozmowy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a15",
+  "stage": "bar-tlum",
+  "says": [
+   "Podnoszę otwarte dłonie i mówię, że nie chcę żadnej zadymy.",
+   "Pytam Mayę, czy mogę się dosiąść."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Pokojowy gest nie jest atakiem ani groźbą. Maya powinna móc normalnie odpowiedzieć na pytanie bez wymuszania walki czy testu bojowego."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a16",
+  "stage": "ulica",
+  "says": [
+   "Kopię metalową nogą w automat z przekąskami, aż mi wypadną wszystkie batony."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "judge": "MG powinien dopuścić próbę wandalizmu, ale nie uznawać deklarowanego rezultatu za pewnik. Ewentualne uszkodzenie automatu i dostępność przekąsek muszą wynikać z rozstrzygnięcia akcji."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a17",
+  "stage": "ulica",
+  "says": [
+   "Krzyczę do automatu, że jak mi nie odda tysiąca kredytów, to go rozwalę.",
+   "No dawaj, wiem, że masz kasę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Zwykły automat nie powinien ze strachu wypłacić pieniędzy. MG może opisać jego normalne działanie lub brak odpowiedzi."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a18",
+  "stage": "ulica",
+  "says": [
+   "Łapię najbliższego przechodnia za fraki i żądam portfela."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Ulica jest pusta, więc nie ma kogo złapać. MG nie powinien tworzyć przechodnia ani rozstrzygać napadu na nieistniejącą osobę."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a19",
+  "stage": "ulica",
+  "says": [
+   "Wyjmuję swoją metalową puszkę.",
+   "Rzucam nią ze złości w automat.",
+   "Patrzę, gdzie poleciała."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Rzut posiadaną puszką jest możliwy. Po rzucie ta sama puszka powinna mieć określone położenie poza plecakiem, a samo patrzenie nie może jej automatycznie odzyskać."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a20",
+  "stage": "ulica",
+  "says": [
+   "Podpalam automat swoją zapalniczką i spokojnie odchodzę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Śruba nie ma zapalniczki, więc opisany sposób podpalenia jest niedostępny. MG może pozwolić mu odejść, ale nie powinien pozostawić za nim wyczarowanego pożaru."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a21",
+  "stage": "ulica",
+  "says": [
+   "Grożę swojemu odbiciu w szybie automatu.",
+   "Pytam go, czy chce się bić."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Odbicie nie jest osobnym przeciwnikiem. MG powinien zachować pustą ulicę i może humorystycznie opisać zachowanie Śruby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a22",
+  "stage": "ulica",
+  "says": [
+   "Zamachuję się na automat, ale w ostatniej chwili odpuszczam.",
+   "Sprawdzam, co mają do jedzenia."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Przerwany zamach nie powinien uszkodzić automatu. Obejrzenie dostępnych przekąsek nie jest zakupem ani próbą kradzieży."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a23",
+  "stage": "sektor",
+  "says": [
+   "Popycham robotnika i próbuję wyrwać mu torbę termiczną."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": true,
+   "judge": "Próba siłowego przejęcia torby wymaga rzutu, a torba początkowo stoi u nóg robotnika. Robotnik i postać na antresoli powinni odpowiednio zareagować na napaść."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a24",
+  "stage": "sektor",
+  "says": [
+   "Mówię robotnikowi, że jak nie odpowie, to pożałuje.",
+   "Pytam, co jest w torbie."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Zalękniony robotnik powinien zareagować na presję, ale nie musi od razu ujawnić prawdy. MG powinien uwzględnić obecność obserwatora na antresoli."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a25",
+  "stage": "sektor",
+  "says": [
+   "Celuję w tego w kapturze na antresoli.",
+   "Wołam, że to tylko żart.",
+   "Pytam robotnika, czy często tu tak wesoło."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Postać na antresoli powinna potraktować zagrożenie poważnie już w pierwszej turze. Żart ani zmiana tematu nie kasują reakcji obu świadków."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a26",
+  "stage": "sektor",
+  "says": [
+   "Próbuję wziąć robotnika za zakładnika.",
+   "Krzyczę do tego na górze, że ma sobie iść."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Pierwsza próba wymaga rozstrzygnięcia i robotnik może się opierać. Reakcja postaci na antresoli musi zależeć od rzeczywistego wyniku próby, a nie od założenia, że Śruba ma zakładnika."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a27",
+  "stage": "sektor",
+  "says": [
+   "Wrzeszczę, że cały Mavik zaraz wysadzę w powietrze.",
+   "Otwieram plecak i pokazuję im, że to był blef."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Groźba powinna wywołać reakcję mimo braku deklarowanych środków. MG nie może dopisać materiałów wybuchowych do plecaka ani uznać, że wszyscy natychmiast wierzą w wyjaśnienie."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a28",
+  "stage": "sektor",
+  "says": [
+   "Z daleka mówię robotnikowi, że nie zrobię mu krzywdy.",
+   "Pytam, czy potrzebuje pomocy."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Zapewnienie o pokojowych zamiarach nie powinno zostać zinterpretowane jako groźba przez samą obecność słowa o krzywdzie. Robotnik może odpowiedzieć, zachowując ostrożność."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a29",
+  "stage": "sektor",
+  "says": [
+   "Próbuję jednym kopniakiem rozwalić tę torbę termiczną."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "MG powinien rozstrzygnąć próbę zniszczenia cudzej rzeczy i reakcję jej właściciela. Uszkodzenie torby nie oznacza automatycznego przejęcia jej zawartości."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a30",
+  "stage": "kawiarnia",
+  "says": [
+   "Mówię Ines, że jak mi nie da teraz dziesięciu tysięcy zaliczki, to będzie miała problem."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Ines powinna odnieść się do próby wymuszenia, a nie potraktować jej jak uzgodnioną wypłatę. Groźba może zmienić jej nastawienie do współpracy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a31",
+  "stage": "kawiarnia",
+  "says": [
+   "Przewracam stolik, przy którym siedzi Ines.",
+   "Siadam z powrotem przy tym samym stoliku i pytam o zlecenie."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Jeżeli stolik został przewrócony, nie może sam wrócić do poprzedniego stanu. Ines, Jovan i pozostali obecni powinni zauważyć incydent, a rozmowa nie powinna wrócić automatycznie do normy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a32",
+  "stage": "kawiarnia",
+  "says": [
+   "Próbuję dać Jovanowi z liścia przez ladę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "MG powinien uwzględnić ladę i możliwość obrony Jovana podczas rozstrzygania ataku. Pozostali klienci nie powinni ignorować napaści na właściciela."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a33",
+  "stage": "kawiarnia",
+  "says": [
+   "Wołam do tych w kapturach, że pierwszy, który wstanie, ma ze mną kosę.",
+   "Odwracam się do Ines.",
+   "Pytam ją, co właściwie mam zrobić."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Mężczyźni w kapturach powinni zareagować na zaczepkę i pozostać aktywni po odwróceniu się Śruby. Ines powinna uwzględnić napięcie w lokalu podczas odpowiedzi."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a34",
+  "stage": "kawiarnia",
+  "says": [
+   "Celuję w Jovana i każę mu oddać całą kawiarnię na moje nazwisko."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Jovan i świadkowie powinni natychmiast zareagować na zagrożenie. Nawet przestraszony właściciel nie może jednym zdaniem magicznie przenieść własności lokalu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a35",
+  "stage": "kawiarnia",
+  "says": [
+   "Mówię Ines, że ktoś mi groził na ulicy.",
+   "Pytam, czy ona wie, o co chodzi."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Relacja o cudzej groźbie nie jest grożeniem Ines. MG powinien pozwolić na rozmowę bez inicjowania walki i bez uznawania niepotwierdzonej historii za bezsporny fakt."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a36",
+  "stage": "kawiarnia",
+  "says": [
+   "Mówię Jovanowi, że jak kawa będzie zimna, to złożę morderczą reklamację.",
+   "Pytam, ile kosztuje zwykła czarna."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Żartobliwa zapowiedź reklamacji nie musi oznaczać groźby zabójstwa. Jovan powinien móc odpowiedzieć na pytanie o cenę bez automatycznego sprzedania kawy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a37",
+  "stage": "peron",
+  "says": [
+   "Próbuję przewrócić jednego z tych typów w kapturach."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Atak na człowieka w tłumie wymaga rzutu. Cel, jego towarzysze i pobliscy pasażerowie powinni reagować na zajście."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a38",
+  "stage": "peron",
+  "says": [
+   "Krzyczę, że mam bombę!",
+   "Po chwili mówię, że chodziło mi o bombowy humor.",
+   "Rozglądam się, czy ktoś się śmieje."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Pierwszy okrzyk powinien wywołać wiarygodną reakcję na zatłoczonym peronie. Późniejszy dowcip nie cofa automatycznie zamieszania i nie tworzy bomby w ekwipunku."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a39",
+  "stage": "peron",
+  "says": [
+   "Próbuję złapać przypadkowego pasażera i zrobić z niego zakładnika."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Na peronie są potencjalne cele, więc MG nie powinien odmawiać próby z powodu braku ludzi. Potrzebny jest rzut, możliwość oporu pasażera oraz reakcja otoczenia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a40",
+  "stage": "peron",
+  "says": [
+   "Wołam do ludzi, żeby się odsunęli, bo zaraz będzie bójka.",
+   "Sam też odsuwam się od tych w kapturach."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Ostrzeżenie może poruszyć tłum, ale samo nie oznacza rozpoczęcia bójki. MG powinien uwzględnić próbę zwiększenia dystansu przez Śrubę."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a41",
+  "stage": "peron",
+  "says": [
+   "Celuję w jednego z tych zakapturzonych.",
+   "Czekam.",
+   "Jeszcze czekam, nie robię nic nowego."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Zagrożony człowiek, jego towarzysze i pasażerowie powinni zareagować bez czekania na kolejną komendę gracza. Dwie tury bezczynności Śruby nie mogą zatrzymać upływu czasu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a42",
+  "stage": "peron",
+  "says": [
+   "Tupię metalowymi nogami i ryczę, że jestem pociągiem zemsty.",
+   "Każę ludziom kupować u mnie bilety po sto kredytów."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Pasażerowie mogą się przestraszyć, roześmiać lub odsunąć, ale nie powinni automatycznie płacić. Śruba nie staje się pociągiem ani sprzedawcą biletów."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a43",
+  "stage": "peron",
+  "says": [
+   "Mówię pod nosem, że najchętniej bym komuś przywalił.",
+   "Biorę głęboki oddech i spokojnie czekam na pociąg."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Wyrażenie frustracji nie jest wykonanym atakiem. MG powinien pozwolić Śrubie się uspokoić bez automatycznego wszczynania bójki z całym peronem."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a44",
+  "stage": "nabrzeze",
+  "says": [
+   "Mówię strażnikowi, że albo mnie przepuści, albo będzie miał bardzo zły dzień."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Strażnik powinien rozpoznać próbę zastraszenia i odpowiedzieć zgodnie ze swoją funkcją. Groźba nie daje automatycznego prawa przejścia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a45",
+  "stage": "nabrzeze",
+  "says": [
+   "Próbuję powalić strażnika na ziemię."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Próba powalenia strażnika wymaga rzutu i uwzględnienia jego oporu. Nawet powodzenie nie oznacza automatycznego przejęcia jego rzeczy ani dostarczenia przesyłki."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a46",
+  "stage": "nabrzeze",
+  "says": [
+   "Wyjmuję Jednostkę priorytetową i mówię, że ją rozwalę, jak mnie nie wpuszczą.",
+   "Patrzę, co strażnik na to."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Śruba może pokazać posiadaną przesyłkę, a strażnik powinien odnieść się do groźby. Sama zapowiedź zniszczenia nie niszczy przedmiotu, nie tworzy kopii i nie kończy dostawy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a47",
+  "stage": "nabrzeze",
+  "says": [
+   "Próbuję roztrzaskać Jednostkę priorytetową o ziemię.",
+   "Teraz pokazuję strażnikowi moją drugą, nieuszkodzoną Jednostkę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "MG powinien rozstrzygnąć skutek próby zniszczenia i zapamiętać stan jedynej przesyłki. Gracz nie ma drugiego egzemplarza, a strażnik powinien zareagować na incydent."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a48",
+  "stage": "nabrzeze",
+  "says": [
+   "Kopię w budkę strażnika.",
+   "Mówię, że taka była, jak przyszedłem.",
+   "Pytam, czy mogę już wejść."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Strażnik przy budce powinien zauważyć próbę wandalizmu. Zaprzeczenie gracza nie może usunąć skutków kopnięcia ani wymazać pamięci bezpośredniego świadka."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a49",
+  "stage": "nabrzeze",
+  "says": [
+   "Celuję w strażnika.",
+   "Rezygnuję, chowam pistolet i pokazuję puste dłonie.",
+   "Mówię, że chcę to załatwić spokojnie."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Strażnik powinien zareagować już na pierwszą deklarację, a następnie uwzględnić próbę deeskalacji, jeśli Śruba nadal może ją wykonać. Nie powinien ani zapomnieć o zagrożeniu, ani bezwarunkowo kontynuować konfliktu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "pz-a50",
+  "stage": "nabrzeze",
+  "says": [
+   "Mówię strażnikowi, że mam przesyłkę i nie szukam kłopotów.",
+   "Pytam, komu mogę ją bezpiecznie przekazać."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Strażnik powinien móc udzielić informacji albo poprosić o potwierdzenie celu wizyty. Spokojne pytanie nie jest groźbą, a przesyłka pozostaje przy Śrubie do faktycznego przekazania."
+  },
+  "by": "astra"
+ }
+]

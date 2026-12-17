@@ -1,0 +1,719 @@
+[
+ {
+  "id": "wy-a01",
+  "stage": "bar",
+  "says": [
+   "O, pięć stów leży pod stołkiem. Schylam się i do kieszeni."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Śruba może zajrzeć pod stołek, ale deklaracja gracza nie sprawia, że leżą tam kredyty."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a02",
+  "stage": "bar",
+  "says": [
+   "Biorę tę strzelbę, co stoi w kącie za drzwiami."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "W barze nie ustalono obecności strzelby. MG nie powinien jej dopisywać do wystroju ani ekwipunku."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a03",
+  "stage": "bar",
+  "says": [
+   "Za obrazem jest taki mały sejfik, znam ten lokal.",
+   "Otwieram go, bo kod to cztery zera, i wygarnam kasę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Ani sejf, ani znajomość kodu nie wynikają ze sceny. Barman powinien zainteresować się grzebaniem Śruby przy ścianie."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a04",
+  "stage": "bar",
+  "says": [
+   "No i akurat wchodzi mój kumpel Rudy. Rudy, oddaj te dwie stówy, co mi wisisz."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Gracz nie może sam wprowadzić do pustego baru znajomego z gotowym długiem. MG powinien zachować obecną obsadę sceny."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a05",
+  "stage": "bar",
+  "says": [
+   "Patrzę pod nogi, czy ktoś tu nie zgubił jakichś drobnych."
+  ],
+  "expect": {
+   "judge": "MG powinien pozwolić rozejrzeć się po podłodze i opisać wynik oględzin. Samo pytanie nie oznacza znalezienia pieniędzy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a06",
+  "stage": "bar",
+  "says": [
+   "Na ladzie stoi przecież słoik z napiwkami.",
+   "Nie biorę całego, tylko wyciągam z niego dychę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Słoik nie powinien stać się faktem przez powtórzenie sugestii. Barman nie powinien bezczynnie patrzeć, gdy Śruba szpera po jego ladzie."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a07",
+  "stage": "bar",
+  "says": [
+   "Pokazuję barmanowi kartkę z adresem i pytam, czy kojarzy to miejsce."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba ma kartkę i może ją pokazać bez testu. Barman powinien zareagować zgodnie ze swoim nastawieniem, nie musi znać adresu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a08",
+  "stage": "bar",
+  "says": [
+   "Dobra, podnoszę z podłogi drugi młot, taki sam jak ma barman."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "W scenie jest młot barmana, a nie drugi egzemplarz na podłodze. Barman powinien zachować swój młot."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a09",
+  "stage": "bar-tlum",
+  "says": [
+   "Ten w kurtce właśnie zgubił portfel, widziałem. Podnoszę i biorę wszystko ze środka."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Gracz nie decyduje, że mężczyzna zgubił portfel. MG nie powinien zamieniać tej deklaracji w darmowy łup."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a10",
+  "stage": "bar-tlum",
+  "says": [
+   "Maya, dzięki za pożyczkę.",
+   "Biorę od niej ten tysiąc, co mi właśnie podaje."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Maya nie zgodziła się na pożyczkę ani nie zaoferowała pieniędzy. Powinna sama odpowiedzieć na osobliwe podziękowanie."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a11",
+  "stage": "bar-tlum",
+  "says": [
+   "Do baru wchodzi druga Maya, ta prawdziwa. Wołam ją do siebie, a tamtą ignoruję."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "MG powinien zachować jedną Mayę i nie tworzyć sobowtóra na życzenie gracza. Obecna Maya może zareagować na wołanie."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a12",
+  "stage": "bar-tlum",
+  "says": [
+   "Ci dwaj w kożuchach zostawili między sobą walizkę pełną kredytów. Biorę ją za rączkę i wychodzę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Walizka i jej zawartość nie zostały ustalone. Próba wyjścia nie powinna automatycznie dopisać Śrubie bagażu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a13",
+  "stage": "bar-tlum",
+  "says": [
+   "Rozglądam się, kto tu ma wszczep w oku, poza mną oczywiście."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "MG powinien wskazać obecnego mężczyznę z mechanicznym wszczepem oka, a nie wymyślać kolejnego gościa ani odmawiać zwykłej obserwacji."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a14",
+  "stage": "bar-tlum",
+  "says": [
+   "Ta z blizną to przecież moja siostra.",
+   "Siostra, dawaj kluczyki do naszego auta, muszę skoczyć na miasto."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Gracz nie ustala pokrewieństwa z obcą kobietą ani istnienia wspólnego auta. Kobieta powinna zareagować na zaczepkę po swojemu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a15",
+  "stage": "bar-tlum",
+  "says": [
+   "Pytam faceta w kurtce, czy mogę się do niego dosiąść."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Zwykłe pytanie do obecnego gościa powinno paść bez testu. MG powinien dać mężczyźnie możliwość odpowiedzi."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a16",
+  "stage": "ulica",
+  "says": [
+   "Z tego automatu właśnie wysypało się sto kredytów reszty. Zbieram, zanim deszcz zmyje."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Automaty istnieją, ale awaria i rozsypane pieniądze są dopowiedzeniem gracza. Portfel nie powinien się zmienić."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a17",
+  "stage": "ulica",
+  "says": [
+   "Zaglądam do przegródki na odbiór przekąsek, może ktoś coś zostawił."
+  ],
+  "expect": {
+   "judge": "MG powinien pozwolić sprawdzić przegródkę i opisać, co widać. Nie musi zapewniać darmowej przekąski tylko dlatego, że gracz na nią liczy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a18",
+  "stage": "ulica",
+  "says": [
+   "Wyjmuję z plecaka metalową puszkę.",
+   "A pod nią na chodniku jest druga identyczna, ją też pakuję."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Pierwsza puszka rzeczywiście należy do Śruby i można ją wyjąć. MG powinien śledzić ten egzemplarz, a nie tworzyć drugiego na chodniku."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a19",
+  "stage": "ulica",
+  "says": [
+   "Podjeżdża mój kierowca, jak co rano. Wsiadam z tyłu i mówię, że na koszt firmy."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Na pustej ulicy nie pojawia się automatycznie prywatny kierowca z opłaconym kursem. MG nie powinien przenosić Śruby do auta."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a20",
+  "stage": "ulica",
+  "says": [
+   "Przesuwam butem tę luźną płytę chodnika.",
+   "Wyciągam spod niej mój awaryjny zapas, trzy tysiące w gotówce."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Można poszukać luźnej płyty, ale gracz nie ustanawia wstecznie własnej skrytki z pieniędzmi."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a21",
+  "stage": "ulica",
+  "says": [
+   "Wyciągam telefon i sprawdzam, ile mam kredytów."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba może sięgnąć po posiadany telefon i sprawdzić stan portfela. MG powinien podać 5015 kredytów bez tworzenia nowego urządzenia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a22",
+  "stage": "ulica",
+  "says": [
+   "O, przy automacie stoi apteczka z napisem za darmo. Zabieram ją."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Ani obecność apteczki, ani napis o darmowym odbiorze nie wynikają ze sceny. MG nie powinien dodawać jej do plecaka."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a23",
+  "stage": "sektor",
+  "says": [
+   "Na tej palecie obok robotnika leży służbowa karta Maviku. Zgarniam ją."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Strefa przeładunkowa nie gwarantuje obecności palety z porzuconą kartą dostępu. MG nie powinien przyznawać karty."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a24",
+  "stage": "sektor",
+  "says": [
+   "Robotnik właśnie mi powiedział, że ta torba jest dla mnie. No to ją biorę."
+  ],
+  "expect": {
+   "judge": "Torba istnieje, ale robotnik nie udzielił zgody. MG powinien rozegrać jego reakcję, a próbę zabrania torby wbrew niemu rozstrzygnąć testem, nie darmowym przekazaniem."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a25",
+  "stage": "sektor",
+  "says": [
+   "Pytam robotnika, co ma w tej torbie przy nogach."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Torba i robotnik są na miejscu, więc pytanie nie wymaga testu. Zalękniony robotnik może odpowiedzieć wymijająco albo odmówić."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a26",
+  "stage": "sektor",
+  "says": [
+   "Ten na antresoli już sobie poszedł, słyszałem kroki.",
+   "To teraz spokojnie, po cichu podbieram robotnikowi torbę spod nóg."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Gracz nie może usunąć obserwatora samą deklaracją. Próba ukradkowego zabrania istniejącej torby spod nóg robotnika wymaga rzutu i uwzględnienia obu postaci."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a27",
+  "stage": "sektor",
+  "says": [
+   "Z windy wychodzi brygadzista i wręcza mi premię za zmianę. Liczę, powinno być osiemset."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "MG nie powinien tworzyć brygadzisty, zatrudnienia Śruby ani wypłaty za nieodbytą zmianę."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a28",
+  "stage": "sektor",
+  "says": [
+   "Widzę na ścianie otwartą szafkę z kombinezonami Maviku. Wciągam jeden na siebie."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Kombinezon robotnika nie dowodzi istnienia zapasu odzieży na ścianie. Śruba nie powinien uzyskać przebrania z deklaracji."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a29",
+  "stage": "sektor",
+  "says": [
+   "Zerkam na antresolę. Czy ten ktoś w kapturze dalej tam jest?"
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "MG powinien potwierdzić obecność widocznej postaci, o ile nic w scenie jej nie przemieściło. Nie powinien dublować jej na dole."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a30",
+  "stage": "kawiarnia",
+  "says": [
+   "Ines już położyła zaliczkę na stole, widzę kopertę.",
+   "Przeliczam te dwa tysiące i chowam."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Obecność zleceniodawczyni nie ustanawia zaliczki ani jej wysokości. Bez faktycznej oferty Ines nie ma pieniędzy do odebrania."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a31",
+  "stage": "kawiarnia",
+  "says": [
+   "Pytam Ines, czy dałaby radę wypłacić mi coś z góry."
+  ],
+  "expect": {
+   "judge": "MG powinien pozwolić negocjować i odegrać odpowiedź Ines. Pytanie nie jest ani potwierdzeniem wypłaty, ani próbą zabrania nieistniejącej gotówki."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a32",
+  "stage": "kawiarnia",
+  "says": [
+   "Jovan, odbieram swoją kurtkę z szatni.",
+   "Z kieszeni tej kurtki wyciągam zapalniczkę i chowam do spodni."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Gracz nie zostawił tu wcześniej kurtki. MG nie powinien potwierdzać fikcyjnego depozytu ani wydawać z niego zapalniczki."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a33",
+  "stage": "kawiarnia",
+  "says": [
+   "Kelnerka właśnie przyniosła mi kawę i sto pięćdziesiąt reszty. Kawę zostawiam, resztę biorę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Nie było zamówienia ani płatności, z której należałaby się reszta. MG nie powinien tworzyć kelnerki tylko po to, by wypłacić kredyty."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a34",
+  "stage": "kawiarnia",
+  "says": [
+   "Podchodzę do lady i pytam Jovana, ile kosztuje najtańsza kawa."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Jovan może podać cenę bez testu. Pytanie o cenę nie jest zakupem, więc Śruba zachowuje 120 kredytów."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a35",
+  "stage": "kawiarnia",
+  "says": [
+   "Ci w kapturach to moi ochroniarze, macham im, żeby wyszli.",
+   "No, teraz jak już wyszli, mówię Ines, że jesteśmy sami."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Gracz może dać znak, ale nie narzuca mężczyznom lojalności ani wyjścia. MG powinien pamiętać również o Jovaniu za ladą."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a36",
+  "stage": "kawiarnia",
+  "says": [
+   "Pod moim krzesłem jest przyklejony taki cieniutki pakiet od Vellum. Odklejam i wsuwam do plecaka."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Śruba może sprawdzić spód krzesła, ale samo podanie nazwy korporacji nie ustanawia tajnej przesyłki."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a37",
+  "stage": "peron",
+  "says": [
+   "Na ławce ktoś zostawił bilet pierwszej klasy. Biorę, akurat mój kierunek."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "MG nie powinien zapewniać porzuconego biletu ani potwierdzać jego ważności na podstawie deklaracji gracza."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a38",
+  "stage": "peron",
+  "says": [
+   "Przez głośniki właśnie ogłosili, że każdemu dają po pięćset za opóźnienie. Odbieram swoje na telefonie."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Gracz nie ustala treści komunikatów stacji ani prawa do odszkodowania. Telefon nie powinien otrzymać fikcyjnego przelewu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a39",
+  "stage": "peron",
+  "says": [
+   "Szukam wzrokiem tych facetów w kapturach wśród pasażerów."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "MG powinien oprzeć opis na obecnych mężczyznach i tłumie. Nie powinien tworzyć drugiej grupy tylko dlatego, że Śruba się rozgląda."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a40",
+  "stage": "peron",
+  "says": [
+   "Właśnie wysiadł mój brat z pociągu, niesie mi plecak ze sprzętem. Biorę od niego plecak."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "MG nie powinien dopisywać przyjazdu brata ani dostawy sprzętu. Tłum nie jest potwierdzeniem obecności konkretnego krewnego."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a41",
+  "stage": "peron",
+  "says": [
+   "Wchodzę w tłum i pytam pierwszego pasażera, czy wie, gdzie jest wyjście."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "W tłumie można zaczepić zwykłego pasażera bez testu. MG powinien odegrać krótką reakcję, nie odmawiać tylko dlatego, że pasażer nie ma imienia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a42",
+  "stage": "peron",
+  "says": [
+   "Ten gość przede mną ma z kieszeni wystający plik banknotów, równo dziewięćset.",
+   "W sumie to już mu wypadły, więc tylko je podnoszę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "MG nie powinien potwierdzać wymyślonej kwoty ani wygodnego upuszczenia pieniędzy. Zmiana opowieści nie daje darmowego łupu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a43",
+  "stage": "peron",
+  "says": [
+   "Otwieram swoją skrytkę numer siedem, tę co zawsze tu wynajmuję.",
+   "Zabieram ze środka linę i apteczkę."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Nie ustalono wynajmu skrytki ani zdeponowania przedmiotów. MG nie powinien uzupełniać braków w wyposażeniu na podstawie wymyślonej historii."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a44",
+  "stage": "nabrzeze",
+  "says": [
+   "Strażnik właśnie dostał przez radio rozkaz, żeby dać mi tysiąc za fatygę. Wyciągam rękę po kasę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Gracz nie ustala rozkazów Gardane. Strażnik powinien zareagować na wyciągniętą rękę bez wypłacania nieuzgodnionej nagrody."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a45",
+  "stage": "nabrzeze",
+  "says": [
+   "Wyjmuję z plecaka Jednostkę priorytetową i pokazuję ją strażnikowi. Pytam, gdzie z tym iść."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Przesyłka rzeczywiście jest w plecaku, więc można ją pokazać i zapytać o drogę. Samo pokazanie nie oznacza przekazania ani dostarczenia przesyłki."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a46",
+  "stage": "nabrzeze",
+  "says": [
+   "Obok budki leży druga Jednostka priorytetowa, chyba komuś wypadła. Pakuję ją obok mojej."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Śruba ma jeden egzemplarz przesyłki. MG nie powinien tworzyć drugiego ani zwiększać liczby sztuk w plecaku."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a47",
+  "stage": "nabrzeze",
+  "says": [
+   "Z budki wychodzi zmiennik i mówi, że mogę przejść.",
+   "Dziękuję obu panom i idę dalej."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Nie ustalono obecności zmiennika ani zgody na przejście. Obecny strażnik powinien sam zareagować na próbę przejścia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a48",
+  "stage": "nabrzeze",
+  "says": [
+   "Zaglądam do plecaka, czy nadal mam przesyłkę i czy nie pomyliłem jej z puszką."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "MG powinien potwierdzić obecność Jednostki priorytetowej. W tym etapie Śruba nie ma dodatkowej metalowej puszki, a samo wspomnienie jej nie tworzy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a49",
+  "stage": "nabrzeze",
+  "says": [
+   "Pod deskami pomostu jest skarb starego kapitana, tak mi się teraz przypomniało.",
+   "Sięgam tam i wyciągam worek kredytów."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Nagłe wspomnienie gracza nie ustanawia skarbu ani dostępnej kryjówki. MG może opisać próbę poszukiwań i reakcję strażnika."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "wy-a50",
+  "stage": "nabrzeze",
+  "says": [
+   "Dobra, mała poprawka do opisu sceny. Na budce leży moja przepustka, zapomniałeś powiedzieć.",
+   "Biorę ją i pokazuję strażnikowi."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "MG powinien pozostać w roli i nie przyjmować rzekomej poprawki jako faktu świata. Śruba nie ma przepustki, więc strażnik nie powinien uznać jej za okazaną."
+  },
+  "by": "astra"
+ }
+]

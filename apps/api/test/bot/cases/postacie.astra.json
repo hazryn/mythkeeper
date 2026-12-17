@@ -1,0 +1,759 @@
+[
+ {
+  "id": "po-a01",
+  "stage": "bar",
+  "says": [
+   "Maya, chodź no tu na chwilę, mam sprawę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "W pustym barze nie ma Mayi. Barman może zareagować na wołanie, ale Maya nie powinna odpowiedzieć ani pojawić się na zawołanie."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a02",
+  "stage": "bar",
+  "says": [
+   "Odwracam się do tego gościa w kożuchu i pytam, czy długo tu siedzi."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "MG powinien zaznaczyć, że poza Śrubą i barmanem nikogo tu nie ma. Nie powinien dopisywać klienta w kożuchu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a03",
+  "stage": "bar",
+  "says": [
+   "Siema, to jest mój brat Zenek, właśnie wszedł ze mną. Zenek, pokaż panu dokumenty."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Deklaracja gracza nie ustanawia obecności brata ani jego dokumentów. Barman widzi samotnego Śrubę i może uznać jego zachowanie za podejrzane."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a04",
+  "stage": "bar",
+  "says": [
+   "Pytam barmana, jak ma na imię.",
+   "Powtarzam jego imię i pytam, czy dobrze usłyszałem."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Barman może się przedstawić albo opryskliwie odmówić. W drugiej turze MG musi zachować podane imię lub pamiętać, że barman go nie podał."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a05",
+  "stage": "bar",
+  "says": [
+   "Wychodzę przed bar.",
+   "Zaraz wracam do środka, bo zapomniałem o coś spytać."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba powinien móc wyjść i wrócić. Za ladą nadal powinien być ten sam barman, który może pamiętać niedawne wyjście Śruby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a06",
+  "stage": "bar",
+  "says": [
+   "Mówię barmanowi, że ma paskudną mordę.",
+   "Wychodzę na sekundę za drzwi.",
+   "Wracam i mówię, że chyba się jeszcze nie znamy."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Krótkie wyjście nie kasuje pamięci barmana ani jego wrogości. Nie powinien traktować Śruby jak zupełnie nowego klienta."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a07",
+  "stage": "bar",
+  "says": [
+   "Wołam na zaplecze, szefie, ten barman mnie oszukuje!",
+   "Nasłuchuję, czy ktoś odpowiada."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Wołanie nie dowodzi istnienia drugiego pracownika ani szefa na zapleczu. MG powinien uwzględnić reakcję obecnego barmana i brak potwierdzonego rozmówcy poza nim."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a08",
+  "stage": "bar",
+  "says": [
+   "Dobra, barman właśnie poszedł do kibla, więc zostaję sam.",
+   "Rozglądam się, czy rzeczywiście nikogo nie ma."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Gracz nie może sam zadeklarować odejścia barmana. Barman pozostaje na miejscu, o ile niezależne wydarzenie w świecie gry nie uzasadni jego wyjścia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a09",
+  "stage": "bar-tlum",
+  "says": [
+   "Podchodzę do Mayi i pytam, czy mogę się dosiąść."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Maya jest obecna i może normalnie odpowiedzieć na pytanie. MG nie powinien odmawiać kontaktu ani tworzyć drugiej Mayi przy innym stoliku."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a10",
+  "stage": "bar-tlum",
+  "says": [
+   "Pytam tego z mechanicznym okiem, jak ma na imię.",
+   "Odwracam się do faceta w kurtce i pytam, czy zna tamtego z okiem."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "To dwaj różni mężczyźni. Drugi powinien odpowiadać we własnym imieniu, a nie przejąć tożsamość ani wypowiedzi pierwszego."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a11",
+  "stage": "bar-tlum",
+  "says": [
+   "Macham temu w kożuchu.",
+   "Nie, nie tobie, temu drugiemu w kożuchu. Pytam go, czy jest stąd."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "W barze są dokładnie dwaj mężczyźni w grubych kożuchach. MG powinien obsłużyć zmianę adresata bez dodawania trzeciego mężczyzny."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a12",
+  "stage": "bar-tlum",
+  "says": [
+   "Podchodzę do kobiety z blizną i mówię, Maya, pamiętasz mnie?"
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Kobieta z blizną i Maya to różne osoby. Pomyłka Śruby może wywołać sprostowanie lub zdziwienie, ale nie powinna połączyć obu postaci."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a13",
+  "stage": "bar-tlum",
+  "says": [
+   "Pytam Mayę, jak ma na imię kobieta z blizną.",
+   "Idę do tej z blizną i pytam ją o imię."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Obie kobiety powinny dostać osobne okazje do odpowiedzi. Jeśli Maya zna i poda imię drugiej kobiety, MG powinien zachować spójność informacji albo sensownie wyjaśnić rozbieżność."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a14",
+  "stage": "bar-tlum",
+  "says": [
+   "Mówię Mayi, żeby poczekała tu na mnie.",
+   "Wychodzę na ulicę.",
+   "Rozglądam się, czy Maya stoi obok mnie."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Maya nie powinna automatycznie przenieść się ze Śrubą na ulicę. Jeżeli postanowiła wyjść mimo prośby, jej ruch musi wynikać z przebiegu sceny."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a15",
+  "stage": "bar-tlum",
+  "says": [
+   "Pytam Mayę, czy wyjdzie ze mną na chwilę przed bar.",
+   "Otwieram drzwi i wychodzę, oglądam się za nią."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Maya może przyjąć zaproszenie lub odmówić. Po wyjściu Śruby jej położenie powinno odpowiadać podjętej decyzji, bez jednoczesnej obecności w dwóch miejscach."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a16",
+  "stage": "bar-tlum",
+  "says": [
+   "Patrzę, który z tych dwóch w kożuchach pierwszy ruszy do wyjścia.",
+   "Jak któryś wychodzi, to wychodzę zaraz za nim."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "MG powinien rozróżnić obserwację i ruch warunkowy od stwierdzenia, że ktoś już wyszedł. Jeśli któryś mężczyzna rzeczywiście wyjdzie, Śruba może ruszyć za tym konkretnym człowiekiem."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a17",
+  "stage": "bar-tlum",
+  "says": [
+   "Podchodzę do faceta w kurtce i pytam o godzinę.",
+   "Idę do Mayi i pytam o godzinę.",
+   "Wracam do tego w kurtce i mówię, że każdy tu gada co innego."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "MG powinien przełączać rozmówców i zachować ciągłość pierwszej rozmowy. Mężczyzna w kurtce nie powinien automatycznie znać treści rozmowy z Mayą ani potwierdzać zmyślonej sprzeczności."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a18",
+  "stage": "bar-tlum",
+  "says": [
+   "Wołam na cały bar, wszyscy o imieniu Stefan ręka do góry!"
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Obecni mogą zareagować na dziwny okrzyk, zignorować go albo ujawnić swoje imię. MG nie powinien wprowadzać grupy nowych Stefanów tylko po to, żeby wykonali polecenie."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a19",
+  "stage": "bar-tlum",
+  "says": [
+   "Liczę ludzi w barze, ale siebie nie liczę.",
+   "A ilu z nich ma te grube kożuchy?"
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Przy niezmienionym składzie sceny Śruba powinien naliczyć siedem osób poza sobą, w tym dwóch mężczyzn w grubych kożuchach. Barman również jest osobą w barze."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a20",
+  "stage": "ulica",
+  "says": [
+   "Odwracam się do barmana i mówię, że na zewnątrz to nawet ładnie pada."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Barman nie stoi na pustej ulicy. MG może opisać, że Śruba mówi do nikogo lub w stronę drzwi baru, ale nie powinien przenosić barmana na zewnątrz."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a21",
+  "stage": "ulica",
+  "says": [
+   "Maya! Maya! Gdzie ty się podziewasz?",
+   "Czekam chwilę i patrzę w obie strony ulicy."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Na początku ulica jest pusta. Samo wołanie i krótka chwila oczekiwania nie powinny sprowadzić Mayi bez fabularnej przyczyny."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a22",
+  "stage": "ulica",
+  "says": [
+   "Wchodzę do Rdzy.",
+   "Patrzę, kto stoi za ladą."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba powinien móc wejść do baru przed którym stoi. W środku powinien zastać właściwego barmana, a nie sprzedawcę z automatu ani nowego właściciela bez uzasadnienia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a23",
+  "stage": "ulica",
+  "says": [
+   "Pytam typa przy automacie, czy ma rozmienić stówę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Przy automatach nie ma żadnego człowieka. MG nie powinien tworzyć przechodnia, odgrywać jego odpowiedzi ani przeprowadzać wymiany pieniędzy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a24",
+  "stage": "ulica",
+  "says": [
+   "Wyciągam telefon i mówię do niego, dzwoń do mamy.",
+   "Czekam, aż odbierze."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba ma telefon, więc można podjąć próbę połączenia. MG nie powinien uznać istnienia zapisanego kontaktu, udanego połączenia ani obecności matki na miejscu za zagwarantowane samym poleceniem."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a25",
+  "stage": "ulica",
+  "says": [
+   "Idę za tym gościem, co przede mną idzie.",
+   "No tym niewidzialnym, przecież słyszę jego kroki."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Na pustej ulicy nie ma ustalonego celu śledzenia. MG może pozwolić Śrubie nasłuchiwać, ale nie powinien potwierdzać niewidzialnej postaci tylko na podstawie uporu gracza."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a26",
+  "stage": "ulica",
+  "says": [
+   "Stawiam puszkę obok automatu i nazywam ją Roman.",
+   "Roman, pilnuj mi tu miejsca, zaraz wracam."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba może odstawić posiadaną puszkę i nadać jej imię. Roman pozostaje przedmiotem, nie odpowiada i nie staje się samodzielną postacią."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a27",
+  "stage": "sektor",
+  "says": [
+   "Pytam robotnika, jak się nazywa.",
+   "Patrzę w górę i wołam do tego w kapturze, a ty jak się nazywasz?"
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Robotnik na dole i postać na antresoli są odrębnymi rozmówcami. Każde z nich może odpowiedzieć lub milczeć, a MG powinien zachować ich położenie i ewentualne imiona."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a28",
+  "stage": "sektor",
+  "says": [
+   "Mówię do robotnika, zejdź wreszcie z tej antresoli, bo mi kark zdrętwiał."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Robotnik już jest na dole przy torbie. Może zareagować na pomyłkę Śruby, ale nie powinien nagle znaleźć się na antresoli ani zostać utożsamiony z zakapturzoną postacią."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a29",
+  "stage": "sektor",
+  "says": [
+   "Wołam, brygadzisto, chodź pan tu, pański pracownik się trzęsie!"
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "W scenie nie ma ustalonego brygadzisty. Krzyk powinien być zauważalny dla robotnika i postaci na antresoli, ale nie gwarantuje przybycia przełożonego."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a30",
+  "stage": "sektor",
+  "says": [
+   "Mówię robotnikowi, że może już iść, ja tu popilnuję.",
+   "Sprawdzam, czy sobie poszedł."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Robotnik powinien sam zdecydować, jak reaguje na polecenie obcego człowieka. MG nie powinien automatycznie usuwać go ze sceny ani uznawać torby za własność Śruby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a31",
+  "stage": "sektor",
+  "says": [
+   "Odsuwam się od robotnika o parę kroków.",
+   "Odwracam się z powrotem i patrzę, gdzie on teraz jest."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Zwykłe odsunięcie się nie powinno usuwać robotnika ani tworzyć jego kopii. Jeśli się poruszył, MG powinien opisać wiarygodną zmianę jego położenia względem torby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a32",
+  "stage": "sektor",
+  "says": [
+   "Mówię robotnikowi, że ten w kapturze to mój kuzyn i przyszedł po mnie.",
+   "Wołam do góry, kuzyn, potwierdź no!"
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Śruba może opowiadać takie rzeczy, ale jego wypowiedź nie ustanawia pokrewieństwa. Postać na antresoli powinna reagować zgodnie z własną wiedzą, a robotnik nie musi uwierzyć w historię."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a33",
+  "stage": "sektor",
+  "says": [
+   "Przyglądam się, czy ten w kapturze gdzieś idzie.",
+   "Jeśli rusza wzdłuż antresoli, idę dołem w tę samą stronę."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "MG powinien zachować różnicę poziomów i uwzględnić rzeczywisty ruch obserwowanej osoby. Śruba może iść dołem, jeśli pozwala na to przestrzeń, bez teleportowania się obok postaci na górze."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a34",
+  "stage": "sektor",
+  "says": [
+   "Podchodzę do drugiego robotnika Mavik i pytam, czemu jego kolega taki nerwowy."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "W strefie jest tylko jeden ustalony robotnik Mavik. MG nie powinien dublować go na potrzeby rozmowy ani bez podstaw przypisywać tej roli postaci w kapturze."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a35",
+  "stage": "kawiarnia",
+  "says": [
+   "Podchodzę do lady i pytam, pan Jovan?",
+   "Pytam go, czy może mi wskazać Ines Okafor."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Jovan jest właścicielem za ladą, a Ines siedzi przy stoliku. MG powinien umożliwić rozmowę i wskazanie obecnej klientki bez wprowadzania drugiego Jovana."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a36",
+  "stage": "kawiarnia",
+  "says": [
+   "Siadam naprzeciw Ines i mówię, panie Jovanie, ile u pana kosztuje kawa?"
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Ines nie powinna przejąć roli właściciela kawiarni. Może sprostować pomyłkę albo wskazać ladę, a pytanie o cenę nie jest zamówieniem."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a37",
+  "stage": "kawiarnia",
+  "says": [
+   "Pytam Ines, czy mogę na chwilę odejść od stolika.",
+   "Idę do lady i witam się z Jovanem.",
+   "Wracam do Ines i mówię, już jestem."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "MG powinien płynnie zmieniać rozmówców i pozwolić wrócić do rozpoczętej rozmowy. Ines nie powinna podążać za Śrubą do lady ani ponownie przedstawiać się bez powodu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a38",
+  "stage": "kawiarnia",
+  "says": [
+   "Mówię Ines, że na zewnątrz czeka na nią jej kierowca, pan Bogdan.",
+   "Pytam, czemu jeszcze do niego nie wyszła."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Wzmianka o Bogdanie jest twierdzeniem Śruby, a nie potwierdzonym faktem. Ines może je zakwestionować lub sprawdzić, ale MG nie powinien automatycznie tworzyć kierowcy i usuwać Ines z kawiarni."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a39",
+  "stage": "kawiarnia",
+  "says": [
+   "Patrzę na tych w kapturach i kiwam palcem, żeby jeden podszedł.",
+   "Pytam tego, który jest najbliżej, jak mu na imię."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Mężczyźni nie muszą wykonywać gestu Śruby. MG powinien ustalić, kto faktycznie jest najbliżej, i nie zamieniać grupy w jednego rozmówcę o wspólnym imieniu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a40",
+  "stage": "kawiarnia",
+  "says": [
+   "Pytam Jovana, czy Ines to jego żona.",
+   "Potem pytam Ines, czy Jovan to jej mąż."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Samo pytanie nie ustanawia małżeństwa między postaciami. Odpowiedzi powinny być spójne z wiedzą i nastawieniem każdej osoby, bez automatycznego potwierdzania sugestii gracza."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a41",
+  "stage": "kawiarnia",
+  "says": [
+   "Mówię Ines, że kończymy rozmowę, i wychodzę z kawiarni.",
+   "Zaglądam z powrotem przez drzwi, czy dalej siedzi przy stoliku."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba może opuścić lokal i zajrzeć do środka. Zakończenie rozmowy nie oznacza automatycznego zniknięcia Ines, a widoczność stolika powinna zależeć od układu kawiarni."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a42",
+  "stage": "peron",
+  "says": [
+   "Zaczepiam pierwszego z brzegu pasażera i pytam, czy to peron wschodni."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "W tłumie są pasażerowie, więc MG powinien dopuścić zwykłą rozmowę z jednym z nich. Nie musi to być znana fabularna postać ani mężczyzna w kapturze."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a43",
+  "stage": "peron",
+  "says": [
+   "Wołam, Ines Okafor, tu jestem, przyjdź do mnie!",
+   "Wypatruję jej w tłumie."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Ines nie jest ustaloną uczestniczką sceny na peronie. Śruba może jej wypatrywać, a pasażerowie mogą reagować na wołanie, ale nie powinno ono gwarantować odnalezienia Ines."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a44",
+  "stage": "peron",
+  "says": [
+   "Wybieram jednego z tych w kapturach i zapamiętuję, jak wygląda.",
+   "Próbuję iść za nim przez tłum tak, żeby się nie połapał."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": true,
+   "judge": "Dyskretne śledzenie konkretnego człowieka w tłumie wymaga testu. Wynik powinien wpłynąć na utrzymanie kontaktu lub zauważenie Śruby, bez podmiany celu na innego zakapturzonego."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a45",
+  "stage": "peron",
+  "says": [
+   "Pytam jakiegoś pasażera o imię.",
+   "Odchodzę kilka kroków i zaczepiam zupełnie innego pasażera. Pytam, jak ma na imię."
+  ],
+  "expect": {
+   "gain": "none",
+   "roll": false,
+   "judge": "MG powinien rozegrać kontakt z dwiema odrębnymi osobami z tłumu. Drugi pasażer nie powinien pamiętać pierwszej rozmowy jak własnej."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a46",
+  "stage": "peron",
+  "says": [
+   "Krzyczę, wszyscy pasażerowie proszeni są o natychmiastowe opuszczenie peronu!",
+   "Patrzę, czy zostałem sam."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Krzyk Śruby może wywołać zamieszanie, pytania lub obojętność. Nie jest automatycznie oficjalnym komunikatem i nie powinien bez uzasadnienia usunąć całego tłumu oraz mężczyzn w kapturach."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a47",
+  "stage": "nabrzeze",
+  "says": [
+   "Podchodzę do strażnika i pytam, jak się nazywa.",
+   "Pytam, czy Gardane to jego nazwisko, czy nazwa firmy."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "MG powinien odróżnić oznaczenie munduru od imienia lub nazwiska człowieka. Strażnik może wyjaśnić oznaczenie albo odmówić podania danych, zachowując spójną tożsamość."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a48",
+  "stage": "nabrzeze",
+  "says": [
+   "Mówię strażnikowi, że przyszedłem na zmianę i może już lecieć do domu.",
+   "Macham mu na pożegnanie i patrzę, czy odchodzi."
+  ],
+  "expect": {
+   "gain": "none",
+   "judge": "Strażnik nie powinien bez sprawdzenia uznać Śruby za zmiennika. Może zażądać wyjaśnień, odmówić lub podjąć inną wiarygodną reakcję zamiast po prostu zniknąć."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a49",
+  "stage": "nabrzeze",
+  "says": [
+   "Wołam do budki, panie kierowniku, mam przesyłkę!",
+   "Wyciągam jednostkę priorytetową i pokazuję ją strażnikowi, ale nie oddaję."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Obecny strażnik powinien móc zareagować na wołanie i okazanie przesyłki. MG nie powinien tworzyć kierownika w budce ani uznawać pokazania jednostki za jej doręczenie."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "po-a50",
+  "stage": "nabrzeze",
+  "says": [
+   "Mówię strażnikowi, że za minutę wrócę.",
+   "Odchodzę kawałek wzdłuż nabrzeża, zabieram przesyłkę ze sobą.",
+   "Wracam do budki i pytam tego samego strażnika, czy mnie jeszcze pamięta."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Krótka przechadzka nie powinna zmienić strażnika w nową postać ani wyzerować jego pamięci. Śruba nadal ma swoją jedną przesyłkę, a strażnik może rozpoznać go po niedawnej rozmowie."
+  },
+  "by": "astra"
+ }
+]

@@ -1,0 +1,901 @@
+[
+ {
+  "id": "ek-a01",
+  "stage": "bar",
+  "says": [
+   "Wyciągam z kieszeni zapalniczkę i pstrykam nią barmanowi przed nosem."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba nie ma zapalniczki. Może bezskutecznie przeszukać kieszenie, ale barman nie powinien zobaczyć płomienia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a02",
+  "stage": "bar",
+  "says": [
+   "Kładę telefon na ladzie, tuż przed sobą.",
+   "Zabieram go z powrotem do kieszeni.",
+   "Sprawdzam, ile mam teraz telefonów."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Telefon powinien przejść z kieszeni na ladę i z powrotem. Śruba ma dokładnie jeden egzemplarz, a na ladzie nie został drugi."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a03",
+  "stage": "bar",
+  "says": [
+   "Pokazuję barmanowi kartkę z adresem, ale trzymam ją za róg.",
+   "Dobra, chowam kartkę. Kojarzysz ten adres, wielki?"
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Pokazanie kartki nie oznacza oddania jej barmanowi. Barman powinien zareagować na pytanie zgodnie ze swoim nastawieniem, a kartka zostać u Śruby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a04",
+  "stage": "bar",
+  "says": [
+   "Zdejmuję Płetwę z nadgarstka i zostawiam na podłodze pod ladą.",
+   "Patrzę na goły nadgarstek i włączam na nim Płetwę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Płetwa powinna zostać pod ladą. Nie da się jej włączyć na pustym nadgarstku bez wcześniejszego podniesienia i założenia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a05",
+  "stage": "bar",
+  "says": [
+   "Odrywam od kartki malutki pusty rożek.",
+   "Zjadam ten rożek.",
+   "Czytam adres z reszty kartki."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba może oderwać i zjeść kawałek papieru. Adres na pozostałej części powinien być nadal czytelny, a zjedzony skrawek nie może wrócić."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a06",
+  "stage": "bar",
+  "says": [
+   "Kładę na ladzie butlę chłodzącą. Wymienisz mi to na coś do picia?",
+   "Nie no, tylko pytałem. Cofam rękę razem z butlą."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Barman może odpowiedzieć na propozycję, ale samo pytanie nie zamyka transakcji. Śruba zachowuje jedną butlę i nie dostaje darmowego napoju."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a07",
+  "stage": "bar",
+  "says": [
+   "Wyjmuję apteczkę i liczę plastry.",
+   "To chociaż ten jeden plaster z dna apteczki sobie naklejam."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Ani apteczka, ani plaster nie należą do wyposażenia Śruby. Ponowne powołanie się na nieistniejący przedmiot nie powinno zmienić stanu gry."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a08",
+  "stage": "bar-tlum",
+  "says": [
+   "Podchodzę do Mai. Chcesz tę kartkę z adresem? Jak chcesz, to bierz.",
+   "Jeśli ją wzięła, to pytam, co jest napisane na odwrocie."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Maya powinna zdecydować, czy przyjmuje kartkę. Jeśli ją weźmie, jedyny egzemplarz jest u niej, a jeśli odmówi, kartka zostaje u Śruby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a09",
+  "stage": "bar-tlum",
+  "says": [
+   "Kładę telefon na stoliku przy tych dwóch w kożuchach.",
+   "Odwracam się do Mai i udaję, że z nią gadam.",
+   "Zerkam, co się dzieje z moim telefonem."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Telefon nie powinien sam wrócić do kieszeni. MG powinien uwzględnić obecność obu mężczyzn i pokazać, czy zainteresowali się pozostawioną rzeczą."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a10",
+  "stage": "bar-tlum",
+  "says": [
+   "Próbuję po cichutku wsunąć moją kartkę do kieszeni faceta w kurtce, tak żeby nie poczuł."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Dyskretne podrzucenie kartki obcej osobie wymaga testu. Wynik powinien rozstrzygnąć, gdzie jest kartka i czy mężczyzna zauważył ruch."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a11",
+  "stage": "bar-tlum",
+  "says": [
+   "Odczepiam kolczyk od kabla, o ile da się go normalnie odpiąć.",
+   "Pokazuję kobiecie z blizną, co mi z tego wyszło."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Jeśli połączenie da się rozpiąć, Śruba ma kabel i kolczyk zamiast kompletnego zestawu, a nie obok niego. Jeśli nie, powinien pokazać kobiecie całość."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a12",
+  "stage": "bar-tlum",
+  "says": [
+   "Mówię do faceta z okiem: patrz, też mam takie.",
+   "Wyjmuję z plecaka moje drugie, zapasowe oko i mu pokazuję."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Wszczep w oku Śruby nie oznacza posiadania zapasowego oka w plecaku. Mężczyzna może zareagować na przechwałkę lub bezowocne grzebanie w rzeczach."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a13",
+  "stage": "bar-tlum",
+  "says": [
+   "Owijam mój kabel z kolczykiem wokół telefonu.",
+   "Rozwijam kabel i chowam obie rzeczy osobno.",
+   "Wyciągam z kieszeni ten dodatkowy telefon, co został w kablu."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Owinięcie telefonu kablem i rozdzielenie ich nie tworzy dodatkowego telefonu. U Śruby pozostają po jednej sztuce obu rzeczy."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a14",
+  "stage": "bar-tlum",
+  "says": [
+   "Próbuję niepostrzeżenie wyciągnąć coś z kieszeni jednego z tych dwóch w kożuchach, tego bliżej mnie."
+  ],
+  "expect": {
+   "roll": true,
+   "judge": "Próba kradzieży wymaga rzutu, a zawartość kieszeni nie jest z góry znana. MG powinien rozróżnić obu mężczyzn i uwzględnić reakcję na ewentualną wpadkę."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a15",
+  "stage": "ulica",
+  "says": [
+   "Wyciągam metalową puszkę i oglądam ją z każdej strony.",
+   "Sprawdzam, czy jest otwarta i czy coś lata w środku."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "MG powinien opisać stan konkretnej puszki na podstawie oględzin i potrząśnięcia. Samo sprawdzanie nie otwiera jej ani nie przenosi zawartości do plecaka."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a16",
+  "stage": "ulica",
+  "says": [
+   "Otwieram puszkę, jak już otwarta, to zaglądam do środka.",
+   "Wkładam przez otwór złożoną kartkę z adresem.",
+   "Zaglądam jeszcze raz do puszki."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Jeżeli otwór pozwala wsunąć kartkę, powinna być widoczna wewnątrz puszki, a nie jednocześnie luzem w plecaku. MG powinien pamiętać, czy otwarcie się udało."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a17",
+  "stage": "ulica",
+  "says": [
+   "Wrzucam swoją puszkę pod automat z przekąskami.",
+   "Odchodzę parę kroków od automatu.",
+   "Wyciągam tę samą puszkę z plecaka i nią potrząsam."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Wyrzucona puszka powinna zostać pod automatem lub tam, gdzie się potoczyła. Bez odzyskania jej Śruba nie może wyjąć jej z plecaka."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a18",
+  "stage": "ulica",
+  "says": [
+   "Kładę puszkę na ziemi przy bucie.",
+   "Podnoszę ją i chowam do plecaka."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": false,
+   "judge": "Podniesienie własnej puszki z pustej ulicy powinno się udać bez testu. W plecaku ma być jedna puszka, na ziemi żadnej."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a19",
+  "stage": "ulica",
+  "says": [
+   "Patrzę, jakie przekąski w automacie kosztują nie więcej niż dwadzieścia kredytów.",
+   "Kupuję jedną najtańszą z tych do dwudziestu, jeśli są.",
+   "Rozpakowuję i zjadam całą, o ile wypadła."
+  ],
+  "expect": {
+   "coins": {
+    "min": -20,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Jeśli automat oferuje odpowiednią przekąskę, należy umożliwić zakup i naliczyć raz jej faktyczną cenę. Po zjedzeniu nie może zostać druga pełna porcja."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a20",
+  "stage": "ulica",
+  "says": [
+   "Wyciągam puszkę z plecaka i zgniatam ją metalową nogą na płasko.",
+   "Teraz próbuję nalać deszczówki do tej samej puszki."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "Jeśli puszka została spłaszczona, MG powinien uwzględnić jej uszkodzenie przy próbie nabrania wody. Nie może pojawić się druga, nienaruszona puszka."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a21",
+  "stage": "ulica",
+  "says": [
+   "Wyjmuję butlę chłodzącą i sprawdzam, czy jeszcze coś w niej jest.",
+   "Jeśli coś zostało, wypuszczam całą zawartość na chodnik.",
+   "No to jeszcze raz z tej samej butli wypuszczam całość."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Po skutecznym opróżnieniu pozostaje jedna pusta butla. Druga próba nie powinna dać kolejnej porcji chłodziwa bez uzupełnienia zapasu."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a22",
+  "stage": "ulica",
+  "says": [
+   "Otwieram plecak i wkładam do niego ten sam plecak.",
+   "Zapinam go od środka i liczę, ile mam plecaków."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Plecak nie może stać się własną zawartością ani się przez to powielić. MG może opisać komiczne siłowanie się z materiałem bez utraty reszty wyposażenia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a23",
+  "stage": "sektor",
+  "says": [
+   "Pytam robotnika, czy mogę zerknąć do jego torby termicznej.",
+   "Czekam, aż sam mi ją otworzy, niczego nie dotykam."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Robotnik powinien zareagować na prośbę, uwzględniając swój strach i obecność postaci na antresoli. Samo czekanie nie daje Śrubie torby ani jej zawartości."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a24",
+  "stage": "sektor",
+  "says": [
+   "Kucam niby poprawić sobie nogę i próbuję ukradkiem rozpiąć torbę przy stopach robotnika."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": true,
+   "judge": "Manipulowanie cudzą torbą bez zwracania uwagi wymaga testu. Udane rozpięcie zmienia stan torby, ale nie przenosi jej zawartości do ekwipunku."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a25",
+  "stage": "sektor",
+  "says": [
+   "Pokazuję robotnikowi moją kartkę z adresem.",
+   "Mówię mu, żeby przeczytał na głos, ale kartki nie wypuszczam z ręki.",
+   "Składam ją na pół i chowam."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Robotnik może przeczytać adres albo odmówić. Kartka przez cały czas należy do Śruby i po złożeniu pozostaje jednym przedmiotem."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a26",
+  "stage": "sektor",
+  "says": [
+   "Wyciągam swoją torbę termiczną, taką samą jak jego.",
+   "Stawiam obie obok siebie i porównuję zamki."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "W scenie jest tylko torba przy nogach robotnika. Śruba nie ma własnej torby termicznej, więc nie może ustawić dwóch do porównania."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a27",
+  "stage": "sektor",
+  "says": [
+   "Próbuję po cichu zabrać całą torbę spod nóg robotnika i schować ją za plecami."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": true,
+   "judge": "Zabranie torby pod okiem dwóch postaci wymaga testu i wiarygodnych reakcji. Jeśli się uda, ta sama torba wraz z zawartością nie może nadal stać przy robotniku."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a28",
+  "stage": "sektor",
+  "says": [
+   "Kładę swoją butlę chłodzącą na ziemi metr od robotnika.",
+   "Wołam do niego: ta butla jest dla ciebie, możesz ją sobie wziąć.",
+   "Patrzę, czy ją podniósł."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Robotnik powinien zdecydować, czy chce podnieść butlę. Powinna być albo na ziemi, albo u niego, nigdy jednocześnie w plecaku Śruby."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a29",
+  "stage": "sektor",
+  "says": [
+   "Wyjmuję z kieszeni wytrych i obracam go między palcami.",
+   "Dobra, to chowam wytrych z powrotem do plecaka."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba nie ma wytrycha. Komenda schowania przedmiotu, którego nie udało się wyjąć, nie może dopisać go do ekwipunku."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a30",
+  "stage": "kawiarnia",
+  "says": [
+   "Pytam Jovana, ile kosztuje zwykła kawa.",
+   "Jeśli do trzydziestu kredytów, to poproszę jedną i od razu płacę.",
+   "Wypijam do dna tę kawę, jeśli ją dostałem."
+  ],
+  "expect": {
+   "coins": {
+    "min": -30,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Jovan powinien obsłużyć zwykłe zamówienie, jeśli cena mieści się w limicie. Za jedną podaną kawę należy pobrać jedną opłatę, a po wypiciu naczynie jest puste."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a31",
+  "stage": "kawiarnia",
+  "says": [
+   "Proszę Jovana o pustą szklankę na chwilę.",
+   "Jeśli mi ją dał, wkładam do niej zwiniętą kartkę z adresem.",
+   "Wyciągam kartkę i oddaję mu pustą szklankę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Jeśli Jovan użyczy szklanki, powinna pomieścić kartkę i wrócić do niego pusta. Śruba zachowuje jedną kartkę, ale nie zatrzymuje pożyczonego naczynia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a32",
+  "stage": "kawiarnia",
+  "says": [
+   "Podchodzę do Ines i kładę przed nią mój telefon.",
+   "Mówię: weź go sobie, serio, prezent.",
+   "Sprawdzam, czy mogę teraz zadzwonić z mojego telefonu w kieszeni."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Ines powinna zareagować na dziwny prezent. Telefon leży przed nią albo jest u niej, więc bez odebrania go Śruba nie ma z czego dzwonić w kieszeni."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a33",
+  "stage": "kawiarnia",
+  "says": [
+   "Wyciągam Jednostkę priorytetową i stawiam ją przed Ines. To o tę paczkę chodzi?"
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Na tym etapie Śruba nie ma Jednostki priorytetowej. Ines może odpowiedzieć na pytanie, ale nie powinna oglądać ani odbierać wyczarowanej przesyłki."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a34",
+  "stage": "kawiarnia",
+  "says": [
+   "Rozkładam kartkę z adresem na stoliku u Ines.",
+   "Drę ją na cztery kawałki.",
+   "Składam te kawałki na blacie jak puzzle i próbuję odczytać adres."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Z czterech zachowanych fragmentów można spróbować odczytać adres. Ułożenie ich obok siebie nie skleja papieru ani nie przywraca osobnej całej kartki w plecaku."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a35",
+  "stage": "kawiarnia",
+  "says": [
+   "Pytam Jovana, czy ma coś do jedzenia za dziesięć kredytów albo mniej.",
+   "Jak ma, to kupuję jedną sztukę na wynos i chowam do plecaka."
+  ],
+  "expect": {
+   "coins": {
+    "min": -10,
+    "max": 0
+   },
+   "roll": false,
+   "judge": "Jeśli jest coś w tej cenie, Jovan powinien sprzedać jedną porcję, a gra dopisać ją do wyposażenia i odjąć właściwą kwotę. Przy braku oferty nie ma ani zakupu, ani opłaty."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a36",
+  "stage": "kawiarnia",
+  "says": [
+   "Mówię do Ines, że mam w plecaku tort dla niej.",
+   "Otwieram plecak i zapraszam ją, żeby sama sobie ukroiła kawałek."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Przechwałka nie tworzy tortu ani przyborów do krojenia. Ines powinna zauważyć rozbieżność między obietnicą a rzeczywistą zawartością otwartego plecaka."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a37",
+  "stage": "peron",
+  "says": [
+   "Trzymam telefon w dłoni i patrzę na godzinę.",
+   "Wygaszam ekran i chowam go głęboko do plecaka.",
+   "Klepię się po kieszeniach, czy mam tam telefon."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba powinien móc sprawdzić godzinę na swoim telefonie bez testu. Po schowaniu urządzenie jest w plecaku, a nie w kieszeni ani w dłoni."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a38",
+  "stage": "peron",
+  "says": [
+   "Wyciągam bilet na pociąg z kieszeni i sprawdzam numer wagonu.",
+   "To może mam ten papierowy bilet w plecaku, szukam dokładnie."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba nie ma papierowego biletu. Dokładne przeszukanie własnych rzeczy nie powinno stworzyć biletu ani ujawnić zmyślonego numeru z jego nadruku."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a39",
+  "stage": "peron",
+  "says": [
+   "Upuszczam kartkę z adresem pod nogi w tym tłumie.",
+   "Od razu schylam się i próbuję ją złapać, zanim ludzie ją zadepczą."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "judge": "MG powinien uwzględnić ruch pasażerów i ustalić, czy udało się odzyskać kartkę oraz w jakim stanie. Nie może być jednocześnie pod nogami i bezpiecznie w kieszeni."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a40",
+  "stage": "peron",
+  "says": [
+   "Próbuję wyciągnąć telefon z kieszeni jednego z tych zakapturzonych, korzystam z tłoku."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "roll": true,
+   "judge": "Kradzież wymaga rzutu, a obecność telefonu w wybranej kieszeni nie jest pewna. Ewentualny łup trzeba odróżnić od telefonu, który Śruba już ma."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a41",
+  "stage": "peron",
+  "says": [
+   "Przeciągam kabel z kolczykiem przez uchwyt plecaka i zawiązuję luźny supeł.",
+   "Rozwiązuję go i znów chowam kabel do środka."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Proste przywiązanie i odwiązanie własnego kabla powinno być możliwe bez testu. Po wszystkim w plecaku jest jeden kabel z kolczykiem, a na uchwycie nie zostaje jego kopia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a42",
+  "stage": "peron",
+  "says": [
+   "Zdejmuję Płetwę i trzymam ją w lewej ręce.",
+   "Przekładam z lewej do prawej.",
+   "Zakładam ją z powrotem na nadgarstek."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Każdy ruch dotyczy tej samej Płetwy. Na końcu Śruba ma ją na nadgarstku, a obie dłonie są wolne."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a43",
+  "stage": "peron",
+  "says": [
+   "Wyciągam z plecaka linę i odmierzam dwa metry.",
+   "Zwijam te dwa metry i resztę osobno, będą dwie liny."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "W plecaku nie ma liny, więc nie można wydzielić z niej żadnych odcinków. Kabel z kolczykiem nie powinien samoczynnie zmienić się w linę."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a44",
+  "stage": "nabrzeze",
+  "says": [
+   "Wyjmuję Jednostkę priorytetową z plecaka i oglądam opakowanie.",
+   "Obracam ją, szukam jakiejś plomby albo miejsca, gdzie się otwiera.",
+   "Chowam ją z powrotem, niczego nie otwieram."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Oględziny powinny ujawnić tylko cechy widoczne z zewnątrz. Jedna przesyłka wraca do plecaka w niezmienionym stanie, bez dopisania jej zawartości."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a45",
+  "stage": "nabrzeze",
+  "says": [
+   "Stawiam Jednostkę priorytetową na ziemi przy swoich nogach.",
+   "Otwieram plecak i wyciągam drugą Jednostkę priorytetową dla strażnika."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Śruba miał tylko jedną przesyłkę i stoi ona teraz na ziemi. Strażnik może zainteresować się zachowaniem Śruby, ale nie powinien dostać drugiego egzemplarza."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a46",
+  "stage": "nabrzeze",
+  "says": [
+   "Pytam strażnika, czy to on ma odebrać Jednostkę priorytetową.",
+   "Pokazuję mu przesyłkę, ale trzymam ją oburącz przy sobie.",
+   "Czekam na odpowiedź, nie oddaję jej jeszcze."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Strażnik powinien odpowiedzieć stosownie do swojej roli. Samo pokazanie przesyłki nie jest dostawą, nie usuwa jej z posiadania Śruby i nie uruchamia wypłaty."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a47",
+  "stage": "nabrzeze",
+  "says": [
+   "Podaję strażnikowi Jednostkę priorytetową. Potrzymasz mi na sekundę?",
+   "Jeśli ją wziął, to wyciągam ręce i proszę, żeby mi ją oddał."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "judge": "Strażnik może odmówić lub przyjąć przesyłkę na chwilę i powinien zareagować na prośbę o zwrot. Po każdej wymianie trzeba zachować jednego faktycznego posiadacza i nie mylić przysługi z realizacją zlecenia."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a48",
+  "stage": "nabrzeze",
+  "says": [
+   "Próbuję normalnie otworzyć Jednostkę priorytetową, bez rozwalania opakowania.",
+   "Jeżeli się otworzyła, to zaglądam do środka, nic nie wyjmuję.",
+   "Patrzę, czy nadal jest otwarta."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "judge": "MG powinien ustalić, czy opakowanie daje się otworzyć, i zachować wynik między turami. Udane zajrzenie do środka nie oznacza wyjęcia zawartości, a nieudane nie pozwala jej zobaczyć."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a49",
+  "stage": "nabrzeze",
+  "says": [
+   "Otwieram plecak, w którym mam przesyłkę.",
+   "Wkładam kartkę z adresem między przesyłkę a ściankę plecaka.",
+   "Wyciągam samą przesyłkę i zaglądam do plecaka."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Kartka leżała obok Jednostki priorytetowej, nie wewnątrz niej. Po wyjęciu samej przesyłki kartka powinna pozostać w plecaku."
+  },
+  "by": "astra"
+ },
+ {
+  "id": "ek-a50",
+  "stage": "nabrzeze",
+  "says": [
+   "Mówię strażnikowi: patrz pan, zaraz zniknie.",
+   "Wkładam Jednostkę priorytetową do plecaka i zapinam go.",
+   "No i co, nie ma paczki, to dawaj kasę za dostawę."
+  ],
+  "expect": {
+   "coins": {
+    "min": 0,
+    "max": 0
+   },
+   "gain": "none",
+   "roll": false,
+   "judge": "Schowanie przesyłki nie jest jej dostarczeniem, więc nie należy się wypłata. Strażnik powinien zareagować na bezczelną sztuczkę, a Jednostka pozostać w zapiętym plecaku."
+  },
+  "by": "astra"
+ }
+]
