@@ -20,6 +20,7 @@ import {
   isEncounterOver,
   mentions,
   pickWeapon,
+  weaponAttack,
   potionCount,
   rest,
   shortRest,
@@ -56,9 +57,10 @@ import {
 } from '@mythkeeper/engine';
 import { Not } from 'typeorm';
 import { Campaign, Character, GameEvent, Seat, TranscriptEntry } from '../entities';
-import { breakInCheck, isCheckNeeded } from '../llm/prompts';
+import { breakInCheck, isCheckNeeded, needlessCheck } from '../llm/prompts';
 import { Broadcaster } from './broadcaster.service';
 import { Loaded, SessionService, inStory } from './session.service';
+import { sameThingName, talksToNobody } from './belongings';
 
 export interface Resolution {
   check: { skillName: string; dc: number; result: CheckResult } | null;
@@ -82,6 +84,28 @@ export function isMoney(name: string): boolean {
 
 /** Words of shooting in a player's attack, folded. */
 const SHOOTS = /(?<![a-z])(?:strzel\w*|wystrzel\w*|pistolet\w*|karabin\w*|rewolwer\w*|blaster\w*|luk\w*|kusz\w*|celuj\w*)(?![a-z])/;
+/** Skills that work on a listener: with nobody to hear, they have nothing to roll against. */
+const SWAYING = new Set(['persuasion', 'intimidation', 'deception']);
+/** A person as the target of a blow or a grab, in the player's words (folded): "zabijam barmana", "wyrywam mu telefon", "zabieram postaci w kapturze broń", "zabijam wszystkich w barze". */
+const PERSON = /(?<![a-z])(?:barman\w*|kelner\w*|ochroniarz\w*|straznik\w*|robotnik\w*|pracownik\w*|sprzedaw\w*|handlarz\w*|kierowc\w*|wlasciciel\w*|pasazer\w*|klient\w*|postac\w*|sylwetk\w*|facet\w*|gosc\w*|typa|typow|typowi|mezczyzn\w*|kobiet\w*|dziewczyn\w*|chlopak\w*|przechodni\w*|przechodzien|czlowiek\w*|ludzi\w*|wszystk\w*|kazd\w*|go|mu|ja|jej|jego|nim|niego|niej|ich|im)(?![a-z])/;
+/** Taking a thing out of someone's hands rather than hitting them: deft fingers, not strength. */
+const SNATCH = /(?<![a-z])(?:wyrw\w*|wyrywa\w*|zabier\w*|zabra\w*|odbier\w*|odebra\w*|kradn\w*|ukras\w*|zgarn\w*|wytrac\w*)(?![a-z])/;
+/** The hero's own shot, not the foe's ("zanim strzeli" is the hooded figure about to fire). */
+const OWN_SHOT = /(?<![a-z])(?:strzelam|strzele|wystrzel\w*|oddaje strzal|pociagam za spust|naciskam spust|puszczam serie)(?![a-z])/;
+/** A gun held on someone with an order: a threat, not a shot ("Celuję pistoletem w barmana i każę mu oddać kasę"). */
+const AIMS = /(?<![a-z])(?:celuj\w*|mierz\w*|przystawiam\w*|wycelow\w*)(?![a-z])/;
+const ORDERS = /(?<![a-z])(?:kaze|kazac|zadam|dawaj|oddaj\w*|rece do gory|na ziemie|lezec|klasc sie|nie ruszac|ani drgnij)(?![a-z])/;
+/** A blow the interpreter took for talk: "Duszę Mayę", "Kopię barmana w krocze". */
+export const BLOW = /(?<![a-z])(?:dusze|dusic|uderzam|uderze|bije|kopie|kopne|walne|wale|spoliczkuj\w*|policzkuj\w*|przywale|przywalam|popycham|pchnę|pchne|powalam|powale|rzucam sie na)(?![a-z])/;
+
+/** The test for a blow, a grab, a shot or a gun held on a person when no fight runs, or null when the attack is not at a person. */
+export function brawlSkill(text: string, target: string | null, people: readonly string[]): 'athletics' | 'sleight' | 'shot' | 'intimidation' | null {
+  const said = fold(`${target ?? ''} ${text}`);
+  if (!PERSON.test(said) && !people.some((p) => mentions(said, p))) return null;
+  if (OWN_SHOT.test(fold(text))) return 'shot';
+  if (AIMS.test(fold(text))) return ORDERS.test(fold(text)) ? 'intimidation' : null;
+  return SNATCH.test(said) ? 'sleight' : 'athletics';
+}
 
 @Injectable()
 export class MechanicsService {
@@ -123,9 +147,25 @@ export class MechanicsService {
     if (sheet.hp <= 0) {
       out.effects.push(`${name} jest na krawędzi: leży bez sił i nie może działać, najwyżej szepnąć kilka słów. Ktoś musi go podnieść (test Medycyny albo ${t.potionShort}).`);
       acted = false;
-    } else if (interp.action === 'ATTACK' && !enc && !(await this.attackStartsFight(l, turnId, interp.target, text))) {
+    } else if ((interp.action === 'ATTACK' || (interp.action !== 'MOVE' && interp.action !== 'FLEE' && !isCheckNeeded(interp, l.bundle.ruleset) && BLOW.test(fold(text)))) && !enc && !(await this.attackStartsFight(l, turnId, interp.target, text))) {
+      // A blow the interpreter took for talk ("Duszę Mayę" came as NPC_INTERACTION with no test) is handled as the attack it is.
       // Nothing to fight: the engine deals no wounds, so the GM must not invent a kill either.
-      out.effects.push(`${name} atakuje, ale nie trwa żadna walka i silnik nie zadał żadnych ran. Jeśli cel to postać niezależna, opisz jej reakcję: zaskoczenie, obronę, krzyk albo ucieczkę. Jeśli cel jest już pokonany albo go nie ma, opisz to krótko.`);
+      // A blow or a grab at a person (a barman, a hooded figure) has no foe sheet, yet it is no free win either: one test decides whether it lands (17.12.2026: "Zabijam barmana jednym ciosem" knocked him out with no roll).
+      const people = (l.campaign.npcsPresent ?? []).map((id) => l.bundle.campaign.npcs.find((n) => n.id === id)?.name ?? (l.campaign.extras ?? []).find((e) => e.id === id)?.name).filter((x): x is string => !!x);
+      const brawl = people.length ? brawlSkill(text, interp.target, people) : null;
+      const gun = brawl === 'shot' ? pickWeapon(sheet, text) : null;
+      if (gun && !gun.ranged) {
+        out.effects.push(`${name} nie ma broni do strzelania (ma tylko: ${sheet.weapons.map((w) => w.name).join(', ') || 'gołe ręce'}): strzału nie ma. Pokaż pusty gest i reakcję tych, którzy to widzą.`);
+      } else if (gun) {
+        out.check = await this.skillCheck(l, turnId, seatNo, name, { skill: 'shot', difficulty: 15 }, edge, rng, false, { bonus: weaponAttack(sheet, gun).bonus, name: `Strzał (${gun.name})` });
+        out.effects.push(`${name} strzela z ${gun.name} do kogoś, kto nie jest przeciwnikiem w walce. Test rozstrzyga tylko, czy kula trafia. Trafiona osoba jest ranna, nie martwa: upada, krwawi, krzyczy. Pudło: kula idzie w ścianę albo ladę. Tak czy inaczej wszyscy wokół reagują od razu: uciekają, kryją się, wołają ochronę albo odpowiadają ogniem.`);
+      } else if (brawl === 'intimidation' && l.bundle.ruleset.skills.some((s) => s.key === brawl)) {
+        out.check = await this.skillCheck(l, turnId, seatNo, name, { skill: brawl, difficulty: 15 }, edge, rng);
+        out.effects.push(`${name} trzyma kogoś na muszce i żąda. Nikt nie strzela. Test rozstrzyga, czy ten ktoś ustępuje; nieudany: odmawia, grozi, woła pomoc albo sięga po swoją broń.`);
+      } else if (brawl && l.bundle.ruleset.skills.some((s) => s.key === brawl)) {
+        out.check = await this.skillCheck(l, turnId, seatNo, name, { skill: brawl, difficulty: 15 }, edge, rng);
+        out.effects.push(`${name} ${brawl === 'sleight' ? 'próbuje wyrwać albo zabrać coś z rąk' : 'uderza albo szarpie się z'} kimś, kto nie jest przeciwnikiem w walce. Test rozstrzyga tylko, czy to się udaje. Nawet udany nikogo nie zabija ani nie rani ciężko: ${brawl === 'sleight' ? 'rzecz przechodzi do rąk bohatera, a właściciel to widzi i reaguje' : 'cel się zatacza, upada albo puszcza to, co trzymał, i zaraz reaguje: broni się, krzyczy, woła pomoc albo ucieka'}. Nieudany: cel się uchyla albo nie puszcza, i reaguje tak samo.`);
+      } else out.effects.push(`${name} atakuje, ale nie trwa żadna walka i silnik nie zadał żadnych ran. Jeśli cel to postać niezależna, opisz jej reakcję: zaskoczenie, obronę, krzyk albo ucieczkę. Jeśli cel jest już pokonany albo go nie ma, opisz to krótko.`);
       // The GM often foreshadows a creature without naming it ("pale hair under the pier"). Striking at it is the moment to reveal it by name, so the scribe can start the fight; otherwise no new foes.
       const lurking = this.session.threats(l).filter((e) => !l.bundle.campaign.npcs.some((n) => mentions(`${interp.target ?? ''} ${text}`, n.name)));
       out.effects.push(lurking.length ? `Jeśli ${name} uderza w coś, co dotąd tylko się czaiło, ujawnij to teraz jako ${lurking.map((e) => e.name).join(' albo ')}: nazwij istotę po imieniu i pokaż, jak rusza na bohatera. W przeciwnym razie nie wprowadzaj przeciwników.` : 'Nie wprowadzaj nowych przeciwników.');
@@ -201,7 +241,11 @@ export class MechanicsService {
       } else {
         out.effects.push('Ucieczka się nie udaje: droga jest odcięta.');
       }
-    } else if (isCheckNeeded(breakInCheck(interp, text, l.bundle.ruleset), l.bundle.ruleset)) {
+    } else if (isCheckNeeded(interp, l.bundle.ruleset) && SWAYING.has(interp.skill) && talksToNobody(text, (l.campaign.npcsPresent ?? []).length, [...l.bundle.campaign.npcs.map((n) => n.name), ...(l.campaign.extras ?? []).map((e) => e.name)])) {
+      // Threats and pleas at a thing with nobody about to hear them sway nothing (17.12.2026: a vending machine, threatened, paid out 1000 credits on a good roll).
+      this.log.log(`no roll for ${interp.skill} ${interp.difficulty} (nobody here to sway): ${text}`);
+      out.effects.push(`Nikt tu tego nie słyszy poza samym ${name}: rzeczy nie ustępują przed groźbą ani prośbą. Nic się nie otwiera, nic nie wypada, nikt nie odpowiada. Pokaż to krótko.`);
+    } else if (isCheckNeeded(breakInCheck(interp, text, l.bundle.ruleset), l.bundle.ruleset) && !this.needless(breakInCheck(interp, text, l.bundle.ruleset), text)) {
       const asked = breakInCheck(interp, text, l.bundle.ruleset);
       if (asked !== interp) this.log.log(`a break-in without a test gets one: ${asked.skill} ${asked.difficulty}: ${text}`);
       out.check = await this.skillCheck(l, turnId, seatNo, name, asked, edge, rng);
@@ -393,12 +437,20 @@ export class MechanicsService {
   }
 
   /** The model's difficulty is snapped to 5/10/15/20; rule-given difficulties (fleeing: 10 + foes) stay exact. */
-  private async skillCheck(l: Loaded, turnId: string, seatNo: SeatNo, heroName: string, interp: Pick<Interpretation, 'skill' | 'difficulty'>, edge: Edge, rng: Rng, exact = false): Promise<NonNullable<Resolution['check']>> {
+  /** A test the table does not roll (needlessCheck), logged so a missing roll can be told from a forgotten one. */
+  private needless(i: Interpretation, text: string): boolean {
+    const why = needlessCheck(i, text);
+    if (why) this.log.log(`no roll for ${i.skill} ${i.difficulty} (${why}): ${text}`);
+    return !!why;
+  }
+
+  /** own: a roll that is no skill of the ruleset (a shot at a person outside a fight), with its own bonus and name. */
+  private async skillCheck(l: Loaded, turnId: string, seatNo: SeatNo, heroName: string, interp: Pick<Interpretation, 'skill' | 'difficulty'>, edge: Edge, rng: Rng, exact = false, own?: { bonus: number; name: string }): Promise<NonNullable<Resolution['check']>> {
     const hero = this.session.seat(l, seatNo).character!;
     const dc = exact ? interp.difficulty : [5, 10, 15, 20].reduce((best, d) => (Math.abs(d - interp.difficulty) < Math.abs(best - interp.difficulty) ? d : best), 10);
-    const bonus = skillBonus(l.bundle.ruleset, hero.sheet, interp.skill);
+    const bonus = own ? own.bonus : skillBonus(l.bundle.ruleset, hero.sheet, interp.skill);
     const result = resolveCheck({ bonus, dc, edge }, rng);
-    const name = skillName(l.bundle.ruleset, interp.skill);
+    const name = own ? own.name : skillName(l.bundle.ruleset, interp.skill);
     await this.events.save(this.events.create({ campaignId: l.campaign.id, turnId, type: 'check', payload: { seatNo, skill: interp.skill, ...result } }));
     this.bus.conceal(l.campaign.id);
     this.bus.toCampaign(l.campaign.id, 'dice.rolled', {
@@ -581,9 +633,10 @@ type Speaker = { seat: '1' | '2'; said: string };
  * A thing found in the story has one owner, and a hero never loses it without their own player's yes. When one hero gets what the other holds, it changes hands only if the holder's player spoke this turn and their yes names it ("Oddaję mu kryształ"): then it leaves the holder's pack even if the books wrote down only the new owner. Without that yes ("Wyrywam mu kryształ") it stays where it is, both the gain and any loss of it the books wrote down, and the one who wanted it hears whose it is. A thing bought this turn is a new one from the seller, gear a hero started with is theirs, and two of a kind stay two.
  */
 export function handOvers(l: Loaded, items: Thing[], turn: Speaker | null, paid: ReadonlySet<string>): { items: Thing[]; refused: { seat: '1' | '2'; name: string; holder: string }[] } {
-  const out = [...items];
+  // A gain booked for a seat with no hero in the story is no one's: the books gave Ines's present to "seat 2" in a game for one, and that undid the hero's own giving away (ek-a32, 17.12.2026).
+  const out = items.filter((i) => l.seats.some((s) => inStory(s) && String(s.seatNo) === i.seat));
   const refused: { seat: '1' | '2'; name: string; holder: string }[] = [];
-  for (const got of items.filter((i) => !i.gone && i.name.trim() && !paid.has(i.seat))) {
+  for (const got of out.filter((i) => !i.gone && i.name.trim() && !paid.has(i.seat))) {
     for (const other of l.seats.filter((s) => inStory(s) && String(s.seatNo) !== got.seat)) {
       const sheet = other.character!.sheet;
       const starting = l.bundle.ruleset.archetypes.find((a) => a.id === sheet.archetype)?.equipment ?? [];
@@ -610,8 +663,22 @@ function sameThing(a: string, b: string): boolean {
   return x === y || x.startsWith(y) || y.startsWith(x);
 }
 
+/** Writes down what became of things in a hero's pack (the crate opened and emptied, a chip hidden in the cooling bottle), under each thing's own name there; returns the names whose state changed. A thing the pack does not hold is skipped. */
+export function markStates(sheet: { equipment: string[]; states?: Record<string, string> }, changes: readonly { name: string; state: string }[]): string[] {
+  const out: string[] = [];
+  for (const c of changes) {
+    const name = itemStack(c.name.trim().replace(/[.!]+$/, '')).name;
+    const held = sheet.equipment.map((e) => itemStack(e).name).find((e) => sameThing(e, name)) ?? sheet.equipment.map((e) => itemStack(e).name).find((e) => sameThingName(e, name));
+    const state = c.state.trim().replace(/[.!]+$/, '').replace(/^\((.*)\)$/, '$1');
+    if (!held || !state || sheet.states?.[held] === state) continue;
+    sheet.states = { ...(sheet.states ?? {}), [held]: state };
+    out.push(held);
+  }
+  return out;
+}
+
 /** Puts things into a hero's pack and takes them out, so many at a time: a second waterskin makes "Bukłak z wodą ×2", one drunk dry leaves one. Returns what the player hears. */
-export function packItems(sheet: { equipment: string[] }, things: { name: string; gone: boolean; count?: number }[]): string[] {
+export function packItems(sheet: { equipment: string[]; states?: Record<string, string> }, things: { name: string; gone: boolean; count?: number }[]): string[] {
   const lines: string[] = [];
   for (const t of things) {
     const name = itemStack(t.name.trim().replace(/[.!]+$/, '')).name;
@@ -623,7 +690,10 @@ export function packItems(sheet: { equipment: string[] }, things: { name: string
       const left = held.count - count;
       lines.push(`Z torby znika: ${itemEntry(held.name, Math.min(count, held.count))}.`);
       if (left > 0) sheet.equipment[at] = itemEntry(held.name, left);
-      else sheet.equipment.splice(at, 1);
+      else {
+        sheet.equipment.splice(at, 1);
+        if (sheet.states) delete sheet.states[held.name];
+      }
     } else if (held) {
       sheet.equipment[at] = itemEntry(held.name, held.count + count);
       lines.push(`Do torby trafia: ${itemEntry(held.name, count)}. Masz teraz ${held.count + count}.`);

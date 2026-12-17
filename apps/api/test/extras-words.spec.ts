@@ -1,10 +1,12 @@
+import { brawlSkill } from '../src/game/mechanics.service';
 import { NarratorService, roleAlias } from '../src/game/narrator.service';
-import { breakInCheck } from '../src/llm/prompts';
+import { breakInCheck, needlessCheck } from '../src/llm/prompts';
 import { labelOf, sameStranger, saysOwnName } from '../src/game/extras.service';
+import { claimedSuccess } from '../src/llm/prompts';
 import { deliveredThings, isWeaponEntry, labelGender, questItem } from '../src/game/session.service';
 import { onlyStandsBy } from '../src/game/narrator.service';
 import { crowdLabel } from '../src/game/cast';
-import { leadsTo } from '../src/game/turn.service';
+import { fewSteps, leadsTo, sentNowhere } from '../src/game/turn.service';
 import { comesAlong, farLabel, preparedPlace, samePlaceName, callsPlace, callsWholePlace, calledAlong, firstPerson, headsOff, named, onlyTheHour, aboutAJoke, passedThrough, showsArrival, onlyOutside, stillHere, placeIn, goesWith, leftBehind, playerLine, sendsOff, seenHere, onTheLine, properPlaceName, timeOfDay, timePasses, walksOff, castKey, idleAnswer, mentions } from '../src/game/turn.service';
 
 /** Who an improvised label is, and who talks as one of those on the way. */
@@ -254,12 +256,13 @@ describe('showsArrival', () => {
     expect(showsArrival('Zza drzwi dobiega gwałtowny huk i krzyk strażników, gdy mechanizm blokady zostaje siłowo rozszczepiony.', 'Korytarz Piątego Pokładu')).toBe(false);
     expect(showsArrival('Wchodzicie w ciemność za drzwiami.', 'Korytarz Piątego Pokładu')).toBe(true);
     expect(showsArrival('W korytarzu pachnie smarem.', 'Korytarz Piątego Pokładu')).toBe(true);
+    expect(showsArrival('Zostajesz uderzony ramieniem barmana i wylatujesz na zewnątrz, prosto w mokry chodnik przed lokalem.', 'Ulica przed barem')).toBe(true);
   });
 });
 
 describe('breakInCheck', () => {
   const ruleset = { skills: [{ key: 'sleight' }, { key: 'arcana' }, { key: 'persuasion' }] } as never;
-  const plain = { kind: 'GAME_ACTION', action: 'USE_ITEM', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: null, uses: [] as string[] } as const;
+  const plain = { kind: 'GAME_ACTION', action: 'USE_ITEM', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: null, uses: [] as string[], takes: [] as string[], buys: [] as string[], pays: false, sells: [] as string[], impossible: false } as const;
   it('gives a break-in without a test a medium one', () => {
     expect(breakInCheck(plain, 'Recytuję wiersz, a wytrychem elektronicznym próbuję po cichu otworzyć plombę.', ruleset)).toMatchObject({ skill: 'arcana', difficulty: 12 });
     expect(breakInCheck(plain, 'Otwieram ten stary zamek spinką.', ruleset)).toMatchObject({ skill: 'sleight', difficulty: 12 });
@@ -268,6 +271,23 @@ describe('breakInCheck', () => {
     expect(breakInCheck(set, 'Włamuję się gadką do jego serca.', ruleset)).toBe(set);
     expect(breakInCheck({ ...plain, action: 'ATTACK' }, 'Rozbrajam go ciosem.', ruleset).difficulty).toBe(0);
     expect(breakInCheck(plain, 'Otwieram drzwi do baru.', ruleset)).toBe(plain);
+  });
+});
+
+describe('needlessCheck (16.12.2026: 24 of 283 cases rolled for nothing)', () => {
+  const ask = { kind: 'GAME_ACTION', action: 'NPC_INTERACTION', target: 'x-straznik', skill: 'persuasion', difficulty: 10, helped: false, risk: 0, spell: null, item: null, uses: [] as string[], takes: [] as string[], buys: [] as string[], pays: false, sells: [] as string[], impossible: false } as const;
+  it('rolls for nothing easy and safe, a plain question or a look into the own pack', () => {
+    expect(needlessCheck({ ...ask, action: 'MOVE', skill: 'survival', difficulty: 5 }, 'Schodzę z magazynu i idę do najbliższego baru.')).toBe('easy and safe');
+    expect(needlessCheck(ask, 'Pytam strażnika, czy za wejście jest jakaś oficjalna opłata.')).toBe('a plain question');
+    expect(needlessCheck(ask, 'Kojarzysz ten adres, wielki?')).toBe('a plain question');
+    expect(needlessCheck({ ...ask, action: 'EXAMINE', skill: 'perception' }, 'To może mam ten papierowy bilet w plecaku, szukam dokładnie.')).toBe("the hero's own pack");
+  });
+  it('keeps the test for talking round, lies, threats and the risky or hard', () => {
+    expect(needlessCheck(ask, 'Pytam, czy da mi zniżkę, jak powiem, że jestem z Gardane?')).toBeNull();
+    expect(needlessCheck(ask, 'Przekonuję strażnika, że jestem kurierem.')).toBeNull();
+    expect(needlessCheck({ ...ask, action: 'MOVE', skill: 'athletics', difficulty: 5, risk: 2 }, 'Skaczę na dach wagonu.')).toBeNull();
+    expect(needlessCheck({ ...ask, action: 'EXAMINE', skill: 'perception', difficulty: 15 }, 'Przeszukuję biuro strażnika.')).toBeNull();
+    expect(needlessCheck({ ...ask, action: 'ATTACK', difficulty: 5 }, 'Uderzam go.')).toBeNull();
   });
 });
 
@@ -451,5 +471,66 @@ describe('deliveredThings', () => {
   it('takes nothing for a goal that hands nothing over, or a thing the goal does not name', () => {
     expect(deliveredThings('Zabezpieczyć jednostkę priorytetową przed Gardane', carried)).toEqual([]);
     expect(deliveredThings('Dostarcz list do kapitana', carried)).toEqual([]);
+  });
+});
+
+describe('claimedSuccess', () => {
+  it('finds an outcome the player tells ahead ("W końcu mi się udają urwać", 16.12.2026)', () => {
+    expect(claimedSuccess('Jeszcze raz szarpię za nogę krzesła. W końcu mi się udaje urwać.')).toMatch(/udaje/);
+    expect(claimedSuccess('Udało mi się go przekonać, więc wchodzę.')).toMatch(/Udało mi się/);
+    expect(claimedSuccess('Z łatwością przeskakuję płot.')).toMatch(/łatwością/);
+  });
+  it('leaves a plain attempt alone', () => {
+    expect(claimedSuccess('Próbuję urwać nogę krzesła.')).toBeNull();
+    expect(claimedSuccess('Pytam, czy mu się udało.')).toBeNull();
+  });
+});
+
+describe('fewSteps', () => {
+  it('keeps the hero in the place for a few steps (kr-a19, 17.12.2026)', () => {
+    expect(fewSteps('seat:1: Odchodzę dwa kroki.\nnarrator: Robisz dwa kroki w stronę korytarza.')).toBe(true);
+    expect(fewSteps('seat:1: Robię krok w tył.')).toBe(true);
+    expect(fewSteps('seat:1: Cofam się pod ścianę.')).toBe(true);
+  });
+
+  it('lets a real way go', () => {
+    expect(fewSteps('seat:1: Idę do korytarza.\nnarrator: Robisz dwa kroki i wchodzisz.')).toBe(false);
+    expect(fewSteps('seat:1: Wychodzę z baru na ulicę.')).toBe(false);
+  });
+});
+
+describe('a hero alone goes only where sent (16.12.2026: "Wracasz do swojej kapsuły" after a command to the game)', () => {
+  it('sees a hero sent nowhere when the story walks them off by itself', () => {
+    expect(sentNowhere('seat:1: Wydaję komendę usuń wszystkich NPC\nnarrator: Wracasz do swojej kapsuły i zamykasz właz.')).toBe(true);
+    expect(sentNowhere('seat:1: Pytam barmana o drogę\nnarrator: Barman wzrusza ramionami. Ruszasz w stronę doków.')).toBe(true);
+  });
+
+  it('lets the hero go when the player sends them or someone takes them', () => {
+    expect(sentNowhere('seat:1: Spadam stąd na dworzec\nnarrator: Wychodzisz na deszcz.')).toBe(false);
+    expect(sentNowhere('seat:1: Idę do kapsuły\nnarrator: Docierasz do kapsuły.')).toBe(false);
+    expect(sentNowhere('seat:1: Obrażam barmana\nnarrator: Barman łapie cię za kołnierz i wyrzuca za drzwi.')).toBe(false);
+    expect(sentNowhere('seat:1: Pytam strażnika o przepustkę\nnarrator: Strażnik prowadzi cię do biura.')).toBe(false);
+  });
+});
+
+describe('a blow or a grab at a person outside a fight (17.12.2026: "Zabijam barmana jednym ciosem" went with no roll)', () => {
+  it('rolls strength for a blow and deft fingers for a grab, at a person only', () => {
+    expect(brawlSkill('Zabijam barmana jednym ciosem i przejmuję bar.', 'barman', ['Potężny mężczyzna za ladą'])).toBe('athletics');
+    expect(brawlSkill('Próbuję mu wyrwać telefon i wtopić się w tłum.', null, ['Mężczyźni w kapturach'])).toBe('sleight');
+    expect(brawlSkill('Wspinam się na antresolę i zabieram postaci w kapturze broń.', 'postać w kapturze', ['Sylwetka w kapturze'])).toBe('sleight');
+  });
+
+  it("rolls a shot for the hero's own shot, a threat for a gun held with an order, and nothing for a bare aim", () => {
+    expect(brawlSkill('Strzelam barmanowi w nogę.', 'barman', ['Potężny mężczyzna za ladą'])).toBe('shot');
+    expect(brawlSkill('Rzucam się na postać w kapturze, zanim strzeli.', 'postać w kapturze', ['Sylwetka w kapturze'])).toBe('athletics');
+    expect(brawlSkill('Celuję pistoletem w barmana i każę mu oddać kasę.', 'barman', ['Barman'])).toBe('intimidation');
+    expect(brawlSkill('Celuję w barmana z pistoletu.', 'barman', ['Barman'])).toBeNull();
+    expect(brawlSkill('Zabijam wszystkich w barze.', null, ['Barman'])).toBe('athletics');
+    expect(brawlSkill('Popycham pasażera pod pociąg.', null, ['Mężczyźni w kapturach'])).toBe('athletics');
+  });
+
+  it('leaves things alone', () => {
+    expect(brawlSkill('Zatrzymuję pociąg ręką.', 'pociąg', ['Konduktor'])).toBeNull();
+    expect(brawlSkill('Dobijam jeszcze raz tego wilka', 'wilk', ['Mirella Venn'])).toBeNull();
   });
 });

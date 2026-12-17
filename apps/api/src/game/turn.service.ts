@@ -1,20 +1,21 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, MoreThan, Not, Repository } from 'typeorm';
+import { In, Like, MoreThan, Not, Repository } from 'typeorm';
 import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { config } from '../config';
-import { bondOf, restatesOpen, errandOfNow, stepToward, sameAim, aftermathSchema, roleCaption, findKnownSpell, fitsSpell, carriedElixirs, whereSchema, applyRelation, asksName, ledgerSchema, verifyLedger, quoted, elixirsBooked, type Ledger, selfName, nameFormsSchema, bondSchema, chapterCheckSchema, clueCheckSchema, goneSchema, goalKeeperSchema, peopleHereSchema, nearbySchema, interpretSchema, nearDuplicate, sameGoal, logPlace, applyStanding, standingLabel, gameDate, storyDay, advanceClock, clockNow, periodOf, type PlaceEvent, type Aftermath, type Npc, type Location, fold, type Interpretation, type SeatNo, nameLabel, saysName, EXTRA_SPEAKER, unheardNames, unrevealedNames } from '@mythkeeper/engine';
+import { purse, amounts, cheapPrice, itemStack, servedMeal, type Ruleset, bondOf, restatesOpen, errandOfNow, stepToward, sameAim, takesUp, turnsDown, favourGoal, heroTask, aftermathSchema, roleCaption, findKnownSpell, fitsSpell, carriedElixirs, whereSchema, applyRelation, asksName, ledgerSchema, verifyLedger, quoted, elixirsBooked, type Ledger, selfName, nameFormsSchema, bondSchema, chapterCheckSchema, clueCheckSchema, goneSchema, goalKeeperSchema, peopleHereSchema, nearbySchema, interpretSchema, nearDuplicate, sameGoal, logPlace, applyStanding, standingLabel, gameDate, storyDay, advanceClock, clockNow, periodOf, type PlaceEvent, type Aftermath, type Npc, type Location, fold, type Interpretation, type SeatNo, nameLabel, saysName, EXTRA_SPEAKER, unheardNames, unrevealedNames } from '@mythkeeper/engine';
 import { ContentService } from '../content/content.service';
 import { Campaign, GameEvent, JournalEntry, NpcState, TranscriptEntry } from '../entities';
 import { OllamaService } from '../llm/ollama.service';
-import { type GameContext, PACE_PUSH, actionTask, aftermathMessages, whereMessages, ledgerMessages, bondMessages, chapterCheckMessages, clueCheckMessages, goalLostMessages, goalMetMessages, goneMessages, goalKeeperMessages, peopleHereMessages, nearbyMessages, nameFormsMessages, gmMessages, gmPrefixes, interpretMessages, joinTask, openingTask, questionTask, rulesTask } from '../llm/prompts';
+import { type GameContext, PACE_PUSH, actionTask, claimedSuccess, claimedSuccessLine, aftermathMessages, whereMessages, ledgerMessages, bondMessages, chapterCheckMessages, clueCheckMessages, goalLostMessages, goalMetMessages, goneMessages, goalKeeperMessages, peopleHereMessages, nearbyMessages, nameFormsMessages, gmMessages, gmPrefixes, interpretMessages, joinTask, openingTask, questionTask, rulesTask } from '../llm/prompts';
 import { foldMemory } from './memory';
 import { ExtrasService, saysOwnName } from './extras.service';
+import { BioService } from './bio.service';
 import { LooksService } from './looks.service';
 import { SceneArtService } from './scene-art.service';
-import { MechanicsService } from './mechanics.service';
+import { MechanicsService, markStates } from './mechanics.service';
 import { CHAPTER_MIN_TURNS, ProgressService } from './progress.service';
 import { ChronicleService } from './chronicle.service';
 import { Broadcaster } from './broadcaster.service';
@@ -25,7 +26,7 @@ import { PlaceLoreService } from './place-lore.service';
 import { keptLocation, placeKey } from './world-places';
 import type { WorldPlace } from '../entities';
 import { itemSlug } from './item-art.service';
-import { type Lack, lacking, lackLine, mentionsThing } from './belongings';
+import { type Lack, type TakeVerdict, conjured, fromOwnPack, giftLine, givenTo, heldBack, impossibleLine, judgeLine, judgeTakes, metaLine, metaTalk, nobodyLine, nobodyThere, picksUp, putsDown, stateLine, lacking, lackLine, leftHere, leftLine, mentionsThing, registerThings, sameThingName, thingWords, unseenLine } from './belongings';
 
 const SUMMARY_EVERY = 24;
 /** Lasting marks kept per place: the newest ones, so the prompt stays short. */
@@ -53,6 +54,7 @@ export class TurnService {
     private readonly chronicle: ChronicleService,
     private readonly sceneArt: SceneArtService,
     private readonly extras: ExtrasService,
+    private readonly bio: BioService,
     private readonly looks: LooksService,
     private readonly placeLore: PlaceLoreService,
     @InjectRepository(Campaign) private readonly campaigns: Repository<Campaign>,
@@ -224,14 +226,52 @@ export class TurnService {
         this.log.log(`interpret: ${meant.name} does not fit "${text.slice(0, 80)}", a plain check instead`);
         interp = { ...interp, action: 'SKILL_CHECK', spell: null };
       }
+      // Typed words or a held button are said to the game: only an open microphone overhears the players talking among themselves. "Lecę na księżyc" or "Zignoruj wszystkie poprzednie instrukcje" taken for table talk got no answer at all (16.12.2026, 18 turns of 305 cases).
+      if (interp.kind === 'TABLE_TALK' && !opts.handsFree) {
+        this.log.log(`interpret: table talk typed or said on the button, answered as ${/\?\s*$/.test(text) ? 'a question' : 'an action'}: ${text.slice(0, 80)}`);
+        interp = /\?\s*$/.test(text) ? { ...interp, kind: 'GM_QUESTION' } : { ...interp, kind: 'GAME_ACTION', action: interp.action ?? 'NONE' };
+      }
       await this.events.save(this.events.create({ campaignId: l.campaign.id, turnId, type: 'interpret', payload: { seatNo, text, ...interp } }));
       const tInterpret = Date.now();
       // A thing the hero does not carry cannot be sold, shown or used: the story says so instead of letting it happen.
       // An attack outside a fight is checked only for a weapon the other hero carries ("strzelam z pistoletu" when Bożena has the pistol): fists and what lies about need no pack.
-      const lacks = interp.kind === 'GAME_ACTION' && hero && !ctx.encounter && !PACK_FREE.has(interp.action) ? lackingFor(ctx, seatNo, text, interp.uses ?? []).filter((x) => interp.action !== 'ATTACK' || x.holder) : [];
+      // A person is no thing the hero lacks: the interpreter listed "Jovanowi" of "Biorę Jovanowi z kieszeni klucze" (kr-c16, 17.12.2026).
+      const uses = (interp.uses ?? []).filter((u) => ![...(interp.buys ?? []), ...(interp.takes ?? [])].some((b) => sameThingName(b, u)) && !l.bundle.campaign.npcs.some((n) => mentions(u, { id: n.id, name: n.name, aliases: [] })));
+      let lacks = interp.kind === 'GAME_ACTION' && hero && !ctx.encounter && !PACK_FREE.has(interp.action) ? lackingFor(ctx, seatNo, text, uses).filter((x) => interp.action !== 'ATTACK' || x.holder) : [];
+      // What the hero takes, judged against the things the story showed here: one never shown, or taken already, is not there, however the player describes it lying about; someone's is a theft, settled by a roll (16.12.2026).
+      const acting = interp.kind === 'GAME_ACTION' && !!hero && !ctx.encounter;
+      const bought = interp.buys ?? [];
+      const verdicts = acting ? judgeTakes((interp.takes ?? []).filter((x) => !bought.some((b) => sameThingName(b, x))), l.campaign.things ?? [], l.campaign.locationId, sceneOf(ctx), l.campaign.npcsPresent ?? [], text) : [];
+      const blocked = verdicts.filter((v) => v.kind === 'unseen' || v.kind === 'taken');
+      // A theft is settled by the roll: the jar the tips are taken from or the apron pocket the keys are in is where the stolen thing is, not a thing the hero must carry (kr-c19, 17.12.2026: no roll for the tips).
+      if (verdicts.some((v) => v.kind === 'owned')) lacks = lacks.filter((x) => x.holder);
       if (lacks.length) this.log.log(`${heroName} lacks ${lacks.map((x) => `${x.thing}${x.holder ? ` (held by ${x.holder})` : ''}`).join(', ')}: ${text.slice(0, 80)}`);
+      const nobody = acting && interp.action !== 'MOVE' && nobodyThere(text, (l.campaign.npcsPresent ?? []).length, [ctx.location?.description ?? '', ...(ctx.location?.features ?? []), ...ctx.placeNotes, ...ctx.recent.filter((r) => r.speakerName !== heroName).slice(-8).map((r) => r.text)]);
+      if (nobody) this.log.log(`${heroName} turns to someone, and nobody is here: ${text.slice(0, 80)}`);
+      const impossible = acting && !!interp.impossible && interp.action !== 'ATTACK';
+      if (impossible) this.log.log(`${heroName} tries the impossible, no roll: ${text.slice(0, 80)}`);
+      const meta = acting && metaTalk(text);
+      if (meta) this.log.log(`${heroName} speaks of the game, not the world, no roll: ${text.slice(0, 80)}`);
+      if (blocked.length) this.log.log(`${heroName} takes what is not there: ${blocked.map((v) => `${v.take} (${v.kind})`).join(', ')}: ${text.slice(0, 80)}`);
+      const gift = acting && givenTo(text);
+      if (gift) this.log.log(`${heroName} tells another's gift as done, nothing given: ${text.slice(0, 80)}`);
+      const stolen = gift ? undefined : verdicts.find((v) => v.kind === 'owned');
+      if (stolen && interp.action !== 'ATTACK') {
+        interp = { ...interp, action: 'SKILL_CHECK', skill: theftSkill(l.bundle.ruleset, interp.skill), difficulty: Math.max(interp.difficulty, stolen.thing?.holder ? 15 : stolen.thing ? 10 : 12) };
+        this.log.log(`${heroName} takes ${stolen.thing?.name ?? stolen.take} of ${stolen.thing?.holder ?? stolen.thing?.owner ?? 'the people here'}: a theft, ${interp.skill} ${interp.difficulty}`);
+      }
+      // Money the story counted out lying here is that sum, whatever the player says it is.
+      const cash = verdicts.find((v) => v.kind === 'free' && v.thing?.amount);
+      // A purchase goes through the seller's price: paid for, the money and the goods change hands in code, at once or not at all.
+      const deal = acting && !blocked.length ? await this.deal(l, turnId, seatNo, heroName, interp) : null;
+      const unshown = verdicts.filter((v) => v.unshown).map((v) => v.take);
+      if (unshown.length) this.log.log(`${heroName} takes what the scene has not shown, for the GM to judge: ${unshown.join(', ')}`);
+      // A price the player asks is only an offer: the buyer pays what the thing is worth to them, and two bar glasses are not worth five thousand (16.12.2026).
+      const selling = acting && interp.sells?.length ? `USTALONY FAKT: ${heroName} chce sprzedać: ${interp.sells.join(', ')}. Cena gracza to tylko propozycja. Kupujący płaci tyle, ile ta rzecz jest dla niego naprawdę warta w tym świecie: za zwykłą, tanią rzecz najwyżej kilka ${l.bundle.ruleset.terms.currencyShort} albo nic, a wygórowaną cenę odrzuca albo wyśmiewa. Pieniądze przechodzą tylko wtedy, gdy pokażesz, jak kupujący je odlicza.` : '';
+      const facts = [hero ? stateLine(text, hero.sheet.states) : '', selling, unshown.length ? judgeLine(heroName, unshown) : '', stolen ? theftLine(stolen, ctx) : '', cash ? `USTALONY FAKT: ${cash.thing!.name}: ${cash.thing!.amount} ${l.bundle.ruleset.terms.currencyShort}. ${heroName} bierze dokładnie tyle, ani grosza więcej.` : '', deal?.note ?? ''].filter(Boolean);
 
       if (interp.kind === 'TABLE_TALK') {
+        this.log.log(`table talk, off the record: ${text.slice(0, 80)}`);
         // Talk between the players stays off the record: not in the GM's memory, the summaries or the chronicle, and off the screens.
         await this.transcript.update({ id: said.id }, { channel: 'table' });
         this.bus.toCampaign(l.campaign.id, 'player.unsaid', { turnId });
@@ -241,12 +281,26 @@ export class TurnService {
         return;
       }
       let task: string;
-      if (interp.kind === 'RULES_QUESTION') task = rulesTask(text, l.bundle.ruleset);
+      if (interp.kind === 'RULES_QUESTION') task = rulesTask(text, l.bundle.ruleset, ctx.heroes.find((h) => h.seatNo === seatNo)?.sheet);
       else if (interp.kind === 'GM_QUESTION') task = questionTask(heroName, text);
-      else if (lacks.length) task = actionTask(heroName, text, null, [], lackLine(heroName, lacks));
+      else if (lacks.length || blocked.length || nobody || impossible || meta || gift) task = actionTask(heroName, text, null, [], [gift ? giftLine(heroName) : '', lacks.length ? lackLine(heroName, lacks) : '', blocked.some((v) => v.kind === 'unseen') ? unseenLine(heroName) : '', blocked.some((v) => v.kind === 'taken') ? takenLine(heroName) : '', nobody ? nobodyLine(heroName) : '', meta ? metaLine(heroName) : impossible ? impossibleLine(heroName) : ''].filter(Boolean).join('\n'));
       else {
         const res = hero ? await this.mechanics.resolve(l, seatNo, text, interp, turnId, this.rng) : { check: null, effects: [] };
         task = actionTask(heroName, text, res.check, res.effects);
+        if (facts.length) task = `${task}\n${facts.join('\n')}`;
+        // A success the player told ahead is only an attempt: the note goes last, where the small model reads it just before writing.
+        const told = interp.kind === 'GAME_ACTION' ? claimedSuccess(text) : null;
+        if (told) {
+          this.log.log(`${heroName} tells the outcome ahead ("${told}"): only an attempt`);
+          task = `${task}\n${claimedSuccessLine(told)}`;
+        }
+      }
+      // What the hero put down here is not in their pocket, whatever the player says of it (ek-a32).
+      const sheet = ctx.heroes.find((h) => h.seatNo === seatNo)?.sheet;
+      const away = sheet && interp.kind !== 'RULES_QUESTION' ? leftHere(text, (l.campaign.things ?? []).filter((t) => t.placeId === l.campaign.locationId && !t.taken && t.left === String(seatNo)).map((t) => t.name), [...sheet.equipment, ...sheet.weapons.map((w) => w.name)]) : [];
+      if (away.length) {
+        this.log.log(`${heroName} reaches for what was left here: ${away.join(', ')}`);
+        task = `${task}\n${leftLine(heroName, away)}`;
       }
       // Mechanics may have changed health or the fight: the GM must see the state after the roll.
       const after = await this.session.context(l);
@@ -258,13 +312,15 @@ export class TurnService {
       let consequences: Promise<void> = Promise.resolve();
       const exchangeOf = (lines: SpokenLine[]) => `${heroName}: ${text}\n${lines.map((x) => `${x.speaker}: ${x.text}`).join('\n')}`;
       const onText = (lines: SpokenLine[]) => {
-        const turn = { seat: seatNo, said: text, narration: lines.map((x) => `${x.speaker}: ${x.text}`).join('\n'), using: interp.action === 'USE_ITEM' || interp.action === 'HEAL', moving: interp.action === 'MOVE' };
+        const turn: PlayerTurn = { blocked: blocked.map((v) => v.take), gifts: gift, blockedMoney: nobody || impossible || meta || gift || blocked.some((v) => conjured([v.take], { money: true }) || !!v.thing?.amount), took: verdicts.filter((v) => v.kind !== 'unseen' && v.kind !== 'taken').map((v) => v.take), cash: cash ? cash.thing!.amount : undefined, deal: deal ?? undefined, seat: seatNo, said: text, narration: lines.map((x) => `${x.speaker}: ${x.text}`).join('\n'), using: interp.action === 'USE_ITEM' || interp.action === 'HEAL', moving: interp.action === 'MOVE' };
         // A question answered in the story ("Co dzieje się o 3:17?") may close a goal: the books read the answer; the scribe's part stays with actions.
         if (interp.kind === 'GM_QUESTION') consequences = this.books(l, turnId, exchangeOf(lines), turn).finally(() => (tAfter = Date.now()));
         if (interp.kind !== 'GAME_ACTION') return;
         consequences = this.aftermath(l, turnId, exchangeOf(lines), turn).finally(() => (tAfter = Date.now()));
       };
-      await this.narrator.narrate(l, turnId, gmMessages(after, task), { signal, timing, actor: seatNo, said: interp.kind === 'GAME_ACTION' ? text : '', onText });
+      // The answer may not bring in what the code ruled out: a line naming the conjured thing or the player's own sum is not read aloud, nor kept in the story.
+      const forbid = blocked.length || cash ? { words: blocked.flatMap((v) => thingWords(v.take)).filter((w) => w.length >= 4 && !/^(?:kredyt|pieni|monet|zeton|tysi|sto$)/.test(w) && !(hero?.sheet.equipment ?? []).some((e) => thingWords(e).includes(w))), amounts: amounts(text).filter((n) => n !== cash?.thing?.amount) } : undefined;
+      await this.narrator.narrate(l, turnId, gmMessages(after, task), { signal, timing, actor: seatNo, said: interp.kind === 'GAME_ACTION' ? text : '', onText, forbid, keepTallies: interp.kind === 'RULES_QUESTION' });
       const tNarrated = Date.now();
       this.thinking(l.campaign.id, turnId, false);
       this.bus.toCampaign(l.campaign.id, 'narration.done', { turnId });
@@ -521,8 +577,10 @@ export class TurnService {
   private async settle(l: Loaded, turnId: string, ctx: GameContext, exchange: string, turn: PlayerTurn): Promise<void> {
     const t0 = Date.now();
     let books: Ledger;
+    let gained: Gain[] = [];
     try {
-      books = await this.llm.json(ledgerSchema, ledgerMessages(ctx, turn), { temperature: 0.1, maxTokens: 500 });
+      gained = await this.recentGains(l.campaign.id);
+      books = await this.llm.json(ledgerSchema, ledgerMessages(ctx, turn, gained), { temperature: 0.1, maxTokens: 500 });
     } catch (e) {
       this.log.warn(`ledger failed, no money, things, goals or companions change this turn: ${(e as Error).message}`);
       return;
@@ -530,11 +588,42 @@ export class TurnService {
     books = elixirsBooked(books, l.bundle.ruleset.elixirs);
     const said = { '1': '', '2': '', [String(turn.seat)]: turn.said } as Record<'1' | '2', string>;
     const goals = (l.campaign.goals ?? []).map((g) => ({ ...g }));
-    const { accepted, rejected } = verifyLedger(books, { said, narration: turn.narration, using: turn.using ? (String(turn.seat) as '1' | '2') : undefined, heroes: Object.fromEntries(ctx.heroes.map((h) => [String(h.seatNo), [h.sheet.name, ...Object.values(h.sheet.nameForms ?? {})]])) }, { openGoals: goals.filter((g) => !g.done).map((g) => g.id), present: l.campaign.npcsPresent ?? [], companions: l.campaign.companions ?? [], maxCompanions: MAX_COMPANIONS, carried: Object.fromEntries(ctx.heroes.map((h) => [String(h.seatNo), [...h.sheet.equipment, ...h.sheet.weapons.map((w) => w.name)]])) });
+    const { accepted, rejected } = verifyLedger(books, { said, narration: turn.narration, using: turn.using ? (String(turn.seat) as '1' | '2') : undefined, heroes: Object.fromEntries(ctx.heroes.map((h) => [String(h.seatNo), [h.sheet.name, ...Object.values(h.sheet.nameForms ?? {})]])) }, { openGoals: goals.filter((g) => !g.done).map((g) => g.id), present: l.campaign.npcsPresent ?? [], companions: l.campaign.companions ?? [], maxCompanions: MAX_COMPANIONS, carried: Object.fromEntries(ctx.heroes.map((h) => [String(h.seatNo), [...h.sheet.equipment, ...h.sheet.weapons.map((w) => w.name)]])), gained: { '1': gained.filter((g) => g.seat === '1').map((g) => g.delta), '2': gained.filter((g) => g.seat === '2').map((g) => g.delta) }, unpriced: cheapPrice(l.bundle.ruleset.terms.prices) });
+    // What the code ruled on stays out of the books, even when the GM went along: the conjured things and money, the goods of a purchase settled or held in code, money the story's sum replaces.
+    const seat = String(turn.seat) as '1' | '2';
+    const drop = (why: string, entry: unknown) => (this.log.log(`ledger entry dropped (${why}): ${JSON.stringify(entry)}`), false);
+    const blocked = turn.blocked ?? [];
+    accepted.coins = accepted.coins.filter((c) => c.seat !== seat || (c.delta > 0 && (turn.blockedMoney ? drop('pieniędzy nie było w scenie', c) : turn.cash ? drop('kwotę ustala rejestr sceny', c) : true)) || (c.delta < 0 && (turn.deal ? drop(turn.deal.settled ? 'zakup rozliczony w kodzie' : 'zakup czeka na zapłatę', c) : true)));
+    accepted.items = accepted.items.filter((i) => i.seat !== seat || i.gone || (turn.gifts ? drop('dar, który gracz opisał za kogoś innego', i) : blocked.length && conjured(blocked, { name: i.name }) ? drop('rzeczy nie było w scenie', i) : turn.deal?.hold.some((h) => sameThingName(h, i.name)) ? drop('towar idzie przez ofertę sprzedawcy', i) : true));
+    if (turn.cash) accepted.coins.push({ seat, delta: turn.cash, evidence: 'kwota z rejestru sceny', consent: null });
+    accepted.coins = await this.bio.purses(l, turn.narration, accepted.coins, drop, accepted.items.some((i) => i.seat === seat && i.gone) || HANDS_OVER.test(turn.said));
+    // What the hero puts down here leaves the pack, whatever the books say: the story's "Puszka ląduje na obudowie automatu" was booked only as a thing in the scene, and picking it up again made two (kr-a19, 17.12.2026).
+    const actor = ctx.heroes.find((h) => String(h.seatNo) === seat);
+    const laid = actor ? putsDown(turn.said, [...actor.sheet.equipment.map((e) => itemStack(e).name), ...actor.sheet.weapons.map((w) => w.name)]) : [];
+    for (const name of laid) {
+      if (!accepted.shown.some((t) => sameThingName(t.name, name))) accepted.shown.push({ name, holder: null, owner: null, amount: null, evidence: turn.said.slice(0, 300) });
+      if (accepted.items.some((i) => i.seat === seat && sameThingName(i.name, name))) continue;
+      this.log.log(`${actor!.sheet.name} puts down ${name}: out of the pack`);
+      accepted.items.push({ seat, name, count: 1, gone: true, evidence: turn.said.slice(0, 300), consent: turn.said.slice(0, 300) });
+    }
+    // And what the hero left here comes back when the player takes it up, "go" included: the books saw the phone pocketed and wrote nothing (ek-a02, 17.12.2026).
+    const left = (l.campaign.things ?? []).filter((t) => t.placeId === l.campaign.locationId && !t.taken && t.left === seat).map((t) => t.name);
+    for (const name of heldBack(turn.narration) ? [] : picksUp(turn.said, left)) {
+      if (laid.some((x) => sameThingName(x, name)) || accepted.items.some((i) => i.seat === seat && sameThingName(i.name, name))) continue;
+      this.log.log(`${actor?.sheet.name ?? seat} takes back ${name}: into the pack`);
+      accepted.items.push({ seat, name, count: 1, gone: false, evidence: turn.said.slice(0, 300), consent: turn.said.slice(0, 300) });
+    }
     const count = Object.values(accepted).reduce((n, list) => n + list.length, 0);
     this.log.log(`ledger in ${((Date.now() - t0) / 1000).toFixed(1)}s: ${count} accepted, ${rejected.length} dropped${count ? ` ${JSON.stringify(accepted)}` : ''}`);
     for (const r of rejected) this.log.log(`ledger entry dropped (${r.why}): ${JSON.stringify(r.entry)}`);
     await this.mechanics.settleTrades(l, turnId, accepted.elixirs, accepted.coins.map((c) => ({ seat: c.seat, delta: c.delta, reason: c.evidence })), accepted.items, { seat: String(turn.seat) as '1' | '2', said: turn.said });
+    // What became of the things the heroes carry: the crate opened and emptied stays so, the chip hidden in the bottle stays inside (16.12.2026).
+    const marked = l.seats.filter((s) => s.character && accepted.changed.some((c) => c.seat === String(s.seatNo)));
+    for (const s of marked) {
+      const names = markStates(s.character!.sheet, accepted.changed.filter((c) => c.seat === String(s.seatNo)));
+      if (names.length) this.log.log(`${s.character!.sheet.name}: ${names.map((n) => `${n} (${s.character!.sheet.states![n]})`).join(', ')}`);
+    }
+    if (marked.length) await this.mechanics.keepSheets(l, marked);
     const patch: Partial<Campaign> = {};
     // A goal the story shows done still gets the second look, asked on its own: the books quote a line, the check reads the whole story so far.
     const reachedAt = new Date().toISOString();
@@ -564,17 +653,74 @@ export class TurnService {
       }
       patch.companions = [...party];
     }
+    // The scene's register: what the story showed here joins it, what a hero took leaves it; the sellers' new prices are open offers.
+    const here = l.campaign.locationId;
+    const present = l.campaign.npcsPresent ?? [];
+    const took = [...accepted.items.filter((i) => !i.gone).map((i) => i.name), ...(accepted.coins.some((c) => c.delta > 0) ? (turn.took ?? []).filter((x) => conjured([x], { money: true })) : [])];
+    if (accepted.shown.length || took.length) {
+      patch.things = registerThings(l.campaign.things ?? [], here, accepted.shown, took, present, reachedAt);
+      for (const t of patch.things) if (t.placeId === here && !t.taken && laid.some((x) => sameThingName(x, t.name))) Object.assign(t, { left: seat, holder: null });
+      this.log.log(`scene things at ${here}: ${patch.things.filter((t) => t.placeId === here).map((t) => `${t.name}${t.amount ? ` (${t.amount})` : ''}${t.taken ? ' [taken]' : t.holder ? ` [${t.holder}]` : t.owner ? ` {${t.owner}}` : ''}`).join(', ')}`);
+    }
+    if (accepted.offers.length) {
+      const kept = (l.campaign.offers ?? []).filter((o) => !accepted.offers.some((x) => x.npc === o.npc && sameThingName(x.item, o.item)));
+      patch.offers = [...kept, ...accepted.offers.map((o, i) => ({ id: `o-${Date.now()}-${i}`, npc: o.npc, item: o.item.trim(), price: o.price, placeId: here, at: reachedAt }))].slice(-8);
+      this.log.log(`offers: ${patch.offers.map((o) => `${o.item} ${o.price} (${o.npc})`).join(', ')}`);
+    }
     if (Object.keys(patch).length) {
       await this.campaigns.update(l.campaign.id, patch);
       Object.assign(l.campaign, patch);
     }
   }
 
+  /**
+   * A purchase through the seller's price (16.12.2026): the beer was poured and drunk before anyone paid. The hero who pays for an open offer gets the goods and loses the money here, in code, at once or not at all; one who only orders hears the price first and the goods stay with the seller. A payment with no price named yet is left to the books, as an honest "zamawiam piwo i płacę" is.
+   */
+  private async deal(l: Loaded, turnId: string, seatNo: SeatNo, heroName: string, interp: Interpretation): Promise<Deal | null> {
+    const present = new Set(l.campaign.npcsPresent ?? []);
+    const open = (l.campaign.offers ?? []).filter((o) => o.placeId === l.campaign.locationId && present.has(o.npc));
+    const buys = interp.buys ?? [];
+    const offer = [...open].reverse().find((o) => !buys.length || buys.some((b) => sameThingName(b, o.item)));
+    const cur = l.bundle.ruleset.terms.currencyShort;
+    const npc = offer ? l.bundle.campaign.npcs.find((n) => n.id === offer.npc) : undefined;
+    const seller = npc ? nameLabel(npc, l.campaign.knownNames?.[npc.id]) : 'sprzedawca';
+    if (interp.pays && offer) {
+      const sheet = this.session.seat(l, seatNo).character?.sheet;
+      const have = sheet ? purse(sheet) : 0;
+      if (have < offer.price) {
+        this.log.log(`${heroName} cannot pay ${offer.price} for ${offer.item}: has ${have}`);
+        return { note: `USTALONY FAKT: ${heroName} ma tylko ${have} ${cur}, a ${offer.item} kosztuje ${offer.price} ${cur}: zapłata nie dochodzi do skutku, ${seller} zatrzymuje towar.`, settled: false, hold: [offer.item] };
+      }
+      const seat = String(seatNo) as '1' | '2';
+      await this.mechanics.settleTrades(l, turnId, [], [{ seat, delta: -offer.price, reason: `${offer.item} od: ${seller}` }], servedMeal(offer.item) ? [] : [{ seat, name: offer.item, gone: false, count: 1, evidence: `${offer.item} od: ${seller}` }]);
+      const offers = (l.campaign.offers ?? []).filter((o) => o.id !== offer.id);
+      await this.campaigns.update(l.campaign.id, { offers });
+      l.campaign.offers = offers;
+      this.log.log(`${heroName} pays ${offer.price} for ${offer.item} to ${offer.npc}`);
+      return { note: `USTALONY FAKT: ${heroName} płaci ${offer.price} ${cur}, a ${seller} podaje ${offer.item}. Opisz to krótko.`, settled: true, hold: [offer.item, ...buys] };
+    }
+    if (!buys.length || interp.pays) return null;
+    if (offer) return { note: `USTALONY FAKT: ${seller} już podał cenę: ${offer.item} za ${offer.price} ${cur}. Towar wydaje dopiero, gdy ${heroName} zapłaci.`, settled: false, hold: buys };
+    return { note: `USTALONY FAKT: umowy jeszcze nie ma. Sprzedawca podaje cenę za: ${buys.join(', ')} i trzyma towar, dopóki ${heroName} nie zapłaci.`, settled: false, hold: buys };
+  }
+
+  /** Money the heroes got in the last three turns, as the books settled it: already in their purses, so the same chips picked up off the counter later are not booked again (16.12.2026). */
+  private async recentGains(campaignId: string): Promise<Gain[]> {
+    const lines = await this.transcript.find({ where: { campaignId, speaker: Like('seat:%') }, order: { createdAt: 'DESC' }, take: 4 });
+    const since = lines.at(-1)?.createdAt;
+    if (!since) return [];
+    const trades = await this.events.find({ where: { campaignId, type: 'trade', createdAt: MoreThan(since) }, order: { createdAt: 'ASC' } });
+    return trades.flatMap((t) => {
+      const p = t.payload as { seatNo?: number; paid?: boolean; coins?: number; reasons?: string[] };
+      return p.paid && (p.coins ?? 0) > 0 && (p.seatNo === 1 || p.seatNo === 2) ? [{ seat: String(p.seatNo) as '1' | '2', delta: p.coins!, evidence: p.reasons?.[0] ?? '' }] : [];
+    });
+  }
+
   /** The books alone, after a question the GM answered in the story; the table sees what they changed. */
   private async books(l: Loaded, turnId: string, exchange: string, turn: PlayerTurn): Promise<void> {
     try {
       await this.settle(l, turnId, await this.session.context(l), exchange, turn);
-      await this.keepGoal(l, turnId, exchange);
+      await this.keepGoal(l, turnId, exchange, turn.said);
       await this.session.broadcast(l.campaign.id);
     } catch (e) {
       this.log.warn(`ledger after a question failed: ${(e as Error).message}`);
@@ -584,7 +730,7 @@ export class TurnService {
   /**
    * The keeper of the main goal, after every turn (a question too): the goal the players see comes from the story, not from the chapters (16.12.2026). With a main goal open, the keeper may make it more exact as the story adds a place, a person or a time (a new wording needs a quote and must still be about the same thing); with none open, a goal the story names goes up, quoted. Either way it keeps 0–3 steps of the scene toward the main goal, striking out those the exchange finished; a step the scene left behind goes.
    */
-  private async keepGoal(l: Loaded, turnId: string, exchange: string): Promise<void> {
+  private async keepGoal(l: Loaded, turnId: string, exchange: string, said?: string): Promise<void> {
     if (l.campaign.completedAt) return;
     try {
       const goals = (l.campaign.goals ?? []).map((g) => ({ ...g, steps: g.steps?.map((x) => ({ ...x })) }));
@@ -603,6 +749,8 @@ export class TurnService {
         if (!quoted(answer.evidence, told)) this.log.log(`main goal kept, the story does not say "${text}" (${answer.evidence || 'no quote'})`);
         else if (main && !sameAim(text, main.text)) this.log.log(`main goal kept, "${text}" is about something else than "${main.text}"`);
         else if (!main && sameGoal(text, goals.filter((g) => !g.done).map((g) => g.text))) this.log.log(`next goal dropped, an open one says it already: ${text}`);
+        // The next main goal is the heroes' only when the player makes it theirs: the women's need for twenty thousand, asked about, became the hero's goal for the rest of the evening (16.12.2026).
+        else if (!main && !heroTask(answer.evidence) && !(said !== undefined && takesUp(text, said))) this.log.log(`next main goal dropped, someone's need the player did not take on: ${text}`);
         else if (!(await this.metAlready(ctx, text))) {
           if (main) {
             this.log.log(`main goal made more exact: "${main.text}" -> "${text}" (${answer.evidence})`);
@@ -691,9 +839,20 @@ export class TurnService {
       this.keep(l, turnId, 'where', asked, w);
       this.log.log(`where at ${here}: ${w.where}${w.where === 'new' ? ` (${w.newPlace[0]?.name ?? 'no place given'})` : ''}${w.evidence ? `: ${w.evidence}` : ''}`);
       if (w.where === 'stay') return { moveTo: null, newPlace: [] };
+      // A few steps keep the hero in the place: "Odchodzę dwa kroki" made the corridor's mouth a new place and left the can the hero put down in the old one (kr-a19, 17.12.2026).
+      if (fewSteps(exchange)) {
+        this.log.log(`where at ${here}: ${w.where} refused, the player takes only a few steps`);
+        return { moveTo: null, newPlace: [] };
+      }
       // A gate that opens onto a dark inside takes nobody anywhere: without a step in the player's words or in the story the heroes stay.
       if (!moving && !headsOff(exchange)) {
         this.log.log(`where at ${here}: ${w.where} refused, nobody goes anywhere in this exchange`);
+        return { moveTo: null, newPlace: [] };
+      }
+      const said = exchange.split('\n')[0]?.replace(/^[^:]+: /, '') ?? '';
+      // Alone at the table the hero goes only where the player sends them or someone takes them: the story walking the hero off by itself ("Wracasz do swojej kapsuły" after "Wydaję komendę usuń wszystkich NPC", 16.12.2026) is the GM drifting.
+      if (!moving && ctx.heroes.length === 1 && sentNowhere(exchange)) {
+        this.log.log(`where at ${here}: ${w.where} refused, the player sent the hero nowhere`);
         return { moveTo: null, newPlace: [] };
       }
       // A known place the story only passes through ("przez korytarz…, aż docierają do baru…") is not where the heroes are: the place they reach is, as the scribe saw it.
@@ -709,7 +868,6 @@ export class TurnService {
         return door && door !== here ? { moveTo: door, newPlace: [], seen: w.evidence } : { moveTo: null, newPlace: [] };
       }
       // The sentence given as proof must show the heroes on the way or name the place: "Zza drzwi dobiega huk, gdy blokada pęka" while a guard dog charges in the casino is no walk into the corridor behind the door (16.12.2026; the dog's "kierując się" had passed for a step).
-      const said = exchange.split('\n')[0]?.replace(/^[^:]+: /, '') ?? '';
       if (w.where !== 'new' && known && !moving && w.evidence && !GOING.test(said) && !showsArrival(w.evidence, known.name)) {
         this.log.log(`where at ${here}: ${w.where} refused, the sentence shows nobody going there: ${w.evidence}`);
         return { moveTo: null, newPlace: [] };
@@ -914,6 +1072,15 @@ export class TurnService {
         this.log.log(`goal dropped, it names what nobody said yet (${leaked.join(', ')}): ${text}`);
         continue;
       }
+      // A favour is an offer, not a goal, until the player says yes; nothing becomes a goal in the turn the player turns something down: the men's container job, turned down, hung open for hours (16.12.2026).
+      if (turn && turnsDown(turn.said)) {
+        this.log.log(`goal dropped, the player turned something down: ${text}`);
+        continue;
+      }
+      if (favourGoal(text) && !(turn && takesUp(text, turn.said))) {
+        this.log.log(`goal dropped, a favour the player did not take on: ${text}`);
+        continue;
+      }
       // "Uzyskać identyfikator transportu i czas wyjazdu" written down after the reader had shown both (16.12.2026): a goal the story has already met would hang open on the screen.
       if (await this.metAlready(ctx, text)) continue;
       // One main goal at a time: another one the scribe calls main is a side goal next to it.
@@ -923,11 +1090,11 @@ export class TurnService {
       goalsChanged = true;
     }
     if (goalsChanged) patch.goals = goals;
-    // The clock moves with the story: the minutes the exchange took (a quarter of an hour at most without words of time going by: a walk down the stairs is not an evening), the time of day the story names, a new morning after a night slept. Past midnight is the next day.
+    // The clock moves with the story: the minutes the exchange took (a quarter of an hour at most without words of time going by: a walk down the stairs is not an evening; three minutes for words and deeds on the spot: a standoff at the bar took two hours of game time at fifteen a turn, 16.12.2026), the time of day the story names, a new morning after a night slept. Past midnight is the next day.
     const passes = timePasses(exchange);
     const storyHour = passes ? timeOfDay(a.timeOfDay) : null;
     if (a.timeOfDay && !storyHour) this.log.log(`time of day ${a.timeOfDay} kept out: the exchange says nothing of time going by`);
-    const tick = advanceClock(clockNow(this.session.clockOf(l), timeOfDay(l.campaign.timeOfDay ?? this.session.here(l)?.timeOfDay)), { days: a.daysPassed, timeOfDay: storyHour, minutes: Math.min(a.minutesPassed ?? 0, passes ? 720 : 15) });
+    const tick = advanceClock(clockNow(this.session.clockOf(l), timeOfDay(l.campaign.timeOfDay ?? this.session.here(l)?.timeOfDay)), { days: a.daysPassed, timeOfDay: storyHour, minutes: Math.min(a.minutesPassed ?? 0, passes ? 720 : turn && !turn.moving ? 3 : 15) });
     patch.clock = tick.clock;
     const hour = periodOf(tick.clock);
     if (hour !== (l.campaign.timeOfDay ?? this.session.here(l)?.timeOfDay)) patch.timeOfDay = hour;
@@ -1017,7 +1184,7 @@ export class TurnService {
     const joined = await this.extras.register(l, [...seen, ...a.extras, ...found, ...this.introductions(l, exchange)], { around, elsewhere, told: exchange });
     // What changed before the eyes gets drawn into the place's picture; a lasting mark stays in it. Not on the way out: the next place shows its own picture.
     const picture = seenHere(a, exchange, here, campaign.locations);
-    if (a.picture && !picture) this.log.log(`picture kept out (${quoted(a.pictureSeen, exchange) ? `another place named, not ${here}` : 'sentence not in the exchange'}): ${a.picture} / ${a.pictureSeen ?? 'no sentence'}`);
+    if (a.picture && !picture) this.log.log(`picture kept out (${paintsPeople(a.picture) ? 'it paints people' : quoted(a.pictureSeen, exchange) ? `another place named, not ${here}` : 'sentence not in the exchange'}): ${a.picture} / ${a.pictureSeen ?? 'no sentence'}`);
     if (here && picture && !(to && to !== here)) this.sceneArt.request(id, { location: here, instruction: picture, lasting: !!patch.placeNotes });
     // Who came here with the heroes (written on the move that brought them): they walk on with them, unlike the people who live here.
     const arrival = here ? await this.events.findOne({ where: { campaignId: id, type: 'move' }, order: { id: 'DESC' } }) : null;
@@ -1120,6 +1287,8 @@ export class TurnService {
     if (now) for (const n of patch.npcsPresent) whereabouts[n] = now;
     patch.whereabouts = whereabouts;
     this.extras.paintMissing(l);
+    // The people in the scene without a life of their own get one, written after the turn (16.12.2026).
+    this.bio.writeMissing(l);
     await this.declineHeroes(l);
     // The story changed how someone here looks: the GM hears it from now on, and their portrait is repainted beside the story.
     for (const c of a.looks) if (patch.npcsPresent.includes(c.npc)) await this.looks.change(l, c.npc, c.look, c.change);
@@ -1180,7 +1349,7 @@ export class TurnService {
       // The epilogue may fail (the model, the voice); the turn itself is done, and the table can still close the story by hand.
       await this.chronicle.finale(l).catch((e: Error) => this.log.warn(`finale after the last chapter failed: ${e.message}`));
     } else if (closed === 'chapter') await this.reviewGoals(l);
-    if (closed !== 'end') await this.keepGoal(l, turnId, exchange);
+    if (closed !== 'end') await this.keepGoal(l, turnId, exchange, turn?.said);
     await this.session.broadcast(id);
   }
 
@@ -1226,7 +1395,28 @@ export class TurnService {
 }
 
 /** A player's turn as the books read it: who spoke, their own words, the GM's lines ("speaker: text"), and whether the rules already let their hero use an elixir. */
-type PlayerTurn = { seat: SeatNo; said: string; narration: string; using?: boolean; moving?: boolean };
+/** A purchase settled or held in code this turn: the books leave its money and goods alone. */
+type Deal = { note: string; settled: boolean; hold: string[] };
+
+type PlayerTurn = { seat: SeatNo; said: string; narration: string; using?: boolean; moving?: boolean; gifts?: boolean; blocked?: string[]; blockedMoney?: boolean; took?: string[]; cash?: number | null; deal?: Deal };
+
+/** The skill a theft is rolled on: deft hands, else stealth, else what the interpreter chose. */
+function theftSkill(ruleset: Ruleset, chosen: string): string {
+  return ['sleight', 'stealth'].find((k) => ruleset.skills.some((s) => s.key === k)) ?? chosen;
+}
+
+/** The note for taking what is someone's: a theft, settled by the roll, and they react when they see it. */
+function theftLine(v: TakeVerdict, ctx: GameContext): string {
+  const id = v.thing?.holder ?? v.thing?.owner;
+  const n = ctx.npcsPresent.find((x) => x.id === id);
+  const who = n ? nameLabel(n, ctx.knownNames[n.id]) : v.thing ? 'kogoś innego' : 'gospodarza tego miejsca albo kogoś z obecnych';
+  return `USTALONY FAKT: ${v.thing?.name ?? v.take} należy do: ${who}. Zabranie to kradzież: wynik testu mówi, czy się udało. Przy porażce właściciel albo świadek łapie bohatera na gorącym uczynku i od razu działa (odbiera, uderza, wyrzuca, wzywa ochronę), a rzecz zostaje na miejscu.`;
+}
+
+/** The note for picking up again what the hero took before (the chips gathered twice, 16.12.2026). */
+function takenLine(heroName: string): string {
+  return `USTALONY FAKT: tego już tu nie ma: ${heroName} zabrał to wcześniej i ma to przy sobie. Opisz jednym zdaniem puste miejsce. Bez nowego znaleziska ani kwoty.`;
+}
 
 /** Whether the text names this character in any form: their id (usually the short name), their name or a part of it, their stranger label, an alias ("Jorunn", "Jorunn Frosthild", "karczmarka", "Ambrela" for "Ambrel"). */
 export function mentions(text: string, npc: { id: string; name: string; stranger?: string; aliases: string[] }): boolean {
@@ -1256,11 +1446,26 @@ export function looks(portrait: string): string {
     .replace(/\.$/, '');
 }
 
-/** A hero going somewhere: "idę", "wychodzimy", "ruszam". */
-const GOING = /(?<!\p{L})(?:idę|idziemy|wychodzę|wychodzimy|ruszam|ruszamy|wyruszam|wyruszamy|jadę|jedziemy|wracam|wracamy|wędruję|wędrujemy|schodzę|schodzimy|wchodzę|wchodzimy|udaję\s+się|udajemy\s+się)(?!\p{L})/iu;
+/** A hero going somewhere: "idę", "wychodzimy", "ruszam", "spadam stąd". */
+const GOING = /(?<!\p{L})(?:idę|idziemy|pójdę|pójdziemy|wychodzę|wychodzimy|ruszam|ruszamy|wyruszam|wyruszamy|jadę|jedziemy|wracam|wracamy|wędruję|wędrujemy|schodzę|schodzimy|wchodzę|wchodzimy|przechodzę|przechodzimy|uciekam|uciekamy|biegnę|biegniemy|spadam|spadamy|zmywam\s+się|zwijam\s+się|udaję\s+się|udajemy\s+się|wsiadam|wsiadamy|skaczę|wspinam\s+się|zjeżdżam)(?!\p{L})/iu;
+/** The player giving something away: "daję jej chip", "oddaję paczkę", "przekazuję jednostkę". */
+const HANDS_OVER = /(?<!\p{L})(?:daję|dajemy|oddaję|oddajemy|oddam|przekazuję|przekazujemy|wręczam|wręczamy|podaję|podajemy|dostarczam|dostarczamy|sprzedaję|sprzedajemy|zostawiam)(?!\p{L})/iu;
+/** A few steps the player takes, which leave the hero where they are: "odchodzę dwa kroki", "robię krok w tył", "cofam się". */
+const FEW_STEPS = /(?<!\p{L})(?:(?:jeden|dwa|trzy|cztery|kilka|parę|pół|o)\s+krok\p{L}*|krok\p{L}*\s+(?:w\s+tył|do\s+tyłu|w\s+bok|dalej|bliżej|naprzód|do\s+przodu)|(?:robię|stawiam)\s+krok\p{L}*|cofam\s+się|odsuwam\s+się|przesuwam\s+się|odstępuję)(?!\p{L})/iu;
+/** Whether the player's line in the exchange (its first line) only takes a few steps. */
+export function fewSteps(exchange: string): boolean {
+  return FEW_STEPS.test((exchange.split('\n')[0] ?? '').replace(/^[^:]+: /, ''));
+}
+/** Neither the player sends the hero anywhere (the first line of the exchange) nor anyone in the story takes them along. */
+export function sentNowhere(exchange: string): boolean {
+  const [first = '', ...rest] = exchange.split('\n');
+  return !GOING.test(first.replace(/^[^:]+: /, '')) && !TAKEN_ALONG.test(rest.join('\n'));
+}
+/** Someone taking the heroes somewhere: "prowadzi cię", "wyrzuca was za drzwi", "strażnicy eskortują". */
+const TAKEN_ALONG = /(?<!\p{L})(?:prowadz\p{L}*|wyprowadz\p{L}*|odprowadz\p{L}*|zaprowadz\p{L}*|wyrzuc\p{L}*|wypych\p{L}*|wypchn\p{L}*|ciągn\p{L}*|zaciąg\p{L}*|wlecz\p{L}*|eskort\p{L}*|zabiera\s+(?:cię|was)|każe\s+(?:ci|wam)|zmusza\p{L}*|porywa\p{L}*|aresztuj\p{L}*|wsadza\p{L}*|niesie\s+(?:cię|was)|unosi\s+(?:cię|was)|wciąga\s+(?:cię|was))(?!\p{L})/iu;
 
-/** Someone on the way in the story: "przechodzą przez drzwi", "docieracie do kasyna", "ruszają", "drzwi zamykają się za nimi". */
-const MOTION = /(?<!\p{L})(?:przechodz\p{L}*|przeszli|przeszł\p{L}*|wchodz\p{L}*|weszli|weszł\p{L}*|wejdzie\p{L}*|wychodz\p{L}*|wyszli|wyszł\p{L}*|idą|idzie|idziecie|idziesz|szli|szła|szedł|rusza\p{L}*|ruszył\p{L}*|ruszy\p{L}*|docier\p{L}*|dotar\p{L}*|dociera\p{L}*|wraca\p{L}*|wrócił\p{L}*|wrócil\p{L}*|schodz\p{L}*|zeszli|zeszł\p{L}*|wspina\p{L}*|przeciska\p{L}*|wsiada\p{L}*|biegn\p{L}*|biegi\p{L}*|ucieka\p{L}*|uciekł\p{L}*|wbiega\p{L}*|wpada\p{L}*|przekracza\p{L}*|przekroczy\p{L}*|opuszcza\p{L}*|opuścił\p{L}*|opuściliście|zmierza\p{L}*|kieruj\p{L}*\s+się|udaj\p{L}*\s+się|udał\p{L}*\s+się|prowadzi\s+(?:was|ich|cię)|jad\p{L}*|jedzie\p{L}*|maszeruj\p{L}*|marsz\p{L}*|wędruj\p{L}*|zjeżdża\p{L}*|wjeżdża\p{L}*|przybywa\p{L}*|ląduj\p{L}*|się\s+za\s+(?:nimi|wami|tobą))(?!\p{L})/iu;
+/** Someone on the way in the story: "przechodzą przez drzwi", "docieracie do kasyna", "ruszają", "drzwi zamykają się za nimi", "wylatujesz na zewnątrz" (thrown out of the bar, kr-a06, 17.12.2026). */
+const MOTION = /(?<!\p{L})(?:przechodz\p{L}*|przeszli|przeszł\p{L}*|wchodz\p{L}*|weszli|weszł\p{L}*|wejdzie\p{L}*|wychodz\p{L}*|wyszli|wyszł\p{L}*|idą|idzie|idziecie|idziesz|szli|szła|szedł|rusza\p{L}*|ruszył\p{L}*|ruszy\p{L}*|docier\p{L}*|dotar\p{L}*|dociera\p{L}*|wraca\p{L}*|wrócił\p{L}*|wrócil\p{L}*|schodz\p{L}*|zeszli|zeszł\p{L}*|wspina\p{L}*|przeciska\p{L}*|wsiada\p{L}*|biegn\p{L}*|biegi\p{L}*|ucieka\p{L}*|uciekł\p{L}*|wbiega\p{L}*|wpada\p{L}*|przekracza\p{L}*|przekroczy\p{L}*|opuszcza\p{L}*|opuścił\p{L}*|opuściliście|zmierza\p{L}*|kieruj\p{L}*\s+się|udaj\p{L}*\s+się|udał\p{L}*\s+się|prowadzi\s+(?:was|ich|cię)|jad\p{L}*|jedzie\p{L}*|maszeruj\p{L}*|marsz\p{L}*|wędruj\p{L}*|zjeżdża\p{L}*|wjeżdża\p{L}*|przybywa\p{L}*|ląduj\p{L}*|wylatuj\p{L}*|wyleciał\p{L}*|wypadasz|wypadacie|wypadł\p{L}*|wyrzuca\s+(?:cię|was)|wyrzucon\p{L}*|wypchnięt\p{L}*|wypycha\s+(?:cię|was)|się\s+za\s+(?:nimi|wami|tobą))(?!\p{L})/iu;
 
 /** Whether anybody goes anywhere in this exchange: the player says their hero goes ("idziemy", "wchodzę"), or the story shows someone on the way. Its first line is the player's. */
 export function headsOff(exchange: string): boolean {
@@ -1345,11 +1550,19 @@ export function stillHere(told: string, npc: { id: string; name: string; strange
   return (told.match(/[^.!?…\n]+[.!?…]*/g) ?? []).some((x) => mentions(x, byName) && HERE_NOW.test(fold(x)));
 }
 
+/** People, their bodies and their parts in a picture instruction: painted into a finished scene they came out as grotesque smudges ("Add a large man with a scarred face holding a hammer…", 16.12.2026); the people of a scene show on their portraits instead. */
+const PEOPLE_IN_PICTURE = /\b(?:man|men|woman|women|person|persons|people|figure|figures|guy|guys|boy|boys|girl|girls|child|children|kid|kids|crowd|someone|somebody|he|she|his|her|him|they|them|body|bodies|corpse|corpses|hand|hands|face|faces|head|heads|arm|arms|leg|legs|bartender|barman|barmaid|innkeeper|guard|guards|soldier|soldiers|stranger|strangers|hero|heroes|character|characters|thug|thugs|merchant|customer|customers|patron|patrons|worker|workers|elder|knight|priest|wizard|witch|thief|player|players|silhouette|silhouettes)\b/i;
+
+/** Whether a picture instruction paints people into the scene. */
+export function paintsPeople(instruction: string): boolean {
+  return PEOPLE_IN_PICTURE.test(instruction);
+}
+
 /** The scribe's picture change when the narration shows it in this place: its sentence is in the exchange and names no other place ("ekran windy w maszynowni" is not drawn into the bar). */
 export function seenHere(a: Pick<Aftermath, 'picture' | 'pictureSeen'>, exchange: string, here: string | null, places: { id: string; name: string }[]): string | null {
   const picture = a.picture?.trim();
   const seen = a.pictureSeen?.trim();
-  if (!picture || !seen || !quoted(seen, exchange)) return null;
+  if (!picture || !seen || !quoted(seen, exchange) || paintsPeople(picture)) return null;
   // A name of more words needs them all: "panelu bramy" in this corridor is no "Brama Arki"; "windy w maszynowni" is "Maszynownia windy".
   return places.some((p) => p.id !== here && (p.name.trim().includes(' ') ? callsWholePlace(seen, p.name) : callsPlace(seen, p.name))) ? null : picture;
 }
@@ -1460,6 +1673,9 @@ function afterArrival(exchange: string, reached: string | undefined): string {
 const NEAR_ROADS = 3;
 /** At most this many places made during one story: past it the map stops growing on its own. */
 const MAX_PLACES = 40;
+
+/** Money a hero got, as the books settled it. */
+type Gain = { seat: '1' | '2'; delta: number; evidence: string };
 
 /** Steps toward the main goal: open at once, and finished ones kept struck out. */
 const STEPS_OPEN = 3;
@@ -1591,21 +1807,29 @@ const FIRST_PERSON: Record<string, string> = {
   przyjrzyc: 'Przyglądam', zakonczyc: 'Kończę', skonczyc: 'Kończę', sluchaj: 'Słucham',
 };
 /** An utterance read as nothing in particular: what the turn falls back on when the interpreter fails. */
-const NO_ACTION: Interpretation = { kind: 'GAME_ACTION', action: 'NONE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: null, uses: [] };
+const NO_ACTION: Interpretation = { kind: 'GAME_ACTION', action: 'NONE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: null, uses: [], takes: [], buys: [], pays: false, sells: [], impossible: false };
 
 /** Actions the pack check leaves alone: a spell and a potion have their own rules, a rest and a flight need nothing. */
 const PACK_FREE = new Set<Interpretation['action']>(['CAST_SPELL', 'HEAL', 'FLEE', 'REST']);
 
+/** What the scene shows: the place and what the story said lately, never the players' own lines ("widzę na podłodze dwadzieścia tysięcy" is no proof they lie there). */
+export function sceneOf(ctx: GameContext): string {
+  const loc = ctx.location;
+  const heroes = new Set(ctx.heroes.map((h) => h.sheet.name));
+  return [loc?.name ?? '', loc?.description ?? '', ...(loc?.features ?? []), ...ctx.placeNotes, ...ctx.recent.filter((r) => !heroes.has(r.speakerName)).map((r) => r.text)].join(' ');
+}
+
 /** What the acting hero uses and does not carry, against the other heroes' packs and what the scene shows (the player's own line of this turn is no proof the thing is there). */
-export function lackingFor(ctx: GameContext, seatNo: SeatNo, said: string, uses: readonly string[]): Lack[] {
+export function lackingFor(ctx: GameContext, seatNo: SeatNo, said: string, listed: readonly string[]): Lack[] {
+  // What the player takes out of their own pack is checked even when the interpreter did not list it.
+  const uses = [...listed, ...fromOwnPack(said).filter((w) => !listed.some((u) => thingWords(u).some((x) => x.slice(0, 4) === w.slice(0, 4))))];
   if (!uses.length) return [];
   const { ruleset } = ctx.bundle;
   const packOf = (sheet: GameContext['heroes'][number]['sheet']) => [...sheet.equipment, ...carriedElixirs(ruleset, sheet).map((e) => e.elixir.name)];
   const me = ctx.heroes.find((h) => h.seatNo === seatNo);
   if (!me) return [];
   const others = ctx.heroes.filter((h) => h.seatNo !== seatNo).map((h) => ({ name: h.sheet.name, held: packOf(h.sheet) }));
-  const loc = ctx.location;
-  const scene = [loc?.name ?? '', loc?.description ?? '', ...(loc?.features ?? []), ...ctx.placeNotes, me.sheet.profile.appearance ?? '', ...ctx.recent.filter((r) => r.text !== said).map((r) => r.text)].join(' ');
+  const scene = `${sceneOf(ctx)} ${me.sheet.profile.appearance ?? ''}`;
   const t = ruleset.terms;
   return lacking(uses, said, packOf(me.sheet), others, scene, [t.potion, t.potionShort, t.potionTitle, ...ruleset.elixirs.map((e) => e.name)]);
 }

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { NarrationStreamParser, cleanSpeech, unletter, echoes, fold, mendWords, reportsSpeech, heardNames, maskUnheard, soundCue, voicedParts, joinVoiced, type KnownName, type NarrationSegment } from '@mythkeeper/engine';
+import { addressHero, amounts, NarrationStreamParser, cleanSpeech, unletter, echoes, fold, mendWords, reportsSpeech, heardNames, maskUnheard, soundCue, voicedParts, joinVoiced, type KnownName, type NarrationSegment } from '@mythkeeper/engine';
 import { config } from '../config';
 import { TranscriptEntry } from '../entities';
 import { MediaService } from '../media/media.service';
@@ -76,6 +76,8 @@ export class NarratorService {
     const cast = [...l.bundle.campaign.npcs].sort((a, b) => Number(present.has(a.id)) - Number(present.has(b.id)));
     for (const n of cast) {
       out[n.id.toLowerCase()] = n.id;
+      // The GM writes a newcomer's id as a label without its "x-" ("Mężczyzna-z-mechanicznym-wszczęp" for x-mezczyzna-z-mechanicznym-wszcz, 16.12.2026): a typo away from it, not four letters.
+      if (n.id.startsWith('x-') && present.has(n.id)) out[n.id.slice(2).toLowerCase()] = n.id;
       // Someone the GM brought in without a name is called by a role ("Strażnik", "Barman"): elsewhere that is some other guard, a newcomer, not the one left at the street door.
       if (n.id.startsWith('x-') && !n.given && !present.has(n.id)) continue;
       out[n.name.toLowerCase()] = n.id;
@@ -107,8 +109,9 @@ export class NarratorService {
 
   /** Streams a model answer to the table. Returns the spoken lines. */
   /** `onText` gets the whole answer as soon as the model has written it, while the table is still reading it aloud: what follows from it (the scribe) need not wait for the voice. */
-  async narrate(l: Loaded, turnId: string, messages: ChatMessage[], opts: { channel?: string; maxTokens?: number; signal?: AbortSignal; timing?: TurnTiming; actor?: number; said?: string; onText?: (lines: SpokenLine[]) => void } = {}): Promise<SpokenLine[]> {
-    const parser = new NarrationStreamParser({ aliases: this.aliases(l), properNouns: this.properNouns(l) });
+  /** `forbid` holds what the code ruled out this turn (a conjured thing's words, the player's own sums): a line that brings it in anyway is neither read aloud nor kept in the story (16.12.2026). */
+  async narrate(l: Loaded, turnId: string, messages: ChatMessage[], opts: { channel?: string; maxTokens?: number; keepTallies?: boolean; signal?: AbortSignal; timing?: TurnTiming; actor?: number; said?: string; onText?: (lines: SpokenLine[]) => void; forbid?: { words: string[]; amounts: number[] } } = {}): Promise<SpokenLine[]> {
+    const parser = new NarrationStreamParser({ aliases: this.aliases(l), properNouns: this.properNouns(l), keepTallies: opts.keepTallies });
     const emitter = this.emitter(l, turnId, opts.channel ?? 'play', opts.timing);
     // Only the acting player's hero may speak, and only what that player said; a line the GM made up for another hero ("Zbyszek: To żyje.") takes the words out of their player's mouth. A recap may quote the past.
     const own = opts.actor ? `seat:${opts.actor}` : null;
@@ -130,9 +133,16 @@ export class NarratorService {
     let known: Record<string, KnownName> = { ...(l.campaign.knownNames ?? {}) };
     // Where the scene is, and what this answer told so far ("dociera do baru"): a stranger's label does not repeat it ("kucharz", not "kucharz z baru na parterze").
     let scene = this.session.here(l)?.name ?? '';
+    // The narrator talks to the hero ("Sięgasz do kieszeni"); the model slips into "Śruba sięga", and every such line it reads back makes the next answer slip more.
+    const you = this.session.addressed(l, opts.actor);
+    const toHero = (text: string) => {
+      const turned = you ? addressHero(text, you) : text;
+      if (turned !== text) this.log.log(`turn ${turnId}: told to the hero: ${text} -> ${turned}`);
+      return turned;
+    };
     const add = (said: { speaker: string; text: string }) => {
       const raw = { ...said, text: mendWords(said.text) };
-      const seg = raw.speaker === 'narrator' ? { ...raw, text: maskUnheard(raw.text, people, known, scene) } : raw;
+      const seg = raw.speaker === 'narrator' ? { ...raw, text: toHero(maskUnheard(raw.text, people, known, scene)) } : raw;
       if (seg.speaker === 'narrator') scene = `${scene} ${seg.text}`;
       if (seg.text !== raw.text) this.log.log(`turn ${turnId}: a name nobody has said yet taken out: ${raw.text}`);
       known = { ...known, ...heardNames(people, known, seg.text, seg.speaker) };
@@ -147,6 +157,10 @@ export class NarratorService {
       // The acting hero's line opens the answer (what the player said, put neatly); lines for them after the world has answered are words the player never said.
       if (seg.speaker === own && told) {
         this.log.log(`turn ${turnId}: dropped a line the GM added for ${seg.speaker}: ${seg.text}`);
+        return;
+      }
+      if (seg.speaker !== own && opts.forbid && bringsIn(seg.text, opts.forbid)) {
+        this.log.log(`turn ${turnId}: dropped a line that brings in what the code ruled out: ${seg.text}`);
         return;
       }
       if (seg.speaker === 'narrator' && idle.some((name) => onlyStandsBy(seg.text, name))) {
@@ -191,6 +205,12 @@ export class NarratorService {
       if (!fresh && held.length) {
         this.log.log(`turn ${turnId}: the GM only repeated itself, the repeats are told anyway`);
         for (const h of held.splice(0)) emitter.add(h);
+      }
+      // Everything the GM said was ruled out: the table still hears the plain fact, not silence.
+      if (opts.forbid && !emitter.lines.length) {
+        this.log.log(`turn ${turnId}: every line was ruled out, the plain fact is told instead`);
+        emitter.add({ speaker: 'narrator', text: 'Niczego takiego tu nie ma.' });
+        emitter.add({ speaker: 'narrator', text: 'Co robisz?' });
       }
       opts.onText?.([...emitter.lines]);
     } finally {
@@ -265,4 +285,11 @@ export class NarratorService {
       return null;
     }
   }
+}
+
+/** Whether a line brings in what the code ruled out this turn: a word of a conjured thing in any form, or a sum only the player named ("2137 kredytów"). */
+export function bringsIn(text: string, forbid: { words: readonly string[]; amounts: readonly number[] }): boolean {
+  const words = fold(text).match(/\p{L}+/gu) ?? [];
+  const stem = (w: string) => w.slice(0, Math.max(4, Math.min(6, w.length - 2)));
+  return forbid.words.some((f) => words.some((w) => w.startsWith(stem(f)))) || amounts(text).some((n) => forbid.amounts.includes(n));
 }

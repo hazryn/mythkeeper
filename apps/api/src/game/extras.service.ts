@@ -152,6 +152,14 @@ export class ExtrasService {
       // A voice heard before and never seen anywhere (the man behind the door, on the phone) is the same voice when the label comes back.
       const heard = extras.find((e) => !name && e.stranger && fold(e.stranger) === fold(label) && !(e.id in (l.campaign.whereabouts ?? {})) && !scene.elsewhere.has(e.id) && !(l.campaign.npcsPresent ?? []).includes(e.id));
       const known = pointed ?? named ?? everyone.find((n) => here.has(n.id) && (calls(n, fold(label)) || calls(n, fold(tag)))) ?? (name ? undefined : everyone.find((n) => here.has(n.id) && byRole(n, label, r.role))) ?? heard;
+      // Someone who walked out a moment ago and comes back under the same label is the same person: "BARMAN:" after the barman stepped out was a second barman with a new face and voice (16.12.2026). Who walked out is known nowhere else.
+      const back = !known && !name ? extras.find((e) => !here.has(e.id) && !scene.elsewhere.has(e.id) && !(e.id in (l.campaign.whereabouts ?? {})) && callsOf(e).some((c) => c === fold(label) || c === fold(tag))) : undefined;
+      if (back) {
+        joined.push(back.id);
+        here.add(back.id);
+        this.log.log(`${back.id} comes back, shown as ${label}`);
+        continue;
+      }
       if (heard && known === heard && !here.has(heard.id)) {
         // Back as before: who only spoke from behind the door may now come in; the turn decides whether they stand in the scene or are a voice again.
         joined.push(heard.id);

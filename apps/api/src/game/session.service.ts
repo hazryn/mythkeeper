@@ -2,7 +2,7 @@ import { BeforeApplicationShutdown, Injectable, Logger, NotFoundException, OnApp
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Like, MoreThan, Not, Repository } from 'typeorm';
 import { shutdown } from '../lifecycle';
-import { sequelBondQuestion, joinVoiced, clockLabel, HOUR_OF, parseClock, periodOf, SOUND_CUES, audioCueRules, loadAudioPack, type SoundCue, fold, itemStack, overusedTics, ATTRIBUTE_KEYS, HEALER_ABILITY, isOffensiveSchool, purchaseBlocked, purchaseCost, heardNames, nameLabel, nameLines, portraitCaption, healerUsesLeft, heroCondition, knownPlaces, placePins, fitSchematic, placeHistory, standingLabel, EXTRA_SPEAKER, gameDate, type VoiceColor, storyDay, journey, type GameDate, type LoreEntry, type Location, heroTitle, type StandingView, potionCount, woundLabel, xpToNext, levelProgress, type CampaignState, type CampaignSummary, type GoalView, type CharacterSheet, type LoadedWorld, type EncounterView, type Enemy, type HeroItem, type HeroUpgrade, type HeroSpell, type HeroView, type Spell, learnableSpells, knownSpells, carriedElixirs, type MapView, type WorldMapView, type Npc, type Purchase, type Ruleset, type SeatNo, type SeatView, type TableTerms, type TranscriptLine, type VoiceSetting } from '@mythkeeper/engine';
+import { sequelBondQuestion, joinVoiced, addressHero, type AddressedHero, clockLabel, HOUR_OF, parseClock, periodOf, SOUND_CUES, audioCueRules, loadAudioPack, type SoundCue, fold, itemStack, overusedTics, stalledThreat, ATTRIBUTE_KEYS, HEALER_ABILITY, isOffensiveSchool, purchaseBlocked, purchaseCost, heardNames, nameLabel, nameLines, portraitCaption, healerUsesLeft, heroCondition, knownPlaces, placePins, fitSchematic, placeHistory, standingLabel, EXTRA_SPEAKER, gameDate, type VoiceColor, storyDay, journey, type GameDate, type LoreEntry, type Location, heroTitle, type StandingView, potionCount, woundLabel, xpToNext, levelProgress, type CampaignState, type CampaignSummary, type GoalView, type CharacterSheet, type LoadedWorld, type EncounterView, type Enemy, type HeroItem, type HeroUpgrade, type HeroSpell, type HeroView, type Spell, learnableSpells, knownSpells, carriedElixirs, type MapView, type WorldMapView, type Npc, type Purchase, type Ruleset, type SeatNo, type SeatView, type TableTerms, type TranscriptLine, type VoiceSetting } from '@mythkeeper/engine';
 import { castFor, crowdLabel } from './cast';
 import { areaOf, placeKey } from './world-places';
 import { PortraitJobs, SceneJobs } from './painting-jobs';
@@ -346,6 +346,7 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       this.transcript.find({ where: { campaignId: l.campaign.id, channel: 'play', speaker: Not(Like('seat:%')) }, order: { id: 'DESC' }, take: TICS_LINES, select: { id: true, text: true } }),
     ]);
     const recent = joinVoiced(lastLines.slice(0, recentShown(lineCount)).reverse());
+    const you = this.addressed(l);
     const said = recent.slice(-WIKI_LINES).map((r) => r.text);
     // Room for the pages named and the ones meant: the voice service returns the best first, gmWiki drops those already named.
     const meant = opts.wiki === false ? [] : await this.voice.wikiMatch(wikiMatchPages(l.bundle.world.lore), said.slice(-WIKI_MEANT_LINES), GM_WIKI_PAGES + GM_WIKI_MEANT);
@@ -355,7 +356,12 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       tone: l.campaign.tone,
       chapterId: l.campaign.chapterId,
       location: this.here(l) ?? null,
-      npcsPresent: this.npcsPresent(l),
+      // A life the GM model wrote in this story, or the pack's, as it stands now (npc_states.bio).
+      npcsPresent: this.npcsPresent(l).map((n) => {
+        // The story's own copy first: what they carry changes as they pay and get paid (BioService.purses).
+        const bio = states.find((s) => s.npcId === n.id)?.bio ?? n.bio;
+        return bio ? { ...n, bio } : n;
+      }),
       companions: (l.campaign.companions ?? []).filter((n) => l.campaign.npcsPresent.includes(n)),
       npcAttitudes: Object.fromEntries(states.map((s) => [s.npcId, { attitude: s.attitude, met: s.met, bonds: s.bonds ?? {} }])),
       heroes: l.seats.filter(inStory).map((s) => ({ seatNo: s.seatNo, sheet: s.character!.sheet, playerName: s.playerName })),
@@ -364,8 +370,10 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       knownNames: l.campaign.knownNames ?? {},
       journal: journal.reverse().map((j) => j.text),
       goals: tableGoals(l.campaign).filter((g) => !g.done).map(({ id, kind, text }) => ({ id, kind, text })),
+      reached: tableGoals(l.campaign).filter((g) => g.done).map((g) => g.text),
       milestones: milestones.reverse().map((j) => j.text),
-      recent: recent.map((r) => ({ speakerName: r.speakerName, text: r.text })),
+      // The lines read back as the hero heard them: a line about the hero in the third person ("Śruba sięga") left in the story is copied by the model in every answer after it.
+      recent: recent.map((r) => ({ speakerName: r.speakerName, text: r.speaker === 'narrator' && you ? addressHero(r.text, you) : r.text })),
       encounter: l.campaign.encounter,
       threats: this.threats(l),
       legacy: l.campaign.legacy ?? [],
@@ -380,6 +388,8 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       // The world's wiki for what is in play: where the story is, the heroes' peoples and what was just named.
       wiki: gmWiki(l, said, meant.map((m) => m.id)),
       tics: overusedTics(told.map((t) => t.text)),
+      // The newest lines come first: a threat repeated in the last few turns.
+      stalled: stalledThreat(told.slice(0, 15).map((t) => t.text)),
       stayedAt: Object.fromEntries(Object.entries(l.campaign.whereabouts ?? {}).flatMap(([npc, at]) => { const name = this.content.location(l.bundle, at)?.name; return name ? [[npc, name]] : []; })),
       deeds: rememberedDeeds(deeds.reverse().map((d) => d.payload as unknown as DeedRecord), l.campaign.locationId, l.campaign.npcsPresent ?? []),
     };
@@ -401,6 +411,14 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       return locations.filter((x) => x.id === here || near.has(x.id) || x.exits.includes(here)).map((x) => x.id);
     }
     return locations.filter((x) => !x.hidden || x.id === here || been.has(x.id) || near.has(x.id) || x.exits.includes(here)).map((x) => x.id);
+  }
+
+  /** The hero the narrator talks to as "ty": the acting seat's, or the only one in the story; null when two play and nobody acts (an opening, a recap). */
+  addressed(l: Loaded, actor?: number): AddressedHero | null {
+    const seats = l.seats.filter(inStory);
+    const s = actor ? seats.find((x) => x.seatNo === actor) : seats.length === 1 ? seats[0] : undefined;
+    const c = s?.character;
+    return c ? { name: c.name, forms: c.sheet.nameForms, pronouns: c.sheet.profile?.pronouns } : null;
   }
 
   /** The heroes' place as it is now: the story's clock (morning after a night slept) stands over the place's own time of day. */
@@ -579,7 +597,11 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
     const gear: HeroItem[] = sheet.equipment
       .map(itemStack)
       .filter(({ name }) => !sheet.weapons.some((w) => isWeaponEntry(name, w.name)) && !name.toLowerCase().includes(potions))
-      .map(({ name, count }) => ({ name, kind: ARMOR_RE.test(name) ? 'armor' : 'gear', detail: count > 1 ? `×${count}` : null, image: art(name) }));
+      // A thing whose state the story changed shows it, and its picture is painted anew for that state (the crate opened, the bottle with a chip inside, 16.12.2026).
+      .map(({ name, count }) => {
+        const state = sheet.states?.[name];
+        return { name, kind: ARMOR_RE.test(name) ? 'armor' : 'gear', detail: [count > 1 ? `×${count}` : '', state ?? ''].filter(Boolean).join(', ') || null, image: art(state ? `${name} (${state})` : name) };
+      });
     const r = l.bundle.ruleset;
     // Elixirs from the ruleset's list; a ruleset without one still counts the plain healing potions.
     const bottles: HeroItem[] = r.elixirs.length
