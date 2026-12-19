@@ -215,7 +215,10 @@ export class TurnService {
       let interp: Interpretation;
       try {
         // The player switched to asking the GM: no guess whether it is an action.
-        interp = opts.ask ? { ...NO_ACTION, kind: 'GM_QUESTION' } : await this.llm.json(interpretSchema, interpretMessages(ctx, heroName, text, opts.handsFree), { temperature: 0.1, maxTokens: 300, signal });
+        const asked = interpretMessages(ctx, heroName, text, opts.handsFree);
+        interp = opts.ask ? { ...NO_ACTION, kind: 'GM_QUESTION' } : await this.llm.json(interpretSchema, asked, { model: config.llmInterpretModel, temperature: 0.1, maxTokens: 300, signal });
+        // Kept as the model saw it: a smaller model for this step is tried on these very prompts (17.12.2026).
+        if (!opts.ask) this.keep(l, turnId, 'interpret', asked, interp);
       } catch (e) {
         this.log.warn(`interpret failed, treating as action: ${(e as Error).message}`);
         interp = NO_ACTION;
@@ -908,7 +911,7 @@ export class TurnService {
   /** Every question about the turn's consequences with its answer, one JSON line per question in logs/scribe/<campaign>.jsonl, so a wrong move or a lost person can be replayed later exactly as the model saw it. */
   private keep(l: Loaded, turnId: string, kind: string, messages: unknown, output: unknown): void {
     if (!config.scribeLog) return;
-    const line = `${JSON.stringify({ at: new Date().toISOString(), campaign: l.campaign.id, turn: turnId, here: l.campaign.locationId, model: config.llmModel, kind, messages, output })}\n`;
+    const line = `${JSON.stringify({ at: new Date().toISOString(), campaign: l.campaign.id, turn: turnId, here: l.campaign.locationId, model: kind === 'interpret' ? config.llmInterpretModel : config.llmModel, kind, messages, output })}\n`;
     void mkdir(config.scribeLog, { recursive: true })
       .then(() => appendFile(join(config.scribeLog, `${l.campaign.id}.jsonl`), line))
       .catch((e: Error) => this.log.warn(`scribe log failed: ${e.message}`));

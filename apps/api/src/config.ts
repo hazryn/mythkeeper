@@ -27,7 +27,8 @@ export const config = {
   liveClones: process.env.LIVE_CLONES === '1',
   ollamaUrl: process.env.OLLAMA_URL ?? 'http://127.0.0.1:11434',
   llmModel: process.env.LLM_MODEL ?? 'gemma4:12b',
-  llmFastModel: process.env.LLM_FAST_MODEL ?? process.env.LLM_MODEL ?? 'gemma4:12b',
+  /** The model that reads what the player said into the turn's form (the interpret step): a small fast one gets the dice and the voice going sooner while the GM model tells the story. Unset: the GM model. Its own name, not the old LLM_FAST_MODEL that .env files still carry for a Bielik nobody called (17.12.2026). */
+  llmInterpretModel: process.env.LLM_INTERPRET_MODEL || process.env.LLM_MODEL || 'gemma4:12b',
   llmKeepAlive: process.env.LLM_KEEP_ALIVE ?? '30m',
   comfyUrls: (process.env.COMFY_URLS ?? 'http://127.0.0.1:8188').split(',').map((s) => s.trim()).filter(Boolean),
   contentDir: path(process.env.CONTENT_DIR, 'content'),
