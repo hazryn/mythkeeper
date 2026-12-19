@@ -262,7 +262,7 @@ describe('showsArrival', () => {
 
 describe('breakInCheck', () => {
   const ruleset = { skills: [{ key: 'sleight' }, { key: 'arcana' }, { key: 'persuasion' }] } as never;
-  const plain = { kind: 'GAME_ACTION', action: 'USE_ITEM', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: null, uses: [] as string[], takes: [] as string[], buys: [] as string[], pays: false, sells: [] as string[], impossible: false } as const;
+  const plain = { kind: 'GAME_ACTION', action: 'USE_ITEM', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: null, uses: [] as string[], takes: [] as string[], buys: [] as string[], pays: false, sells: [] as string[], impossible: false, provokes: null } as const;
   it('gives a break-in without a test a medium one', () => {
     expect(breakInCheck(plain, 'Recytuję wiersz, a wytrychem elektronicznym próbuję po cichu otworzyć plombę.', ruleset)).toMatchObject({ skill: 'arcana', difficulty: 12 });
     expect(breakInCheck(plain, 'Otwieram ten stary zamek spinką.', ruleset)).toMatchObject({ skill: 'sleight', difficulty: 12 });
@@ -275,7 +275,7 @@ describe('breakInCheck', () => {
 });
 
 describe('needlessCheck (16.12.2026: 24 of 283 cases rolled for nothing)', () => {
-  const ask = { kind: 'GAME_ACTION', action: 'NPC_INTERACTION', target: 'x-straznik', skill: 'persuasion', difficulty: 10, helped: false, risk: 0, spell: null, item: null, uses: [] as string[], takes: [] as string[], buys: [] as string[], pays: false, sells: [] as string[], impossible: false } as const;
+  const ask = { kind: 'GAME_ACTION', action: 'NPC_INTERACTION', target: 'x-straznik', skill: 'persuasion', difficulty: 10, helped: false, risk: 0, spell: null, item: null, uses: [] as string[], takes: [] as string[], buys: [] as string[], pays: false, sells: [] as string[], impossible: false, provokes: null } as const;
   it('rolls for nothing easy and safe, a plain question or a look into the own pack', () => {
     expect(needlessCheck({ ...ask, action: 'MOVE', skill: 'survival', difficulty: 5 }, 'Schodzę z magazynu i idę do najbliższego baru.')).toBe('easy and safe');
     expect(needlessCheck(ask, 'Pytam strażnika, czy za wejście jest jakaś oficjalna opłata.')).toBe('a plain question');

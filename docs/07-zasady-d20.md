@@ -93,6 +93,16 @@ Walka jest uproszczona i opowiadana, ale liczona uczciwie.
 
 Balans dla dwojga: przeciwników mniej niż w klasycznym RPG (zwykle 1–3), żadna pojedyncza porażka nie kończy walki, pomocniczy NPC, jeśli sytuacja tego wymaga.
 
+## Gdy ktoś traci cierpliwość
+
+Postać, którą bohater obraża, wyśmiewa, okrada na jej oczach albo której się jawnie sprzeciwia, najpierw ostrzega, a przy drugiej zaczepce działa. Przyłapana kradzież albo cios działają od razu. Silnik liczy zaczepki z ostatnich 12 tur, model wybiera reakcję pasującą do postaci, a kości rozstrzygają:
+
+- **Odepchnięcie** i **wyrzucenie za drzwi:** test Atletyki. Trudność zależy od siły postaci: słaba 10, zwykła 15, silna 18. Udany: bohater zostaje tam, gdzie był. Nieudany: ląduje na podłodze albo na zewnątrz i obija się (k4, nigdy do zera).
+- **Walka:** postać rzuca się z pięściami i dostaje własne statystyki. Dzieje się to, gdy bohater sam uderzył, nie dał się wyrzucić albo wraca po więcej. Pokonana leży ogłuszona, nie martwa.
+- **Wyjście:** ktoś słaby albo tchórzliwy po prostu wychodzi.
+
+Wyjście z miejsca w trakcie walki to ucieczka, z testem.
+
 ## Magia Echa
 
 * Magię rzucają postacie, które znają szkołę (Tkacz Echa zna 2 szkoły na start, Uzdrowiciel zna Korzeń, inni mogą nauczyć się szkoły w trakcie kampanii).
@@ -138,4 +148,4 @@ Archetyp nie zamyka drogi: wojownik może znać proste zaczarowania, a uczony um
 
 ## Data
 
-Ostatnia aktualizacja: 2026-12-12
+Ostatnia aktualizacja: 2026-12-19

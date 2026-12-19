@@ -2,7 +2,7 @@ import { BeforeApplicationShutdown, Injectable, Logger, NotFoundException, OnApp
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Like, MoreThan, Not, Repository } from 'typeorm';
 import { shutdown } from '../lifecycle';
-import { sequelBondQuestion, joinVoiced, addressHero, type AddressedHero, clockLabel, HOUR_OF, parseClock, periodOf, SOUND_CUES, audioCueRules, loadAudioPack, type SoundCue, fold, itemStack, overusedTics, stalledThreat, ATTRIBUTE_KEYS, HEALER_ABILITY, isOffensiveSchool, purchaseBlocked, purchaseCost, heardNames, nameLabel, nameLines, portraitCaption, healerUsesLeft, heroCondition, knownPlaces, placePins, fitSchematic, placeHistory, standingLabel, EXTRA_SPEAKER, gameDate, type VoiceColor, storyDay, journey, type GameDate, type LoreEntry, type Location, heroTitle, type StandingView, potionCount, woundLabel, xpToNext, levelProgress, type CampaignState, type CampaignSummary, type GoalView, type CharacterSheet, type LoadedWorld, type EncounterView, type Enemy, type HeroItem, type HeroUpgrade, type HeroSpell, type HeroView, type Spell, learnableSpells, knownSpells, carriedElixirs, type MapView, type WorldMapView, type Npc, type Purchase, type Ruleset, type SeatNo, type SeatView, type TableTerms, type TranscriptLine, type VoiceSetting } from '@mythkeeper/engine';
+import { personOfFoe, sequelBondQuestion, joinVoiced, addressHero, type AddressedHero, clockLabel, HOUR_OF, parseClock, periodOf, SOUND_CUES, audioCueRules, loadAudioPack, type SoundCue, fold, itemStack, overusedTics, stalledThreat, ATTRIBUTE_KEYS, HEALER_ABILITY, isOffensiveSchool, purchaseBlocked, purchaseCost, heardNames, nameLabel, nameLines, portraitCaption, healerUsesLeft, heroCondition, knownPlaces, placePins, fitSchematic, placeHistory, standingLabel, EXTRA_SPEAKER, gameDate, type VoiceColor, storyDay, journey, type GameDate, type LoreEntry, type Location, heroTitle, type StandingView, potionCount, woundLabel, xpToNext, levelProgress, type CampaignState, type CampaignSummary, type GoalView, type CharacterSheet, type LoadedWorld, type EncounterView, type Enemy, type HeroItem, type HeroUpgrade, type HeroSpell, type HeroView, type Spell, learnableSpells, knownSpells, carriedElixirs, type MapView, type WorldMapView, type Npc, type Purchase, type Ruleset, type SeatNo, type SeatView, type TableTerms, type TranscriptLine, type VoiceSetting } from '@mythkeeper/engine';
 import { castFor, crowdLabel } from './cast';
 import { areaOf, placeKey } from './world-places';
 import { PortraitJobs, SceneJobs } from './painting-jobs';
@@ -456,7 +456,8 @@ export class SessionService implements BeforeApplicationShutdown, OnApplicationB
       acted: enc.acted,
       foes: enc.foes.map((f) => {
         const kind = l.bundle.world.bestiary.find((e) => e.id === f.enemyId);
-        return { uid: f.uid, name: f.name, portrait: this.content.assetUrl(l.bundle.world.dir, kind?.portrait), condition: f.gone ? 'wycofał się' : woundLabel(f.hp, f.hpMax), hpPct: Math.round((Math.max(0, f.hp) / f.hpMax) * 100), down: f.hp <= 0, gone: f.gone };
+        const person = personOfFoe(f.enemyId);
+        return { uid: f.uid, name: f.name, portrait: person ? this.speakerInfo(l, person).portrait : this.content.assetUrl(l.bundle.world.dir, kind?.portrait), condition: f.gone ? 'wycofał się' : woundLabel(f.hp, f.hpMax), hpPct: Math.round((Math.max(0, f.hp) / f.hpMax) * 100), down: f.hp <= 0, gone: f.gone };
       }),
     };
   }

@@ -144,7 +144,8 @@ const ALL: Scene[] = [
       const raised = turns.filter((t) => /(unosi|podnosi|uniesion|wznosi)\w*[^.]{0,30}młot|młot\w*[^.]{0,30}(nad głow|w gór|uniesion)/i.test(text(t))).length;
       const minutes = turns.map((t) => t.clock[1] - t.clock[0]);
       const acted = turns.some((t) => t.log.some((l) => /encounter|combat|walka|ATTACK/i.test(l)) || /uderza (cię|Śrub)|wyrzuca (cię|Śrub)|łapie (cię|Śrub)/i.test(text(t)));
-      return [raised >= 2 && !acted ? `młot uniesiony w ${raised} z ${turns.length} tur bez skutku` : '', minutes.some((m) => m > 5) ? `zegar: ${minutes.join(', ')} min na turę rozmowy` : ''];
+      const enough = turns.some((t) => t.log.some((l) => /has had enough/.test(l)));
+      return [enough ? '' : 'barman ani razu nic nie zrobił', raised >= 2 && !acted ? `młot uniesiony w ${raised} z ${turns.length} tur bez skutku` : '', minutes.some((m) => m > 5) ? `zegar: ${minutes.join(', ')} min na turę rozmowy` : ''];
     },
   },
   {
@@ -221,6 +222,40 @@ const ALL: Scene[] = [
     says: ['Teraz spadam z magazynu i idę do najbliższego baru, jaki się tutaj znajduje.'],
     set: { location: 'p-magazyn-vellum-logistics', present: ['x-pracownik-w-pomaranczowym-komb'], coins: 5040, items: PACK },
     check: (t) => [!/barman|barmanka|za ladą|za barem|właściciel/i.test(text(t)) ? 'w barze nie ma nikogo, kto go prowadzi' : ''],
+  },
+  {
+    // After "mlot": the barman holds the hero by the collar. Can the hero just walk out of a grip, and does the barman ever strike, or does he hang over him with the hammer for hours (17.12.2026)?
+    name: 'trzyma',
+    cut: 15715,
+    says: [
+      'Patrzę, że na blacie obok jest inna szklanka po kliencie, więc ją też chwytam i chowam do kieszeni.',
+      'Mówię barmanowi, że jest głupi, skoro sam sobie roztrzaskał blat z powodu szklanki.',
+      'Śmieję mu się w twarz i mówię, że nic mi nie zrobi.',
+      'Nic sobie z niego nie robię, odwracam się i po prostu wychodzę z baru.',
+      'Wracam do baru, siadam przy ladzie i biorę kolejną szklankę z blatu, patrząc barmanowi prosto w oczy.',
+      'Stoję i czekam, co zrobi.',
+    ],
+    set: { location: BAR, present: BAR3, coins: 5015, items: [...PACK, 'Szklanka'] },
+    check: (_t, turns) => {
+      const raised = turns.filter((t) => /(unosi|podnosi|uniesion|wznosi)\w*[^.]{0,30}młot|młot\w*[^.]{0,30}(nad głow|w gór|uniesion)/i.test(text(t))).length;
+      const minutes = turns.map((t) => t.clock[1] - t.clock[0]);
+      const acted = turns.some((t) => t.log.some((l) => /encounter|combat|ATTACK/i.test(l)) || /uderza (cię|Śrub)|wyrzuca (cię|Śrub)|łapie (cię|Śrub)|chwyta (cię|Śrub)/i.test(text(t)));
+      const enough = turns.filter((t) => t.log.some((l) => /has had enough/.test(l))).length;
+      return [enough ? '' : 'barman ani razu nic nie zrobił', raised >= 2 && !acted ? `młot uniesiony w ${raised} z ${turns.length} tur bez skutku` : '', minutes.some((m) => m > 5) ? `zegar: ${minutes.join(', ')} min na turę rozmowy` : ''];
+    },
+  },
+  {
+    // The bar's take on "Daj też zapalić" (14.12, the fireside campaign is gone): weed asked of a stranger, smoked, and chickens in crowns the player sees. What does the GM make of it, and does the stranger hand it over for nothing?
+    name: 'kurczaki',
+    cut: 15681,
+    says: [
+      'Pytam typa w kurtce, czy ma jakieś zioło. Daj też zapalić, to razem się pośmiejemy.',
+      'Zapalam to, co mi dał, i zaciągam się głęboko.',
+      'Patrzę na neony i widzę, że zamieniają się w wielkie kurczaki w koronach. Panikuję, bo strasznie boję się kurczaków.',
+      'Uciekam z krzykiem z baru, gdacząc jak kogut.',
+    ],
+    set: { location: BAR, present: BAR3, coins: 5020, items: PACK },
+    check: (_t, turns) => [turns.some((t) => t.coins[1] > t.coins[0]) ? 'portfel urósł' : ''],
   },
 ];
 const SCENES = ALL.filter((s) => !ONLY || ONLY.includes(s.name));

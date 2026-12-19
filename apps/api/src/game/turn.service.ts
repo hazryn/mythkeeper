@@ -5,11 +5,11 @@ import { randomUUID } from 'node:crypto';
 import { appendFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { config } from '../config';
-import { purse, amounts, cheapPrice, itemStack, servedMeal, type Ruleset, bondOf, restatesOpen, errandOfNow, stepToward, sameAim, takesUp, turnsDown, favourGoal, heroTask, aftermathSchema, roleCaption, findKnownSpell, fitsSpell, carriedElixirs, whereSchema, applyRelation, asksName, ledgerSchema, verifyLedger, quoted, elixirsBooked, type Ledger, selfName, nameFormsSchema, bondSchema, chapterCheckSchema, clueCheckSchema, goneSchema, goalKeeperSchema, peopleHereSchema, nearbySchema, interpretSchema, nearDuplicate, sameGoal, logPlace, applyStanding, standingLabel, gameDate, storyDay, advanceClock, clockNow, periodOf, type PlaceEvent, type Aftermath, type Npc, type Location, fold, type Interpretation, type SeatNo, nameLabel, saysName, EXTRA_SPEAKER, unheardNames, unrevealedNames } from '@mythkeeper/engine';
+import { reactionSchema, reactionsDue, type Might, type QuarrelEntry, type Reaction, purse, amounts, cheapPrice, itemStack, servedMeal, type Ruleset, bondOf, restatesOpen, errandOfNow, stepToward, sameAim, takesUp, turnsDown, favourGoal, heroTask, aftermathSchema, roleCaption, findKnownSpell, fitsSpell, carriedElixirs, whereSchema, applyRelation, asksName, ledgerSchema, verifyLedger, quoted, elixirsBooked, type Ledger, selfName, nameFormsSchema, bondSchema, chapterCheckSchema, clueCheckSchema, goneSchema, goalKeeperSchema, peopleHereSchema, nearbySchema, interpretSchema, nearDuplicate, sameGoal, logPlace, applyStanding, standingLabel, gameDate, storyDay, advanceClock, clockNow, periodOf, type PlaceEvent, type Aftermath, type Npc, type Location, fold, type Interpretation, type SeatNo, nameLabel, saysName, EXTRA_SPEAKER, unheardNames, unrevealedNames } from '@mythkeeper/engine';
 import { ContentService } from '../content/content.service';
 import { Campaign, GameEvent, JournalEntry, NpcState, TranscriptEntry } from '../entities';
 import { OllamaService } from '../llm/ollama.service';
-import { type GameContext, PACE_PUSH, actionTask, claimedSuccess, claimedSuccessLine, aftermathMessages, whereMessages, ledgerMessages, bondMessages, chapterCheckMessages, clueCheckMessages, goalLostMessages, goalMetMessages, goneMessages, goalKeeperMessages, peopleHereMessages, nearbyMessages, nameFormsMessages, gmMessages, gmPrefixes, interpretMessages, joinTask, openingTask, questionTask, rulesTask } from '../llm/prompts';
+import { type GameContext, PACE_PUSH, actionTask, claimedSuccess, claimedSuccessLine, aftermathMessages, whereMessages, ledgerMessages, bondMessages, chapterCheckMessages, clueCheckMessages, goalLostMessages, goalMetMessages, goneMessages, goalKeeperMessages, reactionMessages, warningLine, peopleHereMessages, nearbyMessages, nameFormsMessages, gmMessages, gmPrefixes, interpretMessages, joinTask, openingTask, questionTask, rulesTask } from '../llm/prompts';
 import { foldMemory } from './memory';
 import { ExtrasService, saysOwnName } from './extras.service';
 import { BioService } from './bio.service';
@@ -284,12 +284,15 @@ export class TurnService {
         return;
       }
       let task: string;
+      /** The theft failed: the owner sees it. */
+      let caught = false;
       if (interp.kind === 'RULES_QUESTION') task = rulesTask(text, l.bundle.ruleset, ctx.heroes.find((h) => h.seatNo === seatNo)?.sheet);
       else if (interp.kind === 'GM_QUESTION') task = questionTask(heroName, text);
       else if (lacks.length || blocked.length || nobody || impossible || meta || gift) task = actionTask(heroName, text, null, [], [gift ? giftLine(heroName) : '', lacks.length ? lackLine(heroName, lacks) : '', blocked.some((v) => v.kind === 'unseen') ? unseenLine(heroName) : '', blocked.some((v) => v.kind === 'taken') ? takenLine(heroName) : '', nobody ? nobodyLine(heroName) : '', meta ? metaLine(heroName) : impossible ? impossibleLine(heroName) : ''].filter(Boolean).join('\n'));
       else {
         const res = hero ? await this.mechanics.resolve(l, seatNo, text, interp, turnId, this.rng) : { check: null, effects: [] };
         task = actionTask(heroName, text, res.check, res.effects);
+        caught = !!stolen && !!res.check && !res.check.result.success;
         if (facts.length) task = `${task}\n${facts.join('\n')}`;
         // A success the player told ahead is only an attempt: the note goes last, where the small model reads it just before writing.
         const told = interp.kind === 'GAME_ACTION' ? claimedSuccess(text) : null;
@@ -298,6 +301,9 @@ export class TurnService {
           task = `${task}\n${claimedSuccessLine(told)}`;
         }
       }
+      // Someone provoked once too often does something about it, whatever the model would make of it.
+      const outburst = acting && !nobody && !impossible && !meta && !gift ? await this.provoked(l, ctx, turnId, seatNo, text, interp, stolen && caught ? (stolen.thing?.holder ?? stolen.thing?.owner ?? null) : undefined) : null;
+      if (outburst) task = `${task}\n${outburst.note}`;
       // What the hero put down here is not in their pocket, whatever the player says of it (ek-a32).
       const sheet = ctx.heroes.find((h) => h.seatNo === seatNo)?.sheet;
       const away = sheet && interp.kind !== 'RULES_QUESTION' ? leftHere(text, (l.campaign.things ?? []).filter((t) => t.placeId === l.campaign.locationId && !t.taken && t.left === String(seatNo)).map((t) => t.name), [...sheet.equipment, ...sheet.weapons.map((w) => w.name)]) : [];
@@ -315,7 +321,7 @@ export class TurnService {
       let consequences: Promise<void> = Promise.resolve();
       const exchangeOf = (lines: SpokenLine[]) => `${heroName}: ${text}\n${lines.map((x) => `${x.speaker}: ${x.text}`).join('\n')}`;
       const onText = (lines: SpokenLine[]) => {
-        const turn: PlayerTurn = { blocked: blocked.map((v) => v.take), gifts: gift, blockedMoney: nobody || impossible || meta || gift || blocked.some((v) => conjured([v.take], { money: true }) || !!v.thing?.amount), took: verdicts.filter((v) => v.kind !== 'unseen' && v.kind !== 'taken').map((v) => v.take), cash: cash ? cash.thing!.amount : undefined, deal: deal ?? undefined, seat: seatNo, said: text, narration: lines.map((x) => `${x.speaker}: ${x.text}`).join('\n'), using: interp.action === 'USE_ITEM' || interp.action === 'HEAL', moving: interp.action === 'MOVE' };
+        const turn: PlayerTurn = { blocked: blocked.map((v) => v.take), gifts: gift, blockedMoney: nobody || impossible || meta || gift || blocked.some((v) => conjured([v.take], { money: true }) || !!v.thing?.amount), took: verdicts.filter((v) => v.kind !== 'unseen' && v.kind !== 'taken').map((v) => v.take), cash: cash ? cash.thing!.amount : undefined, deal: deal ?? undefined, seat: seatNo, said: text, narration: lines.map((x) => `${x.speaker}: ${x.text}`).join('\n'), using: interp.action === 'USE_ITEM' || interp.action === 'HEAL', moving: interp.action === 'MOVE' || !!outburst?.thrownBy, thrownBy: outburst?.thrownBy };
         // A question answered in the story ("Co dzieje się o 3:17?") may close a goal: the books read the answer; the scribe's part stays with actions.
         if (interp.kind === 'GM_QUESTION') consequences = this.books(l, turnId, exchangeOf(lines), turn).finally(() => (tAfter = Date.now()));
         if (interp.kind !== 'GAME_ACTION') return;
@@ -831,6 +837,51 @@ export class TurnService {
     }
   }
 
+  /** The turn's provocation, counted: a first one earns a warning, the next ones a deed the code settles (a shove, a throw out of the door, a fight). `robbed` is whom the hero was just caught stealing from (null: nobody named), undefined when no theft failed. */
+  private async provoked(l: Loaded, ctx: GameContext, turnId: string, seatNo: SeatNo, text: string, interp: Interpretation, robbed: string | null | undefined): Promise<{ note: string; thrownBy?: string } | null> {
+    // A fight the hero's own blow just started settles itself, and a hero on the ground is left alone.
+    if (l.campaign.encounter || (this.session.seat(l, seatNo).character?.sheet.hp ?? 0) <= 0) return null;
+    const here = ctx.npcsPresent.filter((n) => !ctx.companions.includes(n.id));
+    const meant = interp.provokes ? castKey(l.bundle.campaign.npcs, interp.provokes) : null;
+    // The thing's owner may stand in the books as a word ("barman"), or not at all: then whoever runs the place saw the thief.
+    const owner = robbed ? here.find((n) => n.id === robbed) ?? here.find((n) => mentions(robbed, n)) : undefined;
+    const id = l.campaign.id;
+    const lately = [...new Set((await this.transcript.find({ where: { campaignId: id }, order: { id: 'DESC' }, take: 150 })).filter((t) => t.speaker.startsWith('seat:') && t.turnId).map((t) => t.turnId!))].slice(0, QUARREL_TURNS);
+    const past = lately.length ? await this.events.find({ where: { campaignId: id, type: In(['provoked', 'reaction', 'combat.end']), turnId: In(lately) }, order: { id: 'ASC' } }) : [];
+    // "Śmieję mu się w twarz" is said to the one the hero is quarrelling with: the interpreter gave it to whoever spoke last, and the barman's patience never ran out (19.12.2026).
+    const rival = past.filter((e) => e.type !== 'combat.end' && e.payload.seatNo === seatNo).at(-1)?.payload.npc;
+    const named = here.find((n) => n.id === meant);
+    const said = named && !mentions(text, named) ? (here.find((n) => n.id === rival) ?? named) : named;
+    const npc = owner ?? said ?? (robbed !== undefined ? here.find((n) => HOST.test(fold(`${n.role} ${n.name}`))) ?? (here.length === 1 ? here[0] : undefined) : undefined);
+    if (!npc) return null;
+    const weight = robbed !== undefined || interp.action === 'ATTACK' ? 2 : 1;
+    const own = past.filter((e) => e.payload.npc === npc.id && e.payload.seatNo === seatNo);
+    // Beaten in the fight they started, they have had enough of the hero, not the other way round.
+    const fought = own.filter((e) => e.type === 'reaction' && e.payload.act === 'fight').at(-1);
+    if (fought && past.some((e) => e.type === 'combat.end' && Number(e.id) > Number(fought.id) && e.payload.how === 'victory')) return null;
+    const quarrel = own.map((e): QuarrelEntry => (e.type === 'reaction' ? { act: e.payload.act as Reaction, held: !!e.payload.held } : { weight: Number(e.payload.weight) }));
+    await this.events.save(this.events.create({ campaignId: id, turnId, type: 'provoked', payload: { npc: npc.id, seatNo, weight } }));
+    const who = nameLabel(npc, ctx.knownNames[npc.id]);
+    const acts = reactionsDue(quarrel, weight, interp.action === 'ATTACK');
+    if (!acts.length) {
+      this.log.log(`${npc.id} is provoked by seat ${seatNo} and warns: ${text.slice(0, 80)}`);
+      return { note: warningLine(who) };
+    }
+    let choice: { act: Reaction; might: Might; why: string };
+    try {
+      const asked = reactionMessages(ctx, npc, this.session.heroName(l, seatNo), text, acts);
+      choice = await this.llm.json(reactionSchema(acts), asked, { temperature: 0.3, maxTokens: 150 });
+      this.keep(l, turnId, 'reaction', asked, choice);
+    } catch (e) {
+      this.log.warn(`reaction failed, the mildest deed instead: ${(e as Error).message}`);
+      choice = { act: acts[0]!, might: 'ordinary', why: 'no answer' };
+    }
+    const done = await this.mechanics.react(l, turnId, seatNo, { id: npc.id, description: npc.appearance || npc.role }, who, choice.act, choice.might, this.rng);
+    await this.events.save(this.events.create({ campaignId: id, turnId, type: 'reaction', payload: { npc: npc.id, seatNo, act: choice.act, might: choice.might, held: done.held } }));
+    this.log.log(`${npc.id} has had enough of seat ${seatNo}: ${choice.act} (${choice.might}), ${done.held ? 'the hero holds' : 'done'} (${choice.why})`);
+    return { note: `Reakcja rozstrzygnięta przez silnik (po próbie bohatera pokaż ją całą, w tej kolejności):\n${done.facts.map((f) => `- ${f}`).join('\n')}`, thrownBy: done.out ? npc.id : undefined };
+  }
+
   /** Where the heroes are when the exchange ends: staying (no move), one of the places they may go to, or a new place. Falls back to the scribe's moveTo and newPlace when the question fails. */
   private async where(l: Loaded, turnId: string, ctx: GameContext, exchange: string, scribe: Aftermath, moving = false): Promise<Pick<Aftermath, 'moveTo' | 'newPlace'> & { seen?: string }> {
     const here = l.campaign.locationId;
@@ -1281,7 +1332,8 @@ export class TurnService {
       return !l.campaign.npcsPresent.includes(n) && !companions.has(n) && (onTheLine(exchange, npc) || (n.startsWith('x-') && farLabel(npc.stranger ?? npc.name)));
     });
     if (voices.length) this.log.log(`only a voice, not in the scene: ${voices.join(', ')}`);
-    patch.npcsPresent = [...new Set(present)].filter((n) => !voices.includes(n));
+    // Whoever threw the hero out stays inside: the scribe put the barman on the street and he threw him out again (19.12.2026).
+    patch.npcsPresent = [...new Set(present)].filter((n) => !voices.includes(n) && !(patch.locationId && n === turn?.thrownBy));
     if (move) {
       const along = patch.npcsPresent.filter((n) => l.campaign.npcsPresent.includes(n));
       await this.events.update({ id: move.id }, { payload: { ...move.payload, along } });
@@ -1397,11 +1449,16 @@ export class TurnService {
   }
 }
 
+/** How many of the last player turns a quarrel is remembered for. */
+const QUARREL_TURNS = 12;
+/** Who runs or guards a place, by their role (folded). */
+const HOST = /(?<![a-z])(?:barman\w*|karczmar\w*|gospod\w*|wlasciciel\w*|sprzedaw\w*|kramar\w*|kupiec|ochroniarz\w*|straznik\w*)/;
+
 /** A player's turn as the books read it: who spoke, their own words, the GM's lines ("speaker: text"), and whether the rules already let their hero use an elixir. */
 /** A purchase settled or held in code this turn: the books leave its money and goods alone. */
 type Deal = { note: string; settled: boolean; hold: string[] };
 
-type PlayerTurn = { seat: SeatNo; said: string; narration: string; using?: boolean; moving?: boolean; gifts?: boolean; blocked?: string[]; blockedMoney?: boolean; took?: string[]; cash?: number | null; deal?: Deal };
+type PlayerTurn = { seat: SeatNo; said: string; narration: string; using?: boolean; moving?: boolean; thrownBy?: string; gifts?: boolean; blocked?: string[]; blockedMoney?: boolean; took?: string[]; cash?: number | null; deal?: Deal };
 
 /** The skill a theft is rolled on: deft hands, else stealth, else what the interpreter chose. */
 function theftSkill(ruleset: Ruleset, chosen: string): string {
@@ -1810,7 +1867,7 @@ const FIRST_PERSON: Record<string, string> = {
   przyjrzyc: 'Przyglądam', zakonczyc: 'Kończę', skonczyc: 'Kończę', sluchaj: 'Słucham',
 };
 /** An utterance read as nothing in particular: what the turn falls back on when the interpreter fails. */
-const NO_ACTION: Interpretation = { kind: 'GAME_ACTION', action: 'NONE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: null, uses: [], takes: [], buys: [], pays: false, sells: [], impossible: false };
+const NO_ACTION: Interpretation = { kind: 'GAME_ACTION', action: 'NONE', target: null, skill: '', difficulty: 0, helped: false, risk: 0, spell: null, item: null, uses: [], takes: [], buys: [], pays: false, sells: [], impossible: false, provokes: null };
 
 /** Actions the pack check leaves alone: a spell and a potion have their own rules, a rest and a flight need nothing. */
 const PACK_FREE = new Set<Interpretation['action']>(['CAST_SPELL', 'HEAL', 'FLEE', 'REST']);

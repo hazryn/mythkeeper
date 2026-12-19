@@ -21,7 +21,7 @@ import {
 } from '@mythkeeper/engine';
 import type { z } from 'zod';
 import type { ChatMessage, ChatOptions } from '../src/llm/ollama.service';
-import { GONE_MARKER, NEARBY_MARKER, NEW_GOAL_MARKER, GOAL_KEEPER_MARKER, PEOPLE_MARKER, PLACE_LORE_MARKER, WHERE_MARKER } from '../src/llm/prompts';
+import { GONE_MARKER, NEARBY_MARKER, NEW_GOAL_MARKER, GOAL_KEEPER_MARKER, PEOPLE_MARKER, PLACE_LORE_MARKER, REACTION_MARKER, WHERE_MARKER } from '../src/llm/prompts';
 import { Broadcaster } from '../src/game/broadcaster.service';
 
 const emptyDraft: CreatorDraftView = { name: null, archetype: null, ancestry: null, strength: null, concept: null, appearance: null, fear: null, pronouns: null };
@@ -30,6 +30,8 @@ const emptyDraft: CreatorDraftView = { name: null, archetype: null, ancestry: nu
 export class FakeLlm {
   calls: { kind: string; messages: ChatMessage[] }[] = [];
   narration: string[] = [];
+  /** What a provoked person does when their patience is out. */
+  reaction: { act: string; might: string } = { act: 'push', might: 'ordinary' };
   extract: Partial<CreatorDraftView>[] = [];
   /** What the model changes when a player polishes a finished hero by voice. */
   refine: Record<string, unknown>[] = [];
@@ -77,6 +79,7 @@ export class FakeLlm {
     this.calls.push({ kind: 'json', messages });
     const s = schema as unknown;
     if (s === interpretSchema) return interpretSchema.parse(this.interpret) as T;
+    if (messages[0].content.startsWith(REACTION_MARKER)) return schema.parse({ why: 'test', ...this.reaction }) as T;
     if (messages[0].content.startsWith(WHERE_MARKER)) {
       if (this.whereFails) throw new Error('where: the model did not answer');
       const p = this.aftermathPatch as { moveTo?: string | null; newPlace?: Record<string, unknown>[] };

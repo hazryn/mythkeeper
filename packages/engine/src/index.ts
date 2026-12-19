@@ -25,3 +25,4 @@ export * from './journey';
 export * from './cues';
 export * from './bonds';
 export * from './person';
+export * from './provocation';

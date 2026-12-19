@@ -33,6 +33,8 @@ export const interpretSchema = z.object({
   sells: z.array(z.string().max(60)).max(3).default([]),
   /** The attempt cannot happen in this world at all, however lucky the hero (a swap of places by will, a flight to the moon, time turned back): no roll, the story shows the plain outcome (17.12.2026: a teleport got a roll and a leap onto the gallery). */
   impossible: z.boolean().default(false),
+  /** The id of the person present whom the hero insults, mocks, threatens, strikes, robs before their eyes or openly defies this turn: their patience is counted in code (19.12.2026). */
+  provokes: z.string().max(80).nullable().default(null),
 });
 export type Interpretation = z.infer<typeof interpretSchema>;
 

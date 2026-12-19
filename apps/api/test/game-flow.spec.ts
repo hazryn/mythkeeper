@@ -845,6 +845,68 @@ describe('game flow (API + Postgres, fake AI)', () => {
       await ds.query(`UPDATE campaigns SET location_id = $2, npcs_present = $3 WHERE id = $1`, [id, from, present]);
     });
 
+    it('a provoked person warns once, then shoves, throws the hero out or fights (19.12.2026: the barman only ever threatened)', async () => {
+      const ds = app.get(DataSource);
+      const [{ location_id: from, npcs_present: present }] = await ds.query(`SELECT location_id, npcs_present FROM campaigns WHERE id = $1`, [id]);
+      const back = () => ds.query(`UPDATE campaigns SET location_id = $2, npcs_present = ARRAY['wit', 'mira'], encounter = NULL WHERE id = $1`, [id, from]);
+      const [{ character_id }] = await ds.query('SELECT character_id FROM seats WHERE campaign_id = $1 AND seat_no = 1', [id]);
+      const [{ sheet }] = await ds.query('SELECT sheet FROM characters WHERE id = $1', [character_id]);
+      await ds.query(`UPDATE characters SET sheet = jsonb_set(sheet, '{hp}', sheet->'hpMax') WHERE id = $1`, [character_id]);
+      const mock = async (text: string, provokes = 'wit') => {
+        await back();
+        bus.events = [];
+        act({ action: 'NPC_INTERACTION', target: 'wit', provokes });
+        await say(1, { text });
+      };
+      try {
+        await mock('Śmieję mu się w twarz.');
+        expect(lastTask()).toContain('Ostrzega raz');
+        expect(bus.of('dice.rolled')).toHaveLength(0);
+
+        llm.reaction = { act: 'push', might: 'ordinary' };
+        app.get(TurnService).rng = rolls([20, 20]);
+        // The interpreter names the wrong person for "go": the quarrel stays with the one it began with.
+        await mock('Nazywam go tchórzem.', 'mira');
+        expect(bus.of('dice.rolled')).toEqual([expect.objectContaining({ skill: 'athletics', dc: 15 })]);
+        expect(lastTask()).toContain('nie daje się ruszyć z miejsca');
+
+        // Thrown out by someone strong: the roll fails, it bruises (k4), and the heroes end up outside.
+        llm.reaction = { act: 'throw_out', might: 'strong' };
+        llm.aftermathPatch = { moveTo: 'plac', npcsPresent: ['wit'] };
+        app.get(TurnService).rng = rolls([20, 2], [4, 2]);
+        await mock('I co mi zrobisz?');
+        expect(bus.of('dice.rolled')).toEqual([expect.objectContaining({ skill: 'athletics', dc: 18 })]);
+        expect(lastTask()).toContain('wyrzuca za drzwi');
+        expect(bus.of('hero.changed')).toEqual([expect.objectContaining({ delta: -2 })]);
+        // Outside, and whoever threw them out stayed in.
+        const [after] = await ds.query('SELECT location_id, npcs_present FROM campaigns WHERE id = $1', [id]);
+        expect(after.location_id).toBe('plac');
+        expect(after.npcs_present).not.toContain('wit');
+        llm.aftermathPatch = {};
+
+        // Back for more: a fight, with a foe made of the person.
+        llm.reaction = { act: 'fight', might: 'strong' };
+        await mock('Wracam i siadam mu na ladzie.');
+        expect(bus.of('combat.started')).toHaveLength(1);
+        expect((await state()).encounter?.foes).toHaveLength(1);
+        expect(lastTask()).toContain('zaczyna się walka');
+        expect(lastSystem()).toContain('to osoba z listy obecnych');
+        // Walking out on it is an escape, rolled.
+        await ds.query(`UPDATE campaigns SET encounter = jsonb_set(encounter, '{acted}', '[]') WHERE id = $1`, [id]);
+        bus.events = [];
+        app.get(TurnService).rng = rolls([20, 20]);
+        act({ action: 'MOVE' });
+        await say(1, { text: 'Odwracam się i wychodzę.' });
+        expect(bus.of('dice.rolled')).toEqual([expect.objectContaining({ skill: 'athletics', dc: 11 })]);
+        expect((await state()).encounter).toBeNull();
+      } finally {
+        llm.aftermathPatch = {};
+        llm.reaction = { act: 'push', might: 'ordinary' };
+        await ds.query('UPDATE characters SET sheet = $2 WHERE id = $1', [character_id, sheet]);
+        await ds.query(`UPDATE campaigns SET location_id = $2, npcs_present = $3, encounter = NULL WHERE id = $1`, [id, from, present]);
+      }
+    });
+
     it('attacking a creature the GM has just shown starts the fight with that attack', async () => {
       bus.events = [];
       act({ kind: 'GM_QUESTION' });
@@ -3063,8 +3125,10 @@ describe('game flow (API + Postgres, fake AI)', () => {
       await ds.query(`UPDATE campaigns SET npcs_present = $2 WHERE id = $1`, [id, ['mira']]);
       llm.interpret = { kind: 'GAME_ACTION', action: 'SKILL_CHECK', target: 'mira', skill: 'sleight', difficulty: 15, helped: false, risk: 1, uses: ['słoik', 'Mirze'], takes: ['napiwki'] };
       llm.narration = ['NARRATOR: Twoje palce sięgają do słoika.'];
+      app.get(TurnService).rng = () => 0.1; // d20 = 3
       await say(1, { text: 'Udaję, że wiążę buta, i podkradam Mirze napiwki ze słoika.' });
-      expect(bus.of('dice.rolled')).toHaveLength(1);
+      // Caught red-handed: the owner does not stop at words (19.12.2026), so a second roll follows the theft's.
+      expect(bus.of('dice.rolled')).toEqual([expect.objectContaining({ skill: 'sleight' }), expect.objectContaining({ skill: 'athletics' })]);
     });
 
     it('tells the acting hero what they do in the second person, before the table hears it', async () => {

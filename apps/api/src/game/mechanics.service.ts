@@ -31,6 +31,11 @@ import {
   skillName,
   spellAttack,
   startEncounter,
+  HOLD_DC,
+  personFoe,
+  type Enemy,
+  type Might,
+  type Reaction,
   woundLabel,
   HEALER_ABILITY,
   isOffensiveSchool,
@@ -95,6 +100,8 @@ const OWN_SHOT = /(?<![a-z])(?:strzelam|strzele|wystrzel\w*|oddaje strzal|pociag
 /** A gun held on someone with an order: a threat, not a shot ("Celuję pistoletem w barmana i każę mu oddać kasę"). */
 const AIMS = /(?<![a-z])(?:celuj\w*|mierz\w*|przystawiam\w*|wycelow\w*)(?![a-z])/;
 const ORDERS = /(?<![a-z])(?:kaze|kazac|zadam|dawaj|oddaj\w*|rece do gory|na ziemie|lezec|klasc sie|nie ruszac|ani drgnij)(?![a-z])/;
+/** Leaving the place, not moving about in it (folded). */
+const WALKS_OUT = /(?<![a-z])(?:wychodze|wychodzimy|wybiegam\w*|uciekam\w*|opuszczam\w*|odchodze|odchodzimy|zwiewam\w*|wymykam\w*)(?![a-z])/;
 /** A blow the interpreter took for talk: "Duszę Mayę", "Kopię barmana w krocze". */
 export const BLOW = /(?<![a-z])(?:dusze|dusic|uderzam|uderze|bije|kopie|kopne|walne|wale|spoliczkuj\w*|policzkuj\w*|przywale|przywalam|popycham|pchnę|pchne|powalam|powale|rzucam sie na)(?![a-z])/;
 
@@ -137,6 +144,8 @@ export class MechanicsService {
     const touched = new Set<Seat>();
     let acted = true;
     let enc = l.campaign.encounter;
+    // Walking out on a fight is an escape with its roll: "odwracam się i wychodzę z baru" came as a plain move and only earned a blow (19.12.2026).
+    if (enc && interp.action === 'MOVE' && WALKS_OUT.test(fold(text))) interp = { ...interp, action: 'FLEE' };
 
     if (enc && sheet.hp > 0 && enc.acted.includes(seatNo) && interp.action !== 'NONE' && interp.action !== 'EXAMINE') {
       // One action per round: a second tap (or an eager player) waits for the others.
@@ -281,6 +290,39 @@ export class MechanicsService {
     await this.begin(l, turnId, picked);
   }
 
+  /** A provoked person acts: the hero's roll says whether they keep their feet or their place; a fight starts with the person's blow, as the provocation was the hero's move. `out` when the hero ends up outside. */
+  async react(l: Loaded, turnId: string, seatNo: SeatNo, npc: { id: string; description: string }, who: string, act: Reaction, might: Might, rng: Rng): Promise<{ facts: string[]; held: boolean; out: boolean }> {
+    const seat = this.session.seat(l, seatNo);
+    const name = seat.character!.name;
+    const touched = new Set<Seat>();
+    const stop = 'To dzieje się teraz, w tej odpowiedzi, a nie jako kolejna groźba.';
+    if (act === 'leave') return { facts: [`${who} ma dość: wstaje i wychodzi. ${stop}`], held: false, out: false };
+    if (act === 'fight') {
+      const foe = personFoe(npc, who, might);
+      await this.begin(l, turnId, [foe.id], [foe]);
+      const facts = [`${who} traci cierpliwość i rzuca się na ${name} z pięściami: zaczyna się walka. ${stop}`, ...(await this.advance(l, turnId, seatNo, true, rng, touched))];
+      await this.save(l, touched);
+      return { facts, held: false, out: false };
+    }
+    const check = await this.skillCheck(l, turnId, seatNo, name, { skill: 'athletics', difficulty: HOLD_DC[might] }, 0, rng, true);
+    const held = check.result.success;
+    const facts =
+      act === 'push'
+        ? [held ? `${who} rzuca się, żeby odepchnąć ${name}, ale ${name} nie daje się ruszyć z miejsca. ${stop}` : `${who} odpycha ${name} z całej siły: ${name} leci do tyłu i ląduje na podłodze. ${stop}`]
+        : [held ? `${who} łapie ${name} i próbuje wyrzucić za drzwi, ale nie daje rady: ${name} wyrywa się i zostaje w środku. ${stop}` : `${who} łapie ${name}, ciągnie do wyjścia i wyrzuca za drzwi. ${name} ląduje na zewnątrz i tam kończy się ta scena, a ${who} zostaje w środku. ${stop}`];
+    // A shove hurts, it does not kill: the last point of health stays.
+    const dmg = hazardDamage(1, check.result.outcome, rng, seat.character!.sheet.hp);
+    if (dmg > 0) {
+      const sheet = seat.character!.sheet;
+      const { after } = applyDamage(sheet, dmg);
+      touched.add(seat);
+      this.changed(l, seatNo, name, -dmg, after, sheet.hpMax, who);
+      facts.push(`${name} obija się przy tym: traci ${dmg} zdrowia (teraz ${after} z ${sheet.hpMax}, ${heroCondition(sheet)}).`);
+    }
+    await this.save(l, touched);
+    return { facts, held, out: act === 'throw_out' && !held };
+  }
+
   async end(l: Loaded, turnId: string, how: 'victory' | 'over' | 'defeat'): Promise<void> {
     if (!l.campaign.encounter) return;
     l.campaign.encounter = null;
@@ -289,8 +331,8 @@ export class MechanicsService {
     this.bus.toCampaign(l.campaign.id, 'combat.ended', { turnId, how });
   }
 
-  private async begin(l: Loaded, turnId: string, ids: string[]): Promise<Encounter> {
-    const enc = startEncounter(l.bundle.world.bestiary, ids);
+  private async begin(l: Loaded, turnId: string, ids: string[], sheets: Enemy[] = l.bundle.world.bestiary): Promise<Encounter> {
+    const enc = startEncounter(sheets, ids);
     l.campaign.encounter = enc;
     await this.campaigns.update(l.campaign.id, { encounter: enc });
     await this.events.save(this.events.create({ campaignId: l.campaign.id, turnId, type: 'combat.start', payload: { foes: enc.foes.map((f) => f.uid) } }));

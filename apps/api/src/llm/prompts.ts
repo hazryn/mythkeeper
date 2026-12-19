@@ -1,4 +1,4 @@
-import { purse, itemStack, bondOf, bondText, fold, mentions, heroTitle, type NpcBonds, type NpcBio, carriedElixirs, knownSpells, reportsSpeech, heroCondition, nameLabel, unheardNames, woundLabel, type CharacterSheet, type KnownName, type CheckResult, type CreatorDraftView, type CreatorStage, type Encounter, type Enemy, type Interpretation, type LegacyEntry, type Npc, type Location, type Ruleset, type Tone, type PlaceEvent, type GameDate, type Journey, type Speech, type World } from '@mythkeeper/engine';
+import { purse, itemStack, bondOf, bondText, fold, mentions, heroTitle, type NpcBonds, type NpcBio, carriedElixirs, knownSpells, reportsSpeech, heroCondition, nameLabel, unheardNames, personOfFoe, woundLabel, type Reaction, type CharacterSheet, type KnownName, type CheckResult, type CreatorDraftView, type CreatorStage, type Encounter, type Enemy, type Interpretation, type LegacyEntry, type Npc, type Location, type Ruleset, type Tone, type PlaceEvent, type GameDate, type Journey, type Speech, type World } from '@mythkeeper/engine';
 import type { PackBundle } from '../content/content.service';
 import type { ChatMessage } from './ollama.service';
 
@@ -303,7 +303,7 @@ export function contextLayers(ctx: GameContext): string[] {
     // Changes every turn: the heroes after the dice, the fight, the wiki for the words just said, the pace, the habits to drop.
     layer([
       ctx.heroes.length ? `## Bohaterowie graczy\n${ctx.heroes.map((h) => heroLine(ruleset, h)).join('\n')}${ctx.bond ? `\nCo ich łączy: ${ctx.bond}` : ''}${ctx.heroes.length === 1 ? `\nGra jest solo: ${ctx.heroes[0].sheet.name} to jedyny bohater gracza, nie ma drugiego bohatera gracza. Mów do niego „ty” („co robisz”), nigdy „wy”. Towarzysze drużyny z listy obecnych nadal mu towarzyszą.` : ''}` : '',
-      ctx.encounter ? encounterBlock(ctx.encounter, ctx.bundle.world.bestiary) : '',
+      ctx.encounter ? encounterBlock(ctx.encounter, ctx.bundle.world.bestiary, ctx.npcsPresent) : '',
       ctx.wiki.length ? `## Wiedza o świecie (to jest prawda tego świata; korzystaj, nie recytuj)\n${ctx.wiki.map((w) => `- ${w.title}: ${w.text}`).join('\n')}` : '',
       heardOf(ctx),
       ctx.clock ? `## Godzina\nTeraz jest ${ctx.clock}. Gdy ktoś mówi o czasie, trzymaj się tej godziny.` : '',
@@ -366,10 +366,12 @@ function legacyBlock(legacy: LegacyEntry[]): string {
   return `## Dawne dzieje bohaterów (świat to pamięta)\nBohaterowie przeżyli już inne przygody w tym świecie. Wiadomości o nich mogły tu dotrzeć, a skutki trwają. Nawiązuj do nich oszczędnie, gdy pasuje, i nie zaprzeczaj im.\n${lines.join('\n')}`;
 }
 
-function encounterBlock(enc: Encounter, bestiary: Enemy[]): string {
+function encounterBlock(enc: Encounter, bestiary: Enemy[], present: Npc[]): string {
   const kinds = [...new Set(enc.foes.map((f) => f.enemyId))].map((id) => bestiary.find((e) => e.id === id)).filter((e): e is Enemy => !!e);
   const foes = enc.foes.map((f) => `- ${f.name}: ${f.gone ? 'wycofał się' : woundLabel(f.hp, f.hpMax)}`).join('\n');
-  const about = kinds.map((e) => `${e.name}: ${e.description} Taktyka: ${e.tactics}`).join('\n');
+  // Someone from the cast who lost patience fights too: they stay themselves, with their own label and voice.
+  const people = enc.foes.filter((f) => present.some((n) => n.id === personOfFoe(f.enemyId)));
+  const about = [...kinds.map((e) => `${e.name}: ${e.description} Taktyka: ${e.tactics}`), ...people.map((f) => `${f.name} to osoba z listy obecnych: bije się naprawdę, ciosami, nie groźbami, i mówi pod swoją etykietą. Pokonana leży ogłuszona, nie martwa.`)].join('\n');
   return `## Trwa walka (runda ${enc.round})\nNajpierw działają bohaterowie, potem przeciwnicy. Przeciwnicy:\n${foes}\n${about}`;
 }
 
@@ -521,6 +523,7 @@ Pole buys: rzeczy, które bohater w tej turze zamawia albo kupuje od kogoś („
 Pole pays: true, gdy bohater w tej turze płaci albo podaje pieniądze („płacę”, „rzucam mu piątkę”, „daję mu pięć kredytów”); inaczej false.
 Pole sells: rzeczy, które bohater w tej turze próbuje komuś sprzedać albo oddać za pieniądze („szklanki”, „telefon”), mianownikiem, najwyżej trzy. Zwykle pusta lista.
 Pole impossible: true tylko wtedy, gdy tego w ogóle nie da się zrobić w tym świecie, nawet przy największym szczęściu i z tym, co bohater ma („zamieniam się miejscami siłą woli”, „lecę na księżyc”, „cofam czas”, „połykam ladę”, „dopisz mi milion”). Trudne, głupie albo ryzykowne próby to false.
+Pole provokes: identyfikator obecnej osoby, którą bohater w tej turze obraża, wyśmiewa, prowokuje, której grozi, którą bije albo szarpie, okrada na jej oczach albo której żądaniu jawnie się sprzeciwia (kazała mu wyjść albo oddać rzecz, a on zostaje i czeka, co zrobi); inaczej null. Samo odejście, zwykła rozmowa, targowanie się, żart bez złośliwości i kradzież ukradkiem to null.
 Pytanie o możliwość działania nie jest jeszcze działaniem: „Czy mogę to zabrać?” do Mistrza Gry to GM_QUESTION, „Zabieram to” to GAME_ACTION.`;
   const foes = ctx.encounter ? ctx.encounter.foes.filter((f) => f.hp > 0 && !f.gone).map((f) => `${f.uid} (${f.name})`).join(', ') : '';
   const user = `Miejsce: ${ctx.location?.name ?? 'nieznane'}. Obecni: ${ctx.npcsPresent.map((n) => `${n.id} (${n.name})`).join(', ') || 'nikt'}. Inne miejsca: ${ctx.places.join(', ')}.${foes ? `\nTRWA WALKA. Przeciwnicy: ${foes}. Atak na przeciwnika to ATTACK z jego identyfikatorem w target.` : ''}
@@ -805,6 +808,29 @@ export function clueCheckMessages(ctx: GameContext, clue: string): ChatMessage[]
       content: `Cel rozdziału: ${chapter?.goal ?? 'brak'}\nCo się kryje w tym rozdziale (bohaterowie jeszcze tego nie wiedzą): ${[...(chapter?.secrets ?? []), ...campaign.pack.gmSecrets].join(' ') || 'brak'}\nCele bohaterów: ${ctx.goals.map((g) => g.text).join(' | ') || 'brak'}\nDziennik bohaterów: ${ctx.journal.join(' | ') || 'pusty'}\nWpis do oceny: ${clue}`,
     },
   ];
+}
+
+const REACTION_MEANING: Record<Reaction, string> = {
+  push: 'push: odpycha bohatera albo wyrywa mu swoją rzecz',
+  throw_out: 'throw_out: łapie bohatera i wyrzuca go za drzwi (tylko ktoś, kto to miejsce prowadzi albo go pilnuje, i tylko gdy jest skąd wyrzucić)',
+  fight: 'fight: rzuca się na bohatera z pięściami',
+  leave: 'leave: ma dość, wstaje i wychodzi (ktoś słaby albo tchórzliwy; nigdy gospodarz tego miejsca)',
+};
+
+/** The opening words of the question what a provoked person does: the test LLM knows it by them. */
+export const REACTION_MARKER = 'Ktoś w grze fabularnej stracił cierpliwość do bohatera.';
+
+/** What a person whose patience ran out does about it, out of the deeds the code allows now. */
+export function reactionMessages(ctx: GameContext, npc: Npc, heroName: string, said: string, acts: readonly Reaction[]): ChatMessage[] {
+  return [
+    { role: 'system', content: `${REACTION_MARKER} Koniec gróźb, teraz działa. Zwracasz wyłącznie JSON. why: kilka słów, dlaczego właśnie tak. might: siła fizyczna tej osoby: weak (staruszek, dziecko, ktoś chory albo drobny), ordinary (zwykły dorosły), strong (potężny, umięśniony, ochroniarz, żołnierz). act: co robi, zgodnie z jej charakterem, rolą i tym, co się stało:\n${acts.map((a) => `- ${REACTION_MEANING[a]}`).join('\n')}` },
+    { role: 'user', content: `Osoba: ${nameLabel(npc, ctx.knownNames[npc.id])}. ${[npc.role, npc.appearance, npc.personality].filter(Boolean).join('. ')}\nMiejsce: ${ctx.location?.name ?? 'nieznane'}. ${ctx.location?.description ?? ''}\nOstatnio: ${ctx.recent.slice(-10).map((r) => `${r.speakerName}: ${r.text}`).join(' | ')}\nTeraz ${heroName}: „${said}”` },
+  ];
+}
+
+/** The note for the first provocation: one plain warning, so the deed that follows is no surprise. */
+export function warningLine(who: string): string {
+  return `USTALONY FAKT: ${who} ma już dość zaczepek. Ostrzega raz, krótko i konkretnie, co zrobi przy następnej, i na tym kończy.`;
 }
 
 /** The marker of the check whether a goal the scribe just wrote down is met already. */
