@@ -279,6 +279,22 @@ describe('money already in the purse', () => {
     const paidOut: LedgerTurn = { ...sale, narration: `${sale.narration}\nNARRATOR: Barman odlicza ci pięć tysięcy kredytów.` };
     expect(verifyLedger(ledger({ coins: [{ seat: '1', delta: 5000, evidence: 'Barman odlicza ci pięć tysięcy kredytów', consent: asked }] }), paidOut, state).accepted.coins).toHaveLength(1);
   });
+  it("takes no counter-offer on the player's behalf: asked 5000 for two glasses, the barman threw 5 kr and the glasses were gone (17.12.2026)", () => {
+    const asked = 'Próbuję sprzedać barmanowi te dwie szklanki, co mam za pięć tysięcy kredytów.';
+    const counter: LedgerTurn = { said: { '1': asked, '2': '' }, narration: 'X-POTEZNY-MEZCZYZNA-ZA-LADA: Dam ci za nie pięć kredytów i to tylko dlatego, że nie mam siły na kolejną awanturę.\nNARRATOR: Barman wyciąga z kieszeni fartucha zmięty banknot i rzuca go na blat obok drzazg.\nX-POTEZNY-MEZCZYZNA-ZA-LADA: Bierz te 5 kr i wypierdalaj.' };
+    const v = verifyLedger(ledger({ coins: [{ seat: '1', delta: 5, evidence: 'Bierz te 5 kr i wypierdalaj', consent: asked }], items: [{ seat: '1', name: 'Szklanka', count: 2, gone: true, evidence: 'Bierz te 5 kr i wypierdalaj', consent: asked }] }), counter, state);
+    expect(v.accepted.coins).toEqual([]);
+    expect(v.accepted.items).toEqual([]);
+    expect(v.rejected.map((r) => r.why)).toEqual(expect.arrayContaining(['kontroferta, gracz chciał innej kwoty', 'sprzedaż za cenę, której nikt nie zapłacił']));
+    // The sum the player asked, counted out, sells the glasses.
+    const paid: LedgerTurn = { said: { '1': asked, '2': '' }, narration: 'NARRATOR: Barman odlicza ci pięć tysięcy kredytów i zgarnia szklanki z blatu.' };
+    const w = verifyLedger(ledger({ coins: [{ seat: '1', delta: 5000, evidence: 'Barman odlicza ci pięć tysięcy kredytów', consent: asked }], items: [{ seat: '1', name: 'Szklanka', count: 2, gone: true, evidence: 'zgarnia szklanki z blatu', consent: asked }] }), paid, state);
+    expect(w.accepted.coins).toHaveLength(1);
+    expect(w.accepted.items).toHaveLength(1);
+    // A sale with no price named takes what the buyer pays.
+    const open: LedgerTurn = { said: { '1': 'Sprzedaję barmanowi te dwie szklanki.', '2': '' }, narration: 'NARRATOR: Barman rzuca ci pięć kredytów i zgarnia szklanki z blatu.' };
+    expect(verifyLedger(ledger({ coins: [{ seat: '1', delta: 5, evidence: 'Barman rzuca ci pięć kredytów', consent: 'Sprzedaję barmanowi te dwie szklanki.' }] }), open, state).accepted.coins).toHaveLength(1);
+  });
   it('still books the same sum paid again by someone (the rest of a fee)', () => {
     const rest: LedgerTurn = { said: { '1': 'Biorę resztę zapłaty.', '2': '' }, narration: 'NARRATOR: Kasimir odlicza drugie pięć tysięcy kredytów i wręcza ci je.' };
     expect(verifyLedger(ledger({ coins: [{ seat: '1', delta: 5000, evidence: 'Kasimir odlicza drugie pięć tysięcy kredytów', consent: null }] }), rest, paid).accepted.coins).toHaveLength(1);

@@ -40,6 +40,9 @@ const PROMISE = /(?<![a-z])(?:jesli|jezeli|dostaniesz|dostaniecie|otrzymasz|otrz
 /** A no to the deal ("nie płacę", "nie biorę tego"), folded; "czemu nie, biorę" is a yes. */
 const REFUSAL = /(?<![a-z])nie\s+(?:[a-z]+\s+)?(?:place|zaplace|zaplacimy|kupuje|kupie|kupimy|biore|wezme|bierzemy|wezmiemy|dam|damy|oddam|oddamy|sprzedam|sprzedamy|chce|chcemy|zgadzam|zgodze|potrzebuje)(?![a-z])/;
 
+/** The player selling for a price ("sprzedam ci to za pięć tysięcy", "opchnę za stówę"), folded: with a sum named, only that sum sells the thing. */
+const SELLS = /(?<![a-z])(?:sprzeda\w*|sprzedam\w*|opchn\w*|opycha\w*|spienie\w*|odsprzeda\w*)(?![a-z])/;
+
 /** A yes for later, not for now: "zapłacę, jak wrócę", "jeśli zdobędziesz…" (folded). */
 const LATER = /(?<![a-z])(?:jesli|jezeli|jak wroce|jak wrocimy|gdy wroce|pozniej|potem|po robocie|nastepnym razem|jutro)(?![a-z])/;
 
@@ -319,6 +322,10 @@ export function verifyLedger(l: Ledger, turn: LedgerTurn, state: LedgerState): {
     if (FROM_YOU.test(q) && !RECEIVES.test(q)) return false;
     return YOU.test(q) || RECEIVES.test(q) || BOTH.test(q) || named(seat, quote);
   };
+  // What the player sells with a sum named, said as a yes now.
+  // The price is what follows "za": "te dwie szklanki za pięć tysięcy" asks 5000, not 2.
+  const asking = (x: string) => amounts(fold(x).split(/(?<![a-z])za(?![a-z])/).slice(1).join(' '));
+  const pricedSales = (seat: '1' | '2') => yesSentences(turn.said[seat]).filter((x) => SELLS.test(fold(x)) && asking(x).length > 0);
   const coins = l.coins.filter((c) => {
     if (c.delta === 0) return keep(c, 'zero');
     if (!quoted(c.evidence, all)) return keep(c, 'dowodu nie ma w turze');
@@ -332,6 +339,8 @@ export function verifyLedger(l: Ledger, turn: LedgerTurn, state: LedgerState): {
     else if (!amountIn(c.evidence, c.delta) && !amountIn(c.consent, c.delta) && !amountIn(all, c.delta)) return keep(c, 'kwota nie padła w turze');
     if (c.delta < 0 && !agreed(c.seat, c.consent)) return keep(c, 'wydatek bez zgody gracza');
     // Money in the sum the player named comes in only when the story shows someone paying it: found in a box ("w skrzynce jest 2137 kredytów") the GM only said it back, and the player's own "sprzedaję szklanki za pięć tysięcy" is no consent to be paid; a barman's "Dobra, biorę" gave 5000 for two glasses (16.12.2026).
+    // Asked one sum for a thing, the player is not paid another: the barman's "Bierz te 5 kr" for glasses offered at 5000 is a counter-offer the player has not taken, and it took the glasses (17.12.2026).
+    if (c.delta > 0 && pricedSales(c.seat).length && !pricedSales(c.seat).some((s) => asking(s).includes(c.delta))) return keep(c, 'kontroferta, gracz chciał innej kwoty');
     if (c.delta > 0 && amountIn(turn.said[c.seat], c.delta) && !GIVER.test(fold(sentenceOf(c.evidence, turn.narration)))) return keep(c, 'kwotę podał sam gracz, nikt jej nie wypłacił');
     // The sum the hero got a turn or two ago, picked up from where the story left it lying, with nobody paying now: the purse has it already.
     if (c.delta > 0 && state.gained?.[c.seat]?.includes(c.delta) && PICKS_UP.test(fold(turn.said[c.seat])) && !GIVER.test(fold(sentenceOf(c.evidence, turn.narration)))) return keep(c, 'te pieniądze już są w portfelu');
@@ -359,6 +368,8 @@ export function verifyLedger(l: Ledger, turn: LedgerTurn, state: LedgerState): {
     // Given away on the player's own yes (players call things their own way: "korzeń" for the mistletoe root), lost without a word only when the story shows this very thing go.
     // The story may say "rzuca nim w stronę nocy" of what the player named themselves this turn ("Wyrzucam komunikator przez okno").
     const own = !!name && yesSentences(turn.said[e.seat]).some((x) => names(x, name) && GETS_RID.test(fold(x)));
+    // A thing sold for a sum goes only with that sum paid: the sale is the player's yes to that price, not to any.
+    if (losing && pricedSales(e.seat).some((x) => (quoted(e.consent, x) || (!!name && names(x, name))) && !coins.some((c) => c.seat === e.seat && asking(x).includes(c.delta)))) return keep(e, 'sprzedaż za cenę, której nikt nie zapłacił');
     if (losing) return keep(e, agreed(e.seat, e.consent) || (quoted(e.evidence, turn.narration) && (!name || names(e.evidence, name) || own || namedJustBefore(e.evidence, turn.narration, name, state.carried?.[e.seat] ?? []))) ? null : 'strata bez zgody i bez narracji');
     // What a hero gets the story has to show: the player's "biorę miecz z gabloty" is a wish until the narration hands it over.
     if (!quoted(e.evidence, turn.narration)) return keep(e, 'zdobyczy nie ma w narracji');
